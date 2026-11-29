@@ -1,0 +1,451 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:24:48Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "relation/14102835",
+      "properties": {
+        "@id": "relation/14102835",
+        "amenity": "restaurant",
+        "name": "Lancheria e Centro de Convivência",
+        "ref": "9",
+        "type": "multipolygon",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4280325,
+          -27.3951121
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788021917",
+      "properties": {
+        "@id": "node/1788021917",
+        "amenity": "restaurant",
+        "cuisine": "italian",
+        "name": "Restaurante Oliveira"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3986855,
+          -27.3598615
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788021921",
+      "properties": {
+        "@id": "node/1788021921",
+        "amenity": "restaurant",
+        "cuisine": "italian",
+        "name": "Restaurante Sanpa"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3960719,
+          -27.3584144
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788032669",
+      "properties": {
+        "@id": "node/1788032669",
+        "amenity": "restaurant",
+        "cuisine": "regional",
+        "name": "Restaurante e Café Sol"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3961229,
+          -27.3580662
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1797742967",
+      "properties": {
+        "@id": "node/1797742967",
+        "amenity": "restaurant",
+        "cuisine": "regional",
+        "name": "Restaurante Bela Vista",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3992191,
+          -27.3865269
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978960281",
+      "properties": {
+        "@id": "node/1978960281",
+        "amenity": "pub",
+        "name": "King's Bull Pub"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3963812,
+          -27.3598059
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978960289",
+      "properties": {
+        "@id": "node/1978960289",
+        "amenity": "pub",
+        "name": "Pub Maria Lúcia"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3957858,
+          -27.3535168
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978960482",
+      "properties": {
+        "@id": "node/1978960482",
+        "amenity": "cafe",
+        "name": "Vitrola"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.394611,
+          -27.3563184
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978978398",
+      "properties": {
+        "@id": "node/1978978398",
+        "amenity": "bar"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4015233,
+          -27.3555807
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050649",
+      "properties": {
+        "@id": "node/2061050649",
+        "amenity": "restaurant"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3940238,
+          -27.3596774
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050660",
+      "properties": {
+        "@id": "node/2061050660",
+        "amenity": "fast_food"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3988229,
+          -27.3588391
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050664",
+      "properties": {
+        "@id": "node/2061050664",
+        "amenity": "restaurant"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.398766,
+          -27.3766181
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050674",
+      "properties": {
+        "@id": "node/2061050674",
+        "amenity": "fast_food",
+        "cuisine": "burger",
+        "name": "Big Lanches"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.394689,
+          -27.3604397
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2102759928",
+      "properties": {
+        "@id": "node/2102759928",
+        "amenity": "fast_food"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3951413,
+          -27.3557639
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2102759935",
+      "properties": {
+        "@id": "node/2102759935",
+        "amenity": "bar",
+        "name": "Kioki da Praça"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3964555,
+          -27.3578126
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2102763675",
+      "properties": {
+        "@id": "node/2102763675",
+        "amenity": "restaurant"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3963643,
+          -27.3526479
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2208864695",
+      "properties": {
+        "@id": "node/2208864695",
+        "amenity": "restaurant"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3948204,
+          -27.3607739
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2393054778",
+      "properties": {
+        "@id": "node/2393054778",
+        "amenity": "restaurant",
+        "name": "Bifão"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3951966,
+          -27.3549684
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2393054794",
+      "properties": {
+        "@id": "node/2393054794",
+        "amenity": "cafe",
+        "cuisine": "coffee_shop",
+        "name": "Cia dos Pães"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3943491,
+          -27.3549064
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2393054799",
+      "properties": {
+        "@id": "node/2393054799",
+        "amenity": "restaurant",
+        "cuisine": "pizza",
+        "name": "Fornalha"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3935927,
+          -27.3602712
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2393054803",
+      "properties": {
+        "@id": "node/2393054803",
+        "amenity": "restaurant",
+        "name": "Cia dos Pães"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3944563,
+          -27.3549302
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2393054812",
+      "properties": {
+        "@id": "node/2393054812",
+        "amenity": "restaurant",
+        "cuisine": "regional",
+        "name": "Restaurante Barbosa"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3964428,
+          -27.358737
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2393054816",
+      "properties": {
+        "@id": "node/2393054816",
+        "amenity": "restaurant",
+        "cuisine": "pizza",
+        "name": "Nella Pietra"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3931528,
+          -27.3535159
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/3401997144",
+      "properties": {
+        "@id": "node/3401997144",
+        "amenity": "bar",
+        "name": "Caldo de Cana"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3812795,
+          -27.3330659
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/10940027721",
+      "properties": {
+        "@id": "node/10940027721",
+        "amenity": "restaurant"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3974244,
+          -27.3585835
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12644432973",
+      "properties": {
+        "@id": "node/12644432973",
+        "amenity": "ice_cream",
+        "brand": "Chiquinho Sorvetes",
+        "brand:wikidata": "Q65164356",
+        "name": "Chiquinho Sorvetes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3963996,
+          -27.3585751
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12644432974",
+      "properties": {
+        "@id": "node/12644432974",
+        "amenity": "fast_food",
+        "brand": "Subway",
+        "brand:wikidata": "Q244457",
+        "cuisine": "sandwich",
+        "name": "Subway",
+        "takeaway": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3969086,
+          -27.3576295
+        ]
+      }
+    }
+  ]
+}

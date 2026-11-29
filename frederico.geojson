@@ -1,0 +1,4683 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T17:54:50Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/167411803",
+      "properties": {
+        "@id": "way/167411803",
+        "leisure": "park",
+        "name": "Praça da Matriz",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3967068,
+              -27.356923
+            ],
+            [
+              -53.3967565,
+              -27.3571283
+            ],
+            [
+              -53.3968663,
+              -27.3573012
+            ],
+            [
+              -53.3969651,
+              -27.3574642
+            ],
+            [
+              -53.3959606,
+              -27.3577893
+            ],
+            [
+              -53.3956553,
+              -27.357139
+            ],
+            [
+              -53.3967042,
+              -27.3567861
+            ],
+            [
+              -53.3967068,
+              -27.356923
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/201170025",
+      "properties": {
+        "@id": "way/201170025",
+        "leisure": "park"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3992686,
+              -27.3587375
+            ],
+            [
+              -53.3990594,
+              -27.3590948
+            ],
+            [
+              -53.398847,
+              -27.3588391
+            ],
+            [
+              -53.3992686,
+              -27.3587375
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/539504451",
+      "properties": {
+        "@id": "way/539504451",
+        "leisure": "pitch",
+        "sport": "soccer",
+        "surface": "grass"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3901231,
+              -27.3591184
+            ],
+            [
+              -53.3903943,
+              -27.3596842
+            ],
+            [
+              -53.390059,
+              -27.3598109
+            ],
+            [
+              -53.3897878,
+              -27.3592452
+            ],
+            [
+              -53.3901231,
+              -27.3591184
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/587939057",
+      "properties": {
+        "@id": "way/587939057",
+        "DER:RS:categoria_rodoviaria": "segunda",
+        "DER:RS:zona_de_fiscalizacao": "17",
+        "addr:housenumber": "1138",
+        "addr:postcode": "98400-000",
+        "addr:street": "Avenida João Munis Reis",
+        "addr:suburb": "Centro",
+        "amenity": "bus_station",
+        "building": "station",
+        "bus": "yes",
+        "contact:email": "rodofrederico@gmail.com",
+        "contact:phone": "+55 55 3744-1800",
+        "name": "Estação Rodoviária de Frederico Westphalen",
+        "network": "BR:RS",
+        "official_name": "Frederico Westphalen",
+        "operator": "Locatelli & Cia Ltda",
+        "public_transport": "station",
+        "ref": "061",
+        "ref:vatin": "BR89982342000168"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3937367,
+              -27.3599576
+            ],
+            [
+              -53.3936055,
+              -27.3596323
+            ],
+            [
+              -53.3939246,
+              -27.3595308
+            ],
+            [
+              -53.3940557,
+              -27.3598561
+            ],
+            [
+              -53.3937367,
+              -27.3599576
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/967561353",
+      "properties": {
+        "@id": "way/967561353",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "136",
+        "addr:postcode": "96810-246",
+        "addr:street": "Rua Olavo Bilac",
+        "addr:suburb": "Ipiranga",
+        "building": "yes",
+        "name": "Zé Pneus -  Frederico Westphalen",
+        "opening_hours": "Mo-Fr 08:00-18:00",
+        "operator": "Zé Pneus",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+55 55 99146 8164",
+        "shop": "tyres",
+        "website": "https://zepneus.com.br"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3904339,
+              -27.361593
+            ],
+            [
+              -53.3902983,
+              -27.3616339
+            ],
+            [
+              -53.3902015,
+              -27.3616632
+            ],
+            [
+              -53.3901284,
+              -27.3615605
+            ],
+            [
+              -53.3901567,
+              -27.361463
+            ],
+            [
+              -53.3901945,
+              -27.3614148
+            ],
+            [
+              -53.3902747,
+              -27.3613583
+            ],
+            [
+              -53.3903207,
+              -27.3613457
+            ],
+            [
+              -53.3904339,
+              -27.361593
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1106117806",
+      "properties": {
+        "@id": "way/1106117806",
+        "leisure": "sports_centre"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3902879,
+              -27.3585851
+            ],
+            [
+              -53.3909807,
+              -27.3601864
+            ],
+            [
+              -53.3895219,
+              -27.3606393
+            ],
+            [
+              -53.3888894,
+              -27.3591583
+            ],
+            [
+              -53.3902879,
+              -27.3585851
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1177607356",
+      "properties": {
+        "@id": "way/1177607356",
+        "amenity": "clinic",
+        "building": "yes",
+        "healthcare": "clinic",
+        "name": "posto de saúde"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3976497,
+              -27.3603535
+            ],
+            [
+              -53.3975263,
+              -27.3604321
+            ],
+            [
+              -53.3974566,
+              -27.3604678
+            ],
+            [
+              -53.3973868,
+              -27.3604083
+            ],
+            [
+              -53.3973251,
+              -27.3604273
+            ],
+            [
+              -53.3972205,
+              -27.3603154
+            ],
+            [
+              -53.3974995,
+              -27.3601653
+            ],
+            [
+              -53.3976497,
+              -27.3603535
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1177607357",
+      "properties": {
+        "@id": "way/1177607357",
+        "building": "yes",
+        "name": "Tio Zé",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3981991,
+              -27.3600556
+            ],
+            [
+              -53.3979634,
+              -27.3602799
+            ],
+            [
+              -53.3978109,
+              -27.3601534
+            ],
+            [
+              -53.3980466,
+              -27.3599291
+            ],
+            [
+              -53.3981991,
+              -27.3600556
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1177607359",
+      "properties": {
+        "@id": "way/1177607359",
+        "building": "retail"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.3973975,
+              -27.3585382
+            ],
+            [
+              -53.3975102,
+              -27.3586002
+            ],
+            [
+              -53.3974083,
+              -27.3586859
+            ],
+            [
+              -53.3973412,
+              -27.3585835
+            ],
+            [
+              -53.3973975,
+              -27.3585382
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/37348379",
+      "properties": {
+        "@id": "way/37348379",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "yes",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "Bing",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3899838,
+            -27.3616147
+          ],
+          [
+            -53.3901441,
+            -27.3618335
+          ],
+          [
+            -53.3903292,
+            -27.3620666
+          ],
+          [
+            -53.3907025,
+            -27.3624572
+          ],
+          [
+            -53.3912649,
+            -27.3628971
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/39631041",
+      "properties": {
+        "@id": "way/39631041",
+        "highway": "tertiary",
+        "name": "Rua Monsenhor Vitor Batistella",
+        "oneway": "yes",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3958626,
+            -27.3547552
+          ],
+          [
+            -53.3963198,
+            -27.35587
+          ],
+          [
+            -53.396708,
+            -27.3567241
+          ],
+          [
+            -53.3967421,
+            -27.3569194
+          ],
+          [
+            -53.3967564,
+            -27.3570262
+          ],
+          [
+            -53.39679,
+            -27.357117
+          ],
+          [
+            -53.3968961,
+            -27.3572842
+          ],
+          [
+            -53.3970109,
+            -27.3574929
+          ],
+          [
+            -53.397164,
+            -27.3578485
+          ],
+          [
+            -53.3972043,
+            -27.3579517
+          ],
+          [
+            -53.3974009,
+            -27.3584631
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/39631042",
+      "properties": {
+        "@id": "way/39631042",
+        "highway": "residential",
+        "name": "Rua Alfredo Haubert",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3939456,
+            -27.3563259
+          ],
+          [
+            -53.392827,
+            -27.3567114
+          ],
+          [
+            -53.391686,
+            -27.3571284
+          ],
+          [
+            -53.3898694,
+            -27.3577252
+          ],
+          [
+            -53.3884081,
+            -27.3582053
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/39631044",
+      "properties": {
+        "@id": "way/39631044",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3894749,
+            -27.3614348
+          ],
+          [
+            -53.3895977,
+            -27.3613561
+          ],
+          [
+            -53.3896454,
+            -27.3613376
+          ],
+          [
+            -53.3896945,
+            -27.3613194
+          ],
+          [
+            -53.3897591,
+            -27.361308
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/39631045",
+      "properties": {
+        "@id": "way/39631045",
+        "highway": "tertiary",
+        "name": "Avenida Luiz Milani",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3993387,
+            -27.3586964
+          ],
+          [
+            -53.3988293,
+            -27.3595593
+          ],
+          [
+            -53.398424,
+            -27.3599818
+          ],
+          [
+            -53.3979543,
+            -27.3604715
+          ],
+          [
+            -53.3967693,
+            -27.3616769
+          ],
+          [
+            -53.3960451,
+            -27.3621475
+          ],
+          [
+            -53.3953486,
+            -27.3625929
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/42005247",
+      "properties": {
+        "@id": "way/42005247",
+        "highway": "residential",
+        "name": "Rua Santo Cerutti"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3946875,
+            -27.3551299
+          ],
+          [
+            -53.3938403,
+            -27.3547603
+          ],
+          [
+            -53.3938001,
+            -27.3547377
+          ],
+          [
+            -53.393698,
+            -27.3546325
+          ],
+          [
+            -53.3932627,
+            -27.3538984
+          ],
+          [
+            -53.3932127,
+            -27.3538141
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/161933132",
+      "properties": {
+        "@id": "way/161933132",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3899403,
+            -27.3613114
+          ],
+          [
+            -53.3900155,
+            -27.3613952
+          ],
+          [
+            -53.390075,
+            -27.3615061
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/161933134",
+      "properties": {
+        "@id": "way/161933134",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.389553,
+            -27.3617633
+          ],
+          [
+            -53.3894467,
+            -27.3617121
+          ],
+          [
+            -53.3893816,
+            -27.3616094
+          ],
+          [
+            -53.3893766,
+            -27.3615725
+          ],
+          [
+            -53.389377,
+            -27.3615254
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/161933145",
+      "properties": {
+        "@id": "way/161933145",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "secondary",
+        "horse": "yes",
+        "maxspeed": "40",
+        "name": "Rua Artur Milani",
+        "oneway": "yes",
+        "sidewalk": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3936718,
+            -27.3601234
+          ],
+          [
+            -53.3931624,
+            -27.3603175
+          ],
+          [
+            -53.3930691,
+            -27.3603531
+          ],
+          [
+            -53.3920045,
+            -27.3607266
+          ],
+          [
+            -53.3916929,
+            -27.3608371
+          ],
+          [
+            -53.3912736,
+            -27.3609853
+          ],
+          [
+            -53.3909339,
+            -27.3611054
+          ],
+          [
+            -53.3903746,
+            -27.3613033
+          ],
+          [
+            -53.3902241,
+            -27.3613534
+          ],
+          [
+            -53.3901475,
+            -27.3614074
+          ],
+          [
+            -53.390075,
+            -27.3615061
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/161933149",
+      "properties": {
+        "@id": "way/161933149",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3899838,
+            -27.3616147
+          ],
+          [
+            -53.3899232,
+            -27.3616609
+          ],
+          [
+            -53.3898512,
+            -27.3616977
+          ],
+          [
+            -53.3897952,
+            -27.3617282
+          ],
+          [
+            -53.3896997,
+            -27.3617547
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158141",
+      "properties": {
+        "@id": "way/167158141",
+        "highway": "tertiary",
+        "name": "Rua Aparício Borges",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.395905,
+            -27.3519417
+          ],
+          [
+            -53.3960229,
+            -27.3521996
+          ],
+          [
+            -53.3964101,
+            -27.353099
+          ],
+          [
+            -53.3969623,
+            -27.3543975
+          ],
+          [
+            -53.3973968,
+            -27.3555101
+          ],
+          [
+            -53.3978089,
+            -27.3563359
+          ],
+          [
+            -53.3981279,
+            -27.3571235
+          ],
+          [
+            -53.398557,
+            -27.3581074
+          ],
+          [
+            -53.3993387,
+            -27.3586964
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158142",
+      "properties": {
+        "@id": "way/167158142",
+        "highway": "tertiary",
+        "name": "Rua Tenente Portela"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3980631,
+            -27.3540061
+          ],
+          [
+            -53.3969623,
+            -27.3543975
+          ],
+          [
+            -53.3958626,
+            -27.3547552
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158143",
+      "properties": {
+        "@id": "way/167158143",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "tertiary",
+        "maxspeed": "20",
+        "name": "Rua do Comércio",
+        "oneway": "yes",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3964209,
+            -27.3591302
+          ],
+          [
+            -53.3963737,
+            -27.3590233
+          ],
+          [
+            -53.3958634,
+            -27.357846
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158144",
+      "properties": {
+        "@id": "way/167158144",
+        "highway": "residential",
+        "name": "Rua Antônio Boscardin"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.399764,
+            -27.3580657
+          ],
+          [
+            -53.3996111,
+            -27.3577107
+          ],
+          [
+            -53.3992048,
+            -27.3567412
+          ],
+          [
+            -53.3990344,
+            -27.3563707
+          ],
+          [
+            -53.3988681,
+            -27.3559634
+          ],
+          [
+            -53.3984927,
+            -27.3551236
+          ],
+          [
+            -53.3981226,
+            -27.3541409
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158146",
+      "properties": {
+        "@id": "way/167158146",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "secondary",
+        "name": "Avenida Luiz Milani",
+        "oneway": "no",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3993387,
+            -27.3586964
+          ],
+          [
+            -53.399764,
+            -27.3580657
+          ],
+          [
+            -53.4001031,
+            -27.3575185
+          ],
+          [
+            -53.4005325,
+            -27.3568496
+          ],
+          [
+            -53.4005949,
+            -27.3567387
+          ],
+          [
+            -53.4013076,
+            -27.3555929
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158163",
+      "properties": {
+        "@id": "way/167158163",
+        "highway": "tertiary",
+        "name": "Rua 1º de Maio",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3990588,
+            -27.3549297
+          ],
+          [
+            -53.3998828,
+            -27.3554767
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158166",
+      "properties": {
+        "@id": "way/167158166",
+        "highway": "tertiary",
+        "name": "Rua Campos Elíseos",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3981861,
+            -27.358914
+          ],
+          [
+            -53.3988293,
+            -27.3595593
+          ],
+          [
+            -53.3999849,
+            -27.360247
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158175",
+      "properties": {
+        "@id": "way/167158175",
+        "highway": "tertiary",
+        "name": "Rua 1º de Maio",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3994926,
+            -27.3542973
+          ],
+          [
+            -53.3990588,
+            -27.3549297
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158706",
+      "properties": {
+        "@id": "way/167158706",
+        "highway": "tertiary",
+        "name": "Rua Miguel Couto",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3935968,
+            -27.3555037
+          ],
+          [
+            -53.3939456,
+            -27.3563259
+          ],
+          [
+            -53.3944238,
+            -27.3574412
+          ],
+          [
+            -53.3947523,
+            -27.3582015
+          ],
+          [
+            -53.39497,
+            -27.358731
+          ],
+          [
+            -53.3953059,
+            -27.3594995
+          ],
+          [
+            -53.395341,
+            -27.3595816
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158872",
+      "properties": {
+        "@id": "way/167158872",
+        "highway": "residential",
+        "name": "Rua 3 de Outubro",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3988293,
+            -27.3595593
+          ],
+          [
+            -53.3988697,
+            -27.3612785
+          ],
+          [
+            -53.3989553,
+            -27.3627168
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158873",
+      "properties": {
+        "@id": "way/167158873",
+        "highway": "residential",
+        "name": "Rua 15 de Novembro",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3997332,
+            -27.3624536
+          ],
+          [
+            -53.3997197,
+            -27.3624544
+          ],
+          [
+            -53.3989553,
+            -27.3627168
+          ],
+          [
+            -53.398024,
+            -27.3630333
+          ],
+          [
+            -53.3975392,
+            -27.3631986
+          ],
+          [
+            -53.3968323,
+            -27.3634398
+          ],
+          [
+            -53.3967631,
+            -27.3634632
+          ],
+          [
+            -53.3963923,
+            -27.3635834
+          ],
+          [
+            -53.3958105,
+            -27.3637879
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158874",
+      "properties": {
+        "@id": "way/167158874",
+        "highway": "residential",
+        "name": "Rua 21 de Abril",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3979543,
+            -27.3604715
+          ],
+          [
+            -53.398024,
+            -27.3630333
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158875",
+      "properties": {
+        "@id": "way/167158875",
+        "highway": "tertiary",
+        "name": "Rua Rui Barbosa",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3962443,
+            -27.3606942
+          ],
+          [
+            -53.3979543,
+            -27.3604715
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158876",
+      "properties": {
+        "@id": "way/167158876",
+        "highway": "residential",
+        "name": "Rua 21 de Abril",
+        "oneway": "no",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3979543,
+            -27.3604715
+          ],
+          [
+            -53.3972969,
+            -27.3598891
+          ],
+          [
+            -53.3972169,
+            -27.3598101
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158877",
+      "properties": {
+        "@id": "way/167158877",
+        "highway": "residential",
+        "name": "Rua Herminia",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3970468,
+            -27.3587378
+          ],
+          [
+            -53.3976115,
+            -27.3594676
+          ],
+          [
+            -53.3976109,
+            -27.3595081
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158878",
+      "properties": {
+        "@id": "way/167158878",
+        "highway": "residential",
+        "maxspeed": "40",
+        "name": "Rua Marcílio Dias",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3963496,
+            -27.3601322
+          ],
+          [
+            -53.396768,
+            -27.3601013
+          ],
+          [
+            -53.3970094,
+            -27.3599869
+          ],
+          [
+            -53.3972169,
+            -27.3598101
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158880",
+      "properties": {
+        "@id": "way/167158880",
+        "highway": "residential",
+        "name": "Rua Marechal Floriano",
+        "oneway": "no",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3925732,
+            -27.3621699
+          ],
+          [
+            -53.3922633,
+            -27.3614154
+          ],
+          [
+            -53.3920045,
+            -27.3607266
+          ],
+          [
+            -53.3919798,
+            -27.3606494
+          ],
+          [
+            -53.3916758,
+            -27.3598499
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158882",
+      "properties": {
+        "@id": "way/167158882",
+        "highway": "residential",
+        "name": "Rua Tenente Lira",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3947523,
+            -27.3582015
+          ],
+          [
+            -53.3936539,
+            -27.358584
+          ],
+          [
+            -53.3931939,
+            -27.3587422
+          ],
+          [
+            -53.3931188,
+            -27.3587768
+          ],
+          [
+            -53.3926195,
+            -27.3592273
+          ],
+          [
+            -53.3916758,
+            -27.3598499
+          ],
+          [
+            -53.3910777,
+            -27.3601858
+          ],
+          [
+            -53.3901362,
+            -27.3605372
+          ],
+          [
+            -53.3900906,
+            -27.3605598
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158883",
+      "properties": {
+        "@id": "way/167158883",
+        "highway": "residential",
+        "name": "Rua Rui Barbosa",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3912289,
+            -27.3626283
+          ],
+          [
+            -53.3919028,
+            -27.3624019
+          ],
+          [
+            -53.3925732,
+            -27.3621699
+          ],
+          [
+            -53.3936707,
+            -27.3617956
+          ],
+          [
+            -53.3948165,
+            -27.361315
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158885",
+      "properties": {
+        "@id": "way/167158885",
+        "highway": "residential",
+        "name": "Rua Getúlio Vargas",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3907103,
+            -27.3619688
+          ],
+          [
+            -53.3915812,
+            -27.3616653
+          ],
+          [
+            -53.3922633,
+            -27.3614154
+          ],
+          [
+            -53.3933493,
+            -27.3610286
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167158887",
+      "properties": {
+        "@id": "way/167158887",
+        "highway": "residential",
+        "name": "Rua Tuiuti",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4056411,
+            -27.3618859
+          ],
+          [
+            -53.404858,
+            -27.3618008
+          ],
+          [
+            -53.4042165,
+            -27.3617295
+          ],
+          [
+            -53.4027833,
+            -27.3615841
+          ],
+          [
+            -53.402687,
+            -27.3615599
+          ],
+          [
+            -53.4010112,
+            -27.3614205
+          ],
+          [
+            -53.3998651,
+            -27.3613554
+          ],
+          [
+            -53.3988697,
+            -27.3612785
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159361",
+      "properties": {
+        "@id": "way/167159361",
+        "highway": "residential",
+        "name": "Rua Seringueira",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.39497,
+            -27.358731
+          ],
+          [
+            -53.3938637,
+            -27.3591175
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159369",
+      "properties": {
+        "@id": "way/167159369",
+        "highway": "residential",
+        "name": "Rua Padre Afonso Corrêa",
+        "oneway": "no",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3891033,
+            -27.3514842
+          ],
+          [
+            -53.3890168,
+            -27.3523362
+          ],
+          [
+            -53.3889104,
+            -27.3532867
+          ],
+          [
+            -53.3892309,
+            -27.3541777
+          ],
+          [
+            -53.3895552,
+            -27.3550027
+          ],
+          [
+            -53.3898692,
+            -27.3556067
+          ],
+          [
+            -53.3913285,
+            -27.3562616
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159876",
+      "properties": {
+        "@id": "way/167159876",
+        "highway": "tertiary",
+        "name": "Rua Carlos Gomes",
+        "oneway": "no",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3906147,
+            -27.351312
+          ],
+          [
+            -53.3908087,
+            -27.3523948
+          ],
+          [
+            -53.3909481,
+            -27.353416
+          ],
+          [
+            -53.3910127,
+            -27.3541608
+          ],
+          [
+            -53.3911762,
+            -27.3551098
+          ],
+          [
+            -53.3913285,
+            -27.3562616
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159877",
+      "properties": {
+        "@id": "way/167159877",
+        "highway": "residential",
+        "name": "Rua México",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3923365,
+            -27.3547174
+          ],
+          [
+            -53.3911762,
+            -27.3551098
+          ],
+          [
+            -53.3898692,
+            -27.3556067
+          ],
+          [
+            -53.389143,
+            -27.3560274
+          ],
+          [
+            -53.3879542,
+            -27.356784
+          ],
+          [
+            -53.38791,
+            -27.3568281
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159879",
+      "properties": {
+        "@id": "way/167159879",
+        "highway": "residential",
+        "name": "Rua Tenente Portela",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3924874,
+            -27.3558844
+          ],
+          [
+            -53.3913285,
+            -27.3562616
+          ],
+          [
+            -53.389508,
+            -27.3568685
+          ],
+          [
+            -53.3880621,
+            -27.3573351
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159880",
+      "properties": {
+        "@id": "way/167159880",
+        "highway": "residential",
+        "name": "Rua Piratini",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3888271,
+            -27.3556807
+          ],
+          [
+            -53.389143,
+            -27.3560274
+          ],
+          [
+            -53.389508,
+            -27.3568685
+          ],
+          [
+            -53.3898694,
+            -27.3577252
+          ],
+          [
+            -53.3902932,
+            -27.3584918
+          ],
+          [
+            -53.390634,
+            -27.3591169
+          ],
+          [
+            -53.3908872,
+            -27.3596463
+          ],
+          [
+            -53.3910777,
+            -27.3601858
+          ],
+          [
+            -53.391242,
+            -27.360897
+          ],
+          [
+            -53.3912736,
+            -27.3609853
+          ],
+          [
+            -53.3915812,
+            -27.3616653
+          ],
+          [
+            -53.3919028,
+            -27.3624019
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159882",
+      "properties": {
+        "@id": "way/167159882",
+        "highway": "residential",
+        "name": "Rua Medianeira",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4009297,
+            -27.3547871
+          ],
+          [
+            -53.4003514,
+            -27.354883
+          ],
+          [
+            -53.4002455,
+            -27.3548651
+          ],
+          [
+            -53.4001207,
+            -27.3547722
+          ],
+          [
+            -53.3999692,
+            -27.3546317
+          ],
+          [
+            -53.3998753,
+            -27.354621
+          ],
+          [
+            -53.3995494,
+            -27.3547448
+          ],
+          [
+            -53.3990588,
+            -27.3549297
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167159885",
+      "properties": {
+        "@id": "way/167159885",
+        "highway": "secondary",
+        "name": "Rua João Muniz Reis"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3924874,
+            -27.3558844
+          ],
+          [
+            -53.392827,
+            -27.3567114
+          ],
+          [
+            -53.3930022,
+            -27.3571087
+          ],
+          [
+            -53.3933327,
+            -27.3578345
+          ],
+          [
+            -53.3934922,
+            -27.3582068
+          ],
+          [
+            -53.3936539,
+            -27.358584
+          ],
+          [
+            -53.3938637,
+            -27.3591175
+          ],
+          [
+            -53.3940046,
+            -27.3594526
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167160533",
+      "properties": {
+        "@id": "way/167160533",
+        "access": "no",
+        "bicycle": "no",
+        "foot": "yes",
+        "highway": "service",
+        "horse": "no",
+        "motor_vehicle": "permissive",
+        "oneway": "yes",
+        "service": "drive-through",
+        "source": "Bing",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3936718,
+            -27.3601234
+          ],
+          [
+            -53.3936475,
+            -27.3600627
+          ],
+          [
+            -53.3935603,
+            -27.3598475
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167161507",
+      "properties": {
+        "@id": "way/167161507",
+        "highway": "service",
+        "name": "Rua José Bonifácio",
+        "source": "Bing",
+        "surface": "unpaved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3960451,
+            -27.3621475
+          ],
+          [
+            -53.3963375,
+            -27.3625013
+          ],
+          [
+            -53.3965561,
+            -27.3627728
+          ],
+          [
+            -53.3966674,
+            -27.3630134
+          ],
+          [
+            -53.3968323,
+            -27.3634398
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167161514",
+      "properties": {
+        "@id": "way/167161514",
+        "highway": "residential",
+        "name": "Rua José Bonifácio",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3968323,
+            -27.3634398
+          ],
+          [
+            -53.397204,
+            -27.3643302
+          ],
+          [
+            -53.3975525,
+            -27.3651932
+          ],
+          [
+            -53.3983244,
+            -27.3670003
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167162474",
+      "properties": {
+        "@id": "way/167162474",
+        "highway": "residential",
+        "name": "Rua Chiquinha",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3895552,
+            -27.3550027
+          ],
+          [
+            -53.3888873,
+            -27.3553943
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167552633",
+      "properties": {
+        "@id": "way/167552633",
+        "highway": "residential",
+        "name": "Rua Arthur Ambros",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3905029,
+            -27.3666458
+          ],
+          [
+            -53.3902322,
+            -27.3659086
+          ],
+          [
+            -53.3899635,
+            -27.3651858
+          ],
+          [
+            -53.3897283,
+            -27.3645628
+          ],
+          [
+            -53.3894989,
+            -27.3639115
+          ],
+          [
+            -53.3892703,
+            -27.3632971
+          ],
+          [
+            -53.3889975,
+            -27.3625715
+          ],
+          [
+            -53.3887064,
+            -27.3618597
+          ],
+          [
+            -53.3884226,
+            -27.3612379
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167552636",
+      "properties": {
+        "@id": "way/167552636",
+        "highway": "residential",
+        "name": "Rua Adão Krzyzaniak",
+        "oneway": "yes",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3901519,
+            -27.3629685
+          ],
+          [
+            -53.3901891,
+            -27.3630539
+          ],
+          [
+            -53.3902915,
+            -27.3633015
+          ],
+          [
+            -53.3904161,
+            -27.3636027
+          ],
+          [
+            -53.3905275,
+            -27.3638922
+          ],
+          [
+            -53.3906658,
+            -27.3642513
+          ],
+          [
+            -53.3907864,
+            -27.3645407
+          ],
+          [
+            -53.3909334,
+            -27.3648936
+          ],
+          [
+            -53.3910463,
+            -27.365182
+          ],
+          [
+            -53.3911303,
+            -27.3653966
+          ],
+          [
+            -53.3912041,
+            -27.3655821
+          ],
+          [
+            -53.3913432,
+            -27.3659315
+          ],
+          [
+            -53.3913365,
+            -27.365966
+          ],
+          [
+            -53.3913096,
+            -27.3660017
+          ],
+          [
+            -53.3912721,
+            -27.3659916
+          ],
+          [
+            -53.391254,
+            -27.3659648
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167552645",
+      "properties": {
+        "@id": "way/167552645",
+        "highway": "residential",
+        "name": "Rua João Copatti",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3894989,
+            -27.3639115
+          ],
+          [
+            -53.3903136,
+            -27.3636361
+          ],
+          [
+            -53.3904161,
+            -27.3636027
+          ],
+          [
+            -53.3909436,
+            -27.3634279
+          ],
+          [
+            -53.3910508,
+            -27.3633743
+          ],
+          [
+            -53.3911742,
+            -27.363282
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167552646",
+      "properties": {
+        "@id": "way/167552646",
+        "highway": "service",
+        "source": "Bing",
+        "surface": "unpaved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3910508,
+            -27.3633743
+          ],
+          [
+            -53.3911997,
+            -27.3635684
+          ],
+          [
+            -53.3913003,
+            -27.3637662
+          ],
+          [
+            -53.3913848,
+            -27.3640187
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167552647",
+      "properties": {
+        "@id": "way/167552647",
+        "highway": "residential",
+        "name": "Rua Iraí",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.390733,
+            -27.3630503
+          ],
+          [
+            -53.3905868,
+            -27.3628812
+          ],
+          [
+            -53.3905506,
+            -27.3628633
+          ],
+          [
+            -53.390501,
+            -27.3628627
+          ],
+          [
+            -53.3901519,
+            -27.3629685
+          ],
+          [
+            -53.3900688,
+            -27.3629975
+          ],
+          [
+            -53.3892703,
+            -27.3632971
+          ],
+          [
+            -53.3885063,
+            -27.3630751
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167552648",
+      "properties": {
+        "@id": "way/167552648",
+        "highway": "residential",
+        "name": "Rua Palmitinho",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3889975,
+            -27.3625715
+          ],
+          [
+            -53.3898056,
+            -27.3622602
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167552661",
+      "properties": {
+        "@id": "way/167552661",
+        "highway": "residential",
+        "source": "Bing",
+        "surface": "unpaved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.392854,
+            -27.3640014
+          ],
+          [
+            -53.3927856,
+            -27.3640609
+          ],
+          [
+            -53.3927125,
+            -27.3640889
+          ],
+          [
+            -53.3926253,
+            -27.3640973
+          ],
+          [
+            -53.3925515,
+            -27.3640627
+          ],
+          [
+            -53.3919254,
+            -27.3636413
+          ],
+          [
+            -53.3917925,
+            -27.3635601
+          ],
+          [
+            -53.3911742,
+            -27.363282
+          ],
+          [
+            -53.391186,
+            -27.3632621
+          ],
+          [
+            -53.3912381,
+            -27.3631729
+          ],
+          [
+            -53.3911843,
+            -27.3631361
+          ],
+          [
+            -53.390682,
+            -27.3627585
+          ],
+          [
+            -53.3900128,
+            -27.3622464
+          ],
+          [
+            -53.3899471,
+            -27.3622309
+          ],
+          [
+            -53.3898056,
+            -27.3622602
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/188429426",
+      "properties": {
+        "@id": "way/188429426",
+        "highway": "tertiary",
+        "name": "Rua Carlos Gomes",
+        "oneway": "no",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3913285,
+            -27.3562616
+          ],
+          [
+            -53.391686,
+            -27.3571284
+          ],
+          [
+            -53.3919195,
+            -27.3576699
+          ],
+          [
+            -53.3922192,
+            -27.3583293
+          ],
+          [
+            -53.3926195,
+            -27.3592273
+          ],
+          [
+            -53.3930415,
+            -27.3602801
+          ],
+          [
+            -53.3930691,
+            -27.3603531
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/188429891",
+      "properties": {
+        "@id": "way/188429891",
+        "highway": "residential",
+        "name": "Rua Marcílio Dias",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3976109,
+            -27.3595081
+          ],
+          [
+            -53.3975981,
+            -27.3595391
+          ],
+          [
+            -53.3972169,
+            -27.3598101
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/188429925",
+      "properties": {
+        "@id": "way/188429925",
+        "highway": "tertiary",
+        "name": "Rua José Canellas",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3990588,
+            -27.3549297
+          ],
+          [
+            -53.3988673,
+            -27.3550012
+          ],
+          [
+            -53.3984927,
+            -27.3551236
+          ],
+          [
+            -53.3973968,
+            -27.3555101
+          ],
+          [
+            -53.3963198,
+            -27.35587
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/188771243",
+      "properties": {
+        "@id": "way/188771243",
+        "highway": "residential",
+        "source": "Bing",
+        "surface": "unpaved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3961218,
+            -27.3630374
+          ],
+          [
+            -53.3963923,
+            -27.3635834
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200309039",
+      "properties": {
+        "@id": "way/200309039",
+        "highway": "tertiary",
+        "maxspeed": "40",
+        "name": "Rua Tenente Portela",
+        "oneway": "no",
+        "source": "http://www.fredericowestphalen-rs.com.br/mudanca-de-transito-na-rua-tenente-portela/",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3946875,
+            -27.3551299
+          ],
+          [
+            -53.3958626,
+            -27.3547552
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200309040",
+      "properties": {
+        "@id": "way/200309040",
+        "highway": "residential",
+        "name": "Rua Alfredo Haubert",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3950531,
+            -27.3559496
+          ],
+          [
+            -53.3939456,
+            -27.3563259
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200309041",
+      "properties": {
+        "@id": "way/200309041",
+        "highway": "tertiary",
+        "name": "Rua José Canellas",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3963198,
+            -27.35587
+          ],
+          [
+            -53.3953598,
+            -27.3561897
+          ],
+          [
+            -53.3951799,
+            -27.3562445
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200309042",
+      "properties": {
+        "@id": "way/200309042",
+        "highway": "tertiary",
+        "maxspeed": "40",
+        "name": "Rua do Comércio",
+        "oneway": "no"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3962443,
+            -27.3606942
+          ],
+          [
+            -53.3962857,
+            -27.3605439
+          ],
+          [
+            -53.3963496,
+            -27.3601322
+          ],
+          [
+            -53.3964058,
+            -27.3593348
+          ],
+          [
+            -53.3964209,
+            -27.3591302
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200313247",
+      "properties": {
+        "@id": "way/200313247",
+        "highway": "residential",
+        "name": "Rua Presidente Kennedy",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3944238,
+            -27.3574412
+          ],
+          [
+            -53.3955271,
+            -27.3571009
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200313253",
+      "properties": {
+        "@id": "way/200313253",
+        "highway": "tertiary",
+        "name": "Rua Tenente Lira",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3970109,
+            -27.3574929
+          ],
+          [
+            -53.3958634,
+            -27.357846
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200313255",
+      "properties": {
+        "@id": "way/200313255",
+        "highway": "residential",
+        "name": "Rua Tenente Lira"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4003031,
+            -27.3563505
+          ],
+          [
+            -53.3992048,
+            -27.3567412
+          ],
+          [
+            -53.3986583,
+            -27.3569157
+          ],
+          [
+            -53.3981279,
+            -27.3571235
+          ],
+          [
+            -53.3970109,
+            -27.3574929
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200313256",
+      "properties": {
+        "@id": "way/200313256",
+        "highway": "residential",
+        "name": "Rua Presidente Kennedy"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.390634,
+            -27.3591169
+          ],
+          [
+            -53.3922192,
+            -27.3583293
+          ],
+          [
+            -53.3933327,
+            -27.3578345
+          ],
+          [
+            -53.3944238,
+            -27.3574412
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200313257",
+      "properties": {
+        "@id": "way/200313257",
+        "highway": "tertiary",
+        "maxspeed": "40",
+        "name": "Rua Presidente Kennedy"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.396708,
+            -27.3567241
+          ],
+          [
+            -53.3978089,
+            -27.3563359
+          ],
+          [
+            -53.3980886,
+            -27.3562464
+          ],
+          [
+            -53.3988681,
+            -27.3559634
+          ],
+          [
+            -53.3999665,
+            -27.3555858
+          ],
+          [
+            -53.4013076,
+            -27.3555929
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200314645",
+      "properties": {
+        "@id": "way/200314645",
+        "access": "yes",
+        "highway": "residential",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3990344,
+            -27.3563707
+          ],
+          [
+            -53.3984953,
+            -27.3565685
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200314647",
+      "properties": {
+        "@id": "way/200314647",
+        "highway": "service",
+        "name": "Acesso Stieven"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3996111,
+            -27.3577107
+          ],
+          [
+            -53.3991209,
+            -27.3578754
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/239434933",
+      "properties": {
+        "@id": "way/239434933",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "no",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "IBGE",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3912649,
+            -27.3628971
+          ],
+          [
+            -53.3917393,
+            -27.3631876
+          ],
+          [
+            -53.3919028,
+            -27.3632877
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/239434934",
+      "properties": {
+        "@id": "way/239434934",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "yes",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "IBGE",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3912649,
+            -27.3628971
+          ],
+          [
+            -53.3906272,
+            -27.3625339
+          ],
+          [
+            -53.3900795,
+            -27.3621692
+          ],
+          [
+            -53.3899297,
+            -27.3620426
+          ],
+          [
+            -53.3896997,
+            -27.3617547
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/311299668",
+      "properties": {
+        "@id": "way/311299668",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "secondary",
+        "horse": "yes",
+        "maxspeed": "40",
+        "name": "Rua Artur Milani",
+        "oneway": "yes",
+        "sidewalk": "no",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.395341,
+            -27.3595816
+          ],
+          [
+            -53.3942109,
+            -27.3599466
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/311299669",
+      "properties": {
+        "@id": "way/311299669",
+        "highway": "tertiary",
+        "name": "Avenida João Muniz Reis"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3942109,
+            -27.3599466
+          ],
+          [
+            -53.3945972,
+            -27.3608194
+          ],
+          [
+            -53.3948165,
+            -27.361315
+          ],
+          [
+            -53.3952893,
+            -27.3624505
+          ],
+          [
+            -53.3953486,
+            -27.3625929
+          ],
+          [
+            -53.3958105,
+            -27.3637879
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/316952601",
+      "properties": {
+        "@id": "way/316952601",
+        "highway": "residential",
+        "name": "Rua Tenente Lira",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3958634,
+            -27.357846
+          ],
+          [
+            -53.3958191,
+            -27.3578608
+          ],
+          [
+            -53.3957273,
+            -27.3578906
+          ],
+          [
+            -53.3955958,
+            -27.3579293
+          ],
+          [
+            -53.3947523,
+            -27.3582015
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/316952602",
+      "properties": {
+        "@id": "way/316952602",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "tertiary",
+        "maxspeed": "20",
+        "name": "Rua do Comércio",
+        "oneway": "yes",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3958634,
+            -27.357846
+          ],
+          [
+            -53.3958361,
+            -27.3578291
+          ],
+          [
+            -53.3957905,
+            -27.3577561
+          ],
+          [
+            -53.3957327,
+            -27.357629
+          ],
+          [
+            -53.3956287,
+            -27.3573685
+          ],
+          [
+            -53.3955271,
+            -27.3571009
+          ],
+          [
+            -53.3954886,
+            -27.3570046
+          ],
+          [
+            -53.3951799,
+            -27.3562445
+          ],
+          [
+            -53.3951274,
+            -27.3561218
+          ],
+          [
+            -53.3950531,
+            -27.3559496
+          ],
+          [
+            -53.3946875,
+            -27.3551299
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/316952603",
+      "properties": {
+        "@id": "way/316952603",
+        "highway": "tertiary",
+        "name": "Rua Miguel Couto",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.395341,
+            -27.3595816
+          ],
+          [
+            -53.3962443,
+            -27.3606942
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/316952604",
+      "properties": {
+        "@id": "way/316952604",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "secondary",
+        "horse": "yes",
+        "maxspeed": "40",
+        "name": "Rua Artur Milani",
+        "oneway": "yes",
+        "sidewalk": "no",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3964209,
+            -27.3591302
+          ],
+          [
+            -53.3954947,
+            -27.3595174
+          ],
+          [
+            -53.395341,
+            -27.3595816
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/322066890",
+      "properties": {
+        "@id": "way/322066890",
+        "highway": "tertiary",
+        "maxspeed": "40",
+        "name": "Rua do Comércio",
+        "oneway": "yes",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3946875,
+            -27.3551299
+          ],
+          [
+            -53.3943773,
+            -27.3543735
+          ],
+          [
+            -53.3942614,
+            -27.3540792
+          ],
+          [
+            -53.3941929,
+            -27.353903
+          ],
+          [
+            -53.3941503,
+            -27.3537935
+          ],
+          [
+            -53.3940443,
+            -27.3535208
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/322680110",
+      "properties": {
+        "@id": "way/322680110",
+        "highway": "tertiary",
+        "maxspeed": "40",
+        "name": "Rua Monsenhor Vitor Batistella",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3953101,
+            -27.3534796
+          ],
+          [
+            -53.3958626,
+            -27.3547552
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/440751082",
+      "properties": {
+        "@id": "way/440751082",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "secondary",
+        "horse": "yes",
+        "maxspeed": "40",
+        "name": "Rua Artur Milani",
+        "oneway": "no",
+        "sidewalk": "no",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3964209,
+            -27.3591302
+          ],
+          [
+            -53.3970468,
+            -27.3587378
+          ],
+          [
+            -53.3974009,
+            -27.3584631
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/440751427",
+      "properties": {
+        "@id": "way/440751427",
+        "highway": "residential",
+        "name": "Rua 21 de Abril",
+        "oneway": "yes",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3964209,
+            -27.3591302
+          ],
+          [
+            -53.3972169,
+            -27.3598101
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/453956819",
+      "properties": {
+        "@id": "way/453956819",
+        "highway": "residential",
+        "maxspeed": "40",
+        "name": "Avenida Luiz Milani",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3953486,
+            -27.3625929
+          ],
+          [
+            -53.3942113,
+            -27.3629914
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/453956820",
+      "properties": {
+        "@id": "way/453956820",
+        "highway": "residential",
+        "maxspeed": "40",
+        "name": "Avenida Luiz Milani"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3942113,
+            -27.3629914
+          ],
+          [
+            -53.393106,
+            -27.363374
+          ],
+          [
+            -53.392693,
+            -27.3635147
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/453956821",
+      "properties": {
+        "@id": "way/453956821",
+        "highway": "residential",
+        "maxspeed": "40",
+        "name": "Rua Marechal Floriano Peixoto"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3925732,
+            -27.3621699
+          ],
+          [
+            -53.393106,
+            -27.363374
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/453956822",
+      "properties": {
+        "@id": "way/453956822",
+        "highway": "residential",
+        "maxspeed": "40",
+        "name": "Rua Marechal Floriano Peixoto",
+        "surface": "unpaved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.393106,
+            -27.363374
+          ],
+          [
+            -53.3932536,
+            -27.363677
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/533054221",
+      "properties": {
+        "@id": "way/533054221",
+        "access": "yes",
+        "highway": "residential",
+        "name": "Rua Guerino Cerutti",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3984953,
+            -27.3565685
+          ],
+          [
+            -53.3986583,
+            -27.3569157
+          ],
+          [
+            -53.3989996,
+            -27.3577274
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/539311395",
+      "properties": {
+        "@id": "way/539311395",
+        "highway": "secondary",
+        "name": "Rua Artur Milani",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3899403,
+            -27.3613114
+          ],
+          [
+            -53.3903366,
+            -27.3612081
+          ],
+          [
+            -53.3908931,
+            -27.361017
+          ],
+          [
+            -53.391242,
+            -27.360897
+          ],
+          [
+            -53.3919798,
+            -27.3606494
+          ],
+          [
+            -53.3930415,
+            -27.3602801
+          ],
+          [
+            -53.3931278,
+            -27.3602491
+          ],
+          [
+            -53.3936475,
+            -27.3600627
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/539311396",
+      "properties": {
+        "@id": "way/539311396",
+        "highway": "residential",
+        "name": "Rua Olavo Bilac",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3900906,
+            -27.3605598
+          ],
+          [
+            -53.3900826,
+            -27.3606003
+          ],
+          [
+            -53.3903366,
+            -27.3612081
+          ],
+          [
+            -53.3903746,
+            -27.3613033
+          ],
+          [
+            -53.3907103,
+            -27.3619688
+          ],
+          [
+            -53.3909452,
+            -27.3623842
+          ],
+          [
+            -53.3910773,
+            -27.3625209
+          ],
+          [
+            -53.3912289,
+            -27.3626283
+          ],
+          [
+            -53.392693,
+            -27.3635147
+          ],
+          [
+            -53.3929453,
+            -27.3636763
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/539311397",
+      "properties": {
+        "@id": "way/539311397",
+        "highway": "residential",
+        "name": "Rua Adão Krzyzaniak",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3900866,
+            -27.3629324
+          ],
+          [
+            -53.3898056,
+            -27.3622602
+          ],
+          [
+            -53.3896977,
+            -27.3620915
+          ],
+          [
+            -53.3895273,
+            -27.3618473
+          ],
+          [
+            -53.3894467,
+            -27.3617121
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/539311398",
+      "properties": {
+        "@id": "way/539311398",
+        "highway": "residential",
+        "name": "Rua Adão Krzyzaniak",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.391254,
+            -27.3659648
+          ],
+          [
+            -53.3911149,
+            -27.3656139
+          ],
+          [
+            -53.3910394,
+            -27.3654235
+          ],
+          [
+            -53.390954,
+            -27.3652118
+          ],
+          [
+            -53.3908384,
+            -27.3649256
+          ],
+          [
+            -53.3906891,
+            -27.3645746
+          ],
+          [
+            -53.390566,
+            -27.3642851
+          ],
+          [
+            -53.390424,
+            -27.36392
+          ],
+          [
+            -53.3903136,
+            -27.3636361
+          ],
+          [
+            -53.3901928,
+            -27.3633286
+          ],
+          [
+            -53.390096,
+            -27.3630822
+          ],
+          [
+            -53.3900688,
+            -27.3629975
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/541167490",
+      "properties": {
+        "@id": "way/541167490",
+        "foot": "yes",
+        "highway": "secondary",
+        "maxspeed": "40",
+        "name": "Rua Maurício Cardoso",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4001476,
+            -27.3592163
+          ],
+          [
+            -53.3993387,
+            -27.3586964
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/541167491",
+      "properties": {
+        "@id": "way/541167491",
+        "foot": "yes",
+        "highway": "secondary",
+        "maxspeed": "40",
+        "name": "Rua Maurício Cardoso",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3993387,
+            -27.3586964
+          ],
+          [
+            -53.3981861,
+            -27.358914
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/541167492",
+      "properties": {
+        "@id": "way/541167492",
+        "foot": "yes",
+        "highway": "tertiary",
+        "maxspeed": "40",
+        "name": "Rua Maurício Cardoso",
+        "oneway": "yes",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3958634,
+            -27.357846
+          ],
+          [
+            -53.3960685,
+            -27.3579398
+          ],
+          [
+            -53.3973,
+            -27.358428
+          ],
+          [
+            -53.3974009,
+            -27.3584631
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/541598441",
+      "properties": {
+        "@id": "way/541598441",
+        "highway": "tertiary",
+        "name": "Rua Miguel Couto",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3962443,
+            -27.3606942
+          ],
+          [
+            -53.3967693,
+            -27.3616769
+          ],
+          [
+            -53.3973806,
+            -27.3628817
+          ],
+          [
+            -53.3975392,
+            -27.3631986
+          ],
+          [
+            -53.3979812,
+            -27.3640645
+          ],
+          [
+            -53.3983116,
+            -27.3647163
+          ],
+          [
+            -53.3984057,
+            -27.3649017
+          ],
+          [
+            -53.3987823,
+            -27.3655503
+          ],
+          [
+            -53.3993,
+            -27.3665627
+          ],
+          [
+            -53.3993456,
+            -27.3666484
+          ],
+          [
+            -53.3995508,
+            -27.367051
+          ],
+          [
+            -53.3997519,
+            -27.3674345
+          ],
+          [
+            -53.3998472,
+            -27.367612
+          ],
+          [
+            -53.3998925,
+            -27.3677026
+          ],
+          [
+            -53.4001395,
+            -27.3681968
+          ],
+          [
+            -53.4003192,
+            -27.3684903
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/541598449",
+      "properties": {
+        "@id": "way/541598449",
+        "highway": "residential",
+        "name": "Rua Castro Alves",
+        "source": "Bing",
+        "surface": "unpaved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3964096,
+            -27.36461
+          ],
+          [
+            -53.397204,
+            -27.3643302
+          ],
+          [
+            -53.3979812,
+            -27.3640645
+          ],
+          [
+            -53.4000899,
+            -27.3633469
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/587939054",
+      "properties": {
+        "@id": "way/587939054",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "secondary",
+        "horse": "yes",
+        "maxspeed": "40",
+        "name": "Rua Artur Milani",
+        "oneway": "yes",
+        "sidewalk": "no",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3942109,
+            -27.3599466
+          ],
+          [
+            -53.3936718,
+            -27.3601234
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/587939055",
+      "properties": {
+        "@id": "way/587939055",
+        "highway": "secondary",
+        "name": "Rua Artur Milani",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3936475,
+            -27.3600627
+          ],
+          [
+            -53.3941841,
+            -27.359883
+          ],
+          [
+            -53.3953059,
+            -27.3594995
+          ],
+          [
+            -53.3963278,
+            -27.3591484
+          ],
+          [
+            -53.3964209,
+            -27.3591302
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/587939056",
+      "properties": {
+        "@id": "way/587939056",
+        "highway": "secondary",
+        "name": "Rua João Muniz Reis"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3940046,
+            -27.3594526
+          ],
+          [
+            -53.3941841,
+            -27.359883
+          ],
+          [
+            -53.3942109,
+            -27.3599466
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/587939058",
+      "properties": {
+        "@id": "way/587939058",
+        "access": "no",
+        "bicycle": "no",
+        "foot": "yes",
+        "highway": "service",
+        "horse": "no",
+        "motor_vehicle": "permissive",
+        "oneway": "yes",
+        "service": "drive-through",
+        "source": "Bing",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3935603,
+            -27.3598475
+          ],
+          [
+            -53.3934943,
+            -27.3596891
+          ],
+          [
+            -53.393485,
+            -27.3596427
+          ],
+          [
+            -53.3935185,
+            -27.3596105
+          ],
+          [
+            -53.3940046,
+            -27.3594526
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688607",
+      "properties": {
+        "@id": "way/591688607",
+        "highway": "tertiary",
+        "name": "Rua Tenente Portela",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3946875,
+            -27.3551299
+          ],
+          [
+            -53.3935968,
+            -27.3555037
+          ],
+          [
+            -53.3924874,
+            -27.3558844
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688608",
+      "properties": {
+        "@id": "way/591688608",
+        "highway": "secondary",
+        "name": "Rua João Muniz Reis"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3922047,
+            -27.35113
+          ],
+          [
+            -53.3921029,
+            -27.3524403
+          ],
+          [
+            -53.3921849,
+            -27.3533684
+          ],
+          [
+            -53.3921987,
+            -27.3535241
+          ],
+          [
+            -53.3922659,
+            -27.3541078
+          ],
+          [
+            -53.3923365,
+            -27.3547174
+          ],
+          [
+            -53.3924874,
+            -27.3558844
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688665",
+      "properties": {
+        "@id": "way/591688665",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "no",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "IBGE",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3919028,
+            -27.3632877
+          ],
+          [
+            -53.3929337,
+            -27.3639022
+          ],
+          [
+            -53.3932643,
+            -27.3640977
+          ],
+          [
+            -53.3936518,
+            -27.3643221
+          ],
+          [
+            -53.3937869,
+            -27.3644051
+          ],
+          [
+            -53.3938917,
+            -27.3644657
+          ],
+          [
+            -53.3941043,
+            -27.3645922
+          ],
+          [
+            -53.3942501,
+            -27.3646864
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/734241921",
+      "properties": {
+        "@id": "way/734241921",
+        "highway": "residential",
+        "surface": "unpaved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3912381,
+            -27.3631729
+          ],
+          [
+            -53.3912708,
+            -27.3631855
+          ],
+          [
+            -53.3914263,
+            -27.3632403
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/893820141",
+      "properties": {
+        "@id": "way/893820141",
+        "highway": "tertiary",
+        "name": "Rua Teobaldo Schorr"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3930022,
+            -27.3571087
+          ],
+          [
+            -53.3919195,
+            -27.3576699
+          ],
+          [
+            -53.3902932,
+            -27.3584918
+          ],
+          [
+            -53.3888333,
+            -27.3591333
+          ],
+          [
+            -53.3887887,
+            -27.3591529
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/893820142",
+      "properties": {
+        "@id": "way/893820142",
+        "highway": "residential",
+        "name": "Rua Carlos Gomes",
+        "oneway": "no",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3930691,
+            -27.3603531
+          ],
+          [
+            -53.3933493,
+            -27.3610286
+          ],
+          [
+            -53.3936707,
+            -27.3617956
+          ],
+          [
+            -53.3942113,
+            -27.3629914
+          ],
+          [
+            -53.3947803,
+            -27.3643567
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/893820146",
+      "properties": {
+        "@id": "way/893820146",
+        "highway": "tertiary",
+        "name": "Rua Rui Barbosa",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3948165,
+            -27.361315
+          ],
+          [
+            -53.3962443,
+            -27.3606942
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/893820149",
+      "properties": {
+        "@id": "way/893820149",
+        "highway": "tertiary",
+        "name": "Rua Presidente Kennedy",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3955271,
+            -27.3571009
+          ],
+          [
+            -53.396708,
+            -27.3567241
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/893820155",
+      "properties": {
+        "@id": "way/893820155",
+        "access": "yes",
+        "bicycle": "yes",
+        "foot": "yes",
+        "highway": "residential",
+        "horse": "yes",
+        "maxspeed": "40",
+        "name": "Rua Artur Milani",
+        "oneway": "no",
+        "sidewalk": "no",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3974009,
+            -27.3584631
+          ],
+          [
+            -53.398557,
+            -27.3581074
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/893820156",
+      "properties": {
+        "@id": "way/893820156",
+        "foot": "yes",
+        "highway": "secondary",
+        "maxspeed": "40",
+        "name": "Rua Maurício Cardoso",
+        "source": "Bing",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3981861,
+            -27.358914
+          ],
+          [
+            -53.3974009,
+            -27.3584631
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966370923",
+      "properties": {
+        "@id": "way/966370923",
+        "highway": "secondary_link"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3908931,
+            -27.361017
+          ],
+          [
+            -53.3909339,
+            -27.3611054
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966370926",
+      "properties": {
+        "@id": "way/966370926",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.398424,
+            -27.3599818
+          ],
+          [
+            -53.3982593,
+            -27.3598702
+          ],
+          [
+            -53.3980943,
+            -27.359782
+          ],
+          [
+            -53.397924,
+            -27.3597165
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966397153",
+      "properties": {
+        "@id": "way/966397153",
+        "highway": "residential",
+        "name": "Rua Adão Krzyzaniak",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3900688,
+            -27.3629975
+          ],
+          [
+            -53.3900866,
+            -27.3629324
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966397154",
+      "properties": {
+        "@id": "way/966397154",
+        "highway": "residential",
+        "name": "Rua Adão Krzyzaniak",
+        "oneway": "yes",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3900866,
+            -27.3629324
+          ],
+          [
+            -53.3901519,
+            -27.3629685
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966423858",
+      "properties": {
+        "@id": "way/966423858",
+        "highway": "residential",
+        "name": "Rua Adão Krzyzaniak"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3902915,
+            -27.3633015
+          ],
+          [
+            -53.3901928,
+            -27.3633286
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966465304",
+      "properties": {
+        "@id": "way/966465304",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "yes",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "Bing",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3897591,
+            -27.361308
+          ],
+          [
+            -53.3899838,
+            -27.3616147
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966465305",
+      "properties": {
+        "@id": "way/966465305",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "yes",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "Bing",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3889407,
+            -27.3601001
+          ],
+          [
+            -53.3891075,
+            -27.3604054
+          ],
+          [
+            -53.3896152,
+            -27.3610985
+          ],
+          [
+            -53.3897591,
+            -27.361308
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966465306",
+      "properties": {
+        "@id": "way/966465306",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "yes",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "IBGE",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3894749,
+            -27.3614348
+          ],
+          [
+            -53.389357,
+            -27.3612349
+          ],
+          [
+            -53.3890763,
+            -27.3605097
+          ],
+          [
+            -53.3889407,
+            -27.3601001
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966465307",
+      "properties": {
+        "@id": "way/966465307",
+        "highway": "trunk",
+        "maxspeed": "60",
+        "name": "Rodovia Governador Leonel de Moura Brizola",
+        "nat_ref": "BR-158;BR-386",
+        "oneway": "yes",
+        "operator": "DNIT",
+        "operator:type": "public",
+        "ref": "BR-386",
+        "source": "IBGE",
+        "source:name": "Lei 11620",
+        "surface": "asphalt"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3896997,
+            -27.3617547
+          ],
+          [
+            -53.3894749,
+            -27.3614348
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966465309",
+      "properties": {
+        "@id": "way/966465309",
+        "highway": "trunk_link",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3899297,
+            -27.3620426
+          ],
+          [
+            -53.389553,
+            -27.3617633
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966465310",
+      "properties": {
+        "@id": "way/966465310",
+        "highway": "trunk_link",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.390075,
+            -27.3615061
+          ],
+          [
+            -53.3901038,
+            -27.3616721
+          ],
+          [
+            -53.3901441,
+            -27.3618335
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966465311",
+      "properties": {
+        "@id": "way/966465311",
+        "highway": "trunk_link",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3896152,
+            -27.3610985
+          ],
+          [
+            -53.3899403,
+            -27.3613114
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966636544",
+      "properties": {
+        "@id": "way/966636544",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3897591,
+            -27.361308
+          ],
+          [
+            -53.3899403,
+            -27.3613114
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966636545",
+      "properties": {
+        "@id": "way/966636545",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.389377,
+            -27.3615254
+          ],
+          [
+            -53.3894445,
+            -27.3614634
+          ],
+          [
+            -53.3894749,
+            -27.3614348
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966636546",
+      "properties": {
+        "@id": "way/966636546",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3896997,
+            -27.3617547
+          ],
+          [
+            -53.3896262,
+            -27.361765
+          ],
+          [
+            -53.389553,
+            -27.3617633
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/966636547",
+      "properties": {
+        "@id": "way/966636547",
+        "highway": "secondary",
+        "junction": "circular",
+        "oneway": "yes"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.390075,
+            -27.3615061
+          ],
+          [
+            -53.3899838,
+            -27.3616147
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1361175545",
+      "properties": {
+        "@id": "way/1361175545",
+        "highway": "service"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3945972,
+            -27.3608194
+          ],
+          [
+            -53.3942413,
+            -27.3609392
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978960508",
+      "properties": {
+        "@id": "node/1978960508",
+        "addr:city": "Frederico Westphalen",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Aparício Borges",
+        "addr:suburb": "Centro",
+        "building": "residential",
+        "name": "Condominio Boulevard"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3969656,
+          -27.3549692
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050919",
+      "properties": {
+        "@id": "node/2061050919",
+        "leisure": "playground"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3962074,
+          -27.3574669
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111219505",
+      "properties": {
+        "@id": "node/2111219505",
+        "leisure": "sports_centre"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3960759,
+          -27.3576624
+        ]
+      }
+    }
+  ]
+}

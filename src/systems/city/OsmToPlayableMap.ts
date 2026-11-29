@@ -1,0 +1,1058 @@
+import type { GeoJsonObject } from 'geojson';
+import type { Vec2 } from '../../engine/core/Types';
+import type {
+  BuildingFootprint,
+  CityMapData,
+  DistrictDefinition,
+  DistrictId,
+  GasStationPump,
+  MapCollisionBox,
+  MapPedEdge,
+  MapPedNode,
+  MapPropObject,
+  MapRoadEdge,
+  MapTrafficSignal,
+  ParkedVehicleSpot,
+  PickupSpawn,
+  RoadNode,
+  TileTerrainType,
+} from '../../world/districts/DistrictTypes';
+import {
+  FREDERICO_WESTPHALEN_CONFIG,
+  OSM_LAYER_DEFINITIONS,
+  type CityAreasJson,
+  type CityBuildingsJson,
+  type CityMetadataJson,
+  type CityPoisJson,
+  type CityPolygonGeometry,
+  type CityRoadFeature,
+  type CityRoadsJson,
+  type ImportedCityBundle,
+  type OsmLayerId,
+  type XY,
+} from './CityTypes';
+import { convertLayeredGeoJsonToCityBundle } from './GeoJsonConverter';
+
+export const BUILTIN_FREDERICO_MAP_ID = 'builtin_frederico_osm';
+
+export interface OsmPlayableOptions {
+  worldScale?: number;
+  tileSize?: number;
+  id?: string;
+}
+
+function pointInRing(px: number, py: number, ring: XY[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    const intersect =
+      yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPolygon(px: number, py: number, poly: CityPolygonGeometry): boolean {
+  if (!pointInRing(px, py, poly.outer)) return false;
+  for (const hole of poly.holes) {
+    if (pointInRing(px, py, hole)) return false;
+  }
+  return true;
+}
+
+function scaleBundle(bundle: ImportedCityBundle, scale: number): ImportedCityBundle {
+  const scaleXY = ([x, y]: XY): XY => [
+    Math.round(x * scale * 100) / 100,
+    Math.round(y * scale * 100) / 100,
+  ];
+  const scalePoly = (poly: CityPolygonGeometry): CityPolygonGeometry => ({
+    outer: poly.outer.map(scaleXY),
+    holes: poly.holes.map((h) => h.map(scaleXY)),
+  });
+
+  const minRoadWidthPx = (cat: CityRoadFeature['category'], rawPx: number): number => {
+    const scaled = rawPx * scale;
+    if (cat === 'highway') return Math.max(82, scaled);
+    if (cat === 'arterial') return Math.max(64, scaled);
+    if (cat === 'local') return Math.max(52, scaled);
+    if (cat === 'service') return Math.max(32, scaled);
+    if (cat === 'pedestrian') return Math.max(26, scaled);
+    return Math.max(20, scaled);
+  };
+
+  return {
+    metadata: {
+      ...bundle.metadata,
+      pixelsPerMeter: bundle.metadata.pixelsPerMeter * scale,
+      dimensionsPixels: {
+        width: Math.round(bundle.metadata.dimensionsPixels.width * scale),
+        height: Math.round(bundle.metadata.dimensionsPixels.height * scale),
+      },
+    },
+    roads: {
+      ...bundle.roads,
+      pixelsPerMeter: bundle.roads.pixelsPerMeter * scale,
+      roads: bundle.roads.roads.map((r) => ({
+        ...r,
+        widthPixels: Math.round(minRoadWidthPx(r.category, r.widthPixels) * 10) / 10,
+        lines: r.lines.map((line) => line.map(scaleXY)),
+        areas: r.areas?.map(scalePoly),
+        points: r.points?.map(scaleXY),
+      })),
+    },
+    buildings: {
+      ...bundle.buildings,
+      pixelsPerMeter: bundle.buildings.pixelsPerMeter * scale,
+      buildings: bundle.buildings.buildings.map((b) => ({
+        ...b,
+        polygons: b.polygons.map(scalePoly),
+        points: b.points?.map(scaleXY),
+        bounds: {
+          minX: b.bounds.minX * scale,
+          minY: b.bounds.minY * scale,
+          maxX: b.bounds.maxX * scale,
+          maxY: b.bounds.maxY * scale,
+        },
+      })),
+    },
+    areas: {
+      ...bundle.areas,
+      pixelsPerMeter: bundle.areas.pixelsPerMeter * scale,
+      areas: bundle.areas.areas.map((a) => ({
+        ...a,
+        widthPixels: a.widthPixels ? a.widthPixels * scale : undefined,
+        polygons: a.polygons.map(scalePoly),
+        lines: a.lines?.map((line) => line.map(scaleXY)),
+        points: a.points?.map(scaleXY),
+      })),
+    },
+    pois: bundle.pois
+      ? {
+          ...bundle.pois,
+          pixelsPerMeter: bundle.pois.pixelsPerMeter * scale,
+          pois: bundle.pois.pois.map((p) => ({
+            ...p,
+            x: Math.round(p.x * scale * 100) / 100,
+            y: Math.round(p.y * scale * 100) / 100,
+            lines: p.lines?.map((line) => line.map(scaleXY)),
+            polygons: p.polygons?.map(scalePoly),
+          })),
+        }
+      : undefined,
+  };
+}
+
+/**
+ * Decomposes angled OSM building footprints into tight axis-aligned collision boxes
+ * so vehicles & pedestrians collide accurately with diagonal buildings without clipping streets.
+ */
+function buildCollisionsFromOsmBuildings(scaled: ImportedCityBundle): MapCollisionBox[] {
+  const boxes: MapCollisionBox[] = [];
+  const cell = 24;
+  let colIdx = 1;
+
+  for (const b of scaled.buildings.buildings) {
+    const label = b.name ?? b.buildingType ?? 'Edifício OSM';
+    for (const poly of b.polygons) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const [x, y] of poly.outer) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      if (!Number.isFinite(minX)) continue;
+
+      const x0 = Math.floor(minX / cell) * cell;
+      const y0 = Math.floor(minY / cell) * cell;
+      const x1 = Math.ceil(maxX / cell) * cell;
+      const y1 = Math.ceil(maxY / cell) * cell;
+
+      let addedForPoly = 0;
+      for (let y = y0; y < y1; y += cell) {
+        let runStart: number | null = null;
+        for (let x = x0; x <= x1; x += cell) {
+          const inside = x < x1 && pointInPolygon(x + cell * 0.5, y + cell * 0.5, poly);
+          if (inside && runStart === null) {
+            runStart = x;
+          } else if (!inside && runStart !== null) {
+            boxes.push({
+              id: `osm_col_${colIdx++}`,
+              x: runStart,
+              y,
+              w: x - runStart,
+              h: cell,
+              label,
+            });
+            addedForPoly++;
+            runStart = null;
+          }
+        }
+      }
+
+      // Fallback tight center box for tiny sheds smaller than one cell
+      if (addedForPoly === 0 && maxX - minX >= 10 && maxY - minY >= 10) {
+        const w = Math.max(20, (maxX - minX) * 0.72);
+        const h = Math.max(20, (maxY - minY) * 0.72);
+        boxes.push({
+          id: `osm_col_${colIdx++}`,
+          x: (minX + maxX) * 0.5 - w * 0.5,
+          y: (minY + maxY) * 0.5 - h * 0.5,
+          w,
+          h,
+          label,
+        });
+      }
+    }
+  }
+
+  // Decompose water areas (lakes, ponds, rivers) into solid boundary boxes so vehicles stay on land/bridges
+  const waterCell = 36;
+  for (const area of scaled.areas.areas) {
+    if (area.category !== 'water' && area.category !== 'lake' && area.category !== 'river') {
+      continue;
+    }
+    const label = area.name ?? 'Água OSM';
+    for (const poly of area.polygons) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const [x, y] of poly.outer) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      if (!Number.isFinite(minX)) continue;
+      const x0 = Math.floor(minX / waterCell) * waterCell;
+      const y0 = Math.floor(minY / waterCell) * waterCell;
+      const x1 = Math.ceil(maxX / waterCell) * waterCell;
+      const y1 = Math.ceil(maxY / waterCell) * waterCell;
+
+      for (let y = y0; y < y1; y += waterCell) {
+        let runStart: number | null = null;
+        for (let x = x0; x <= x1; x += waterCell) {
+          const inside = x < x1 && pointInPolygon(x + waterCell * 0.5, y + waterCell * 0.5, poly);
+          if (inside && runStart === null) {
+            runStart = x;
+          } else if (!inside && runStart !== null) {
+            boxes.push({
+              id: `osm_water_${colIdx++}`,
+              x: runStart,
+              y,
+              w: x - runStart,
+              h: waterCell,
+              label,
+            });
+            runStart = null;
+          }
+        }
+      }
+    }
+  }
+
+  return boxes;
+}
+
+function pointHitsCollisions(
+  x: number,
+  y: number,
+  pad: number,
+  collisions: MapCollisionBox[]
+): boolean {
+  for (let i = 0; i < collisions.length; i++) {
+    const c = collisions[i];
+    if (x >= c.x - pad && x <= c.x + c.w + pad && y >= c.y - pad && y <= c.y + c.h + pad) {
+      return true;
+    }
+  }
+  return false;
+}
+
+interface RawGraphNode {
+  id: string;
+  x: number;
+  y: number;
+  neighbors: Set<string>;
+}
+
+interface RawDirectedEdge {
+  from: string;
+  to: string;
+  bidirectional: boolean;
+  lanes: 1 | 2;
+  roadType: 'street' | 'avenue';
+  widthPixels: number;
+}
+
+function buildRoadAndPedestrianNetwork(
+  scaled: ImportedCityBundle,
+  worldW: number,
+  worldH: number,
+  collisions: MapCollisionBox[]
+): {
+  roadNodes: RoadNode[];
+  roadEdges: MapRoadEdge[];
+  trafficSignals: MapTrafficSignal[];
+  pedNodes: MapPedNode[];
+  pedEdges: MapPedEdge[];
+  parkedSpots: ParkedVehicleSpot[];
+} {
+  const snapPx = 4;
+  const nodeByKey = new Map<string, RawGraphNode>();
+  const rawNodes: RawGraphNode[] = [];
+  const rawEdges: RawDirectedEdge[] = [];
+  let nid = 1;
+
+  const getOrCreateNode = (x: number, y: number): RawGraphNode => {
+    const gx = Math.round(x / snapPx) * snapPx;
+    const gy = Math.round(y / snapPx) * snapPx;
+    const key = `${gx},${gy}`;
+    const existing = nodeByKey.get(key);
+    if (existing) return existing;
+    const node: RawGraphNode = {
+      id: `osm_rn_${nid++}`,
+      x: Math.round(x * 10) / 10,
+      y: Math.round(y * 10) / 10,
+      neighbors: new Set(),
+    };
+    nodeByKey.set(key, node);
+    rawNodes.push(node);
+    return node;
+  };
+
+  for (const road of scaled.roads.roads) {
+    if (road.category === 'pedestrian' || road.category === 'cycle' || road.category === 'service') {
+      continue;
+    }
+    const roadType: 'street' | 'avenue' =
+      road.category === 'highway' || road.category === 'arterial' ? 'avenue' : 'street';
+    const lanes: 1 | 2 = road.category === 'highway' ? 2 : 1;
+
+    for (const line of road.lines) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const a = getOrCreateNode(line[i][0], line[i][1]);
+        const b = getOrCreateNode(line[i + 1][0], line[i + 1][1]);
+        if (a.id === b.id) continue;
+        a.neighbors.add(b.id);
+        b.neighbors.add(a.id);
+        rawEdges.push({
+          from: a.id,
+          to: b.id,
+          bidirectional: !road.oneway,
+          lanes,
+          roadType,
+          widthPixels: road.widthPixels,
+        });
+      }
+    }
+  }
+
+  // Simplify degree-2 collinear/gentle curve pass-through vertices to keep node graph clean & responsive
+  const nodeMap = new Map(rawNodes.map((n) => [n.id, n]));
+  const removed = new Set<string>();
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const node of rawNodes) {
+      if (removed.has(node.id)) continue;
+      if (node.neighbors.size !== 2) continue;
+
+      const [idA, idB] = Array.from(node.neighbors);
+      const nA = nodeMap.get(idA);
+      const nB = nodeMap.get(idB);
+      if (!nA || !nB || idA === idB) continue;
+
+      // Never merge if node sits right on map border
+      if (node.x <= 4 || node.x >= worldW - 4 || node.y <= 4 || node.y >= worldH - 4) continue;
+
+      const e1Idx = rawEdges.findIndex(
+        (e) => (e.from === idA && e.to === node.id) || (e.from === node.id && e.to === idA)
+      );
+      const e2Idx = rawEdges.findIndex(
+        (e) => (e.from === idB && e.to === node.id) || (e.from === node.id && e.to === idB)
+      );
+      if (e1Idx < 0 || e2Idx < 0 || e1Idx === e2Idx) continue;
+
+      const e1 = rawEdges[e1Idx];
+      const e2 = rawEdges[e2Idx];
+      // Must share directionality & road type
+      if (e1.bidirectional !== e2.bidirectional || e1.roadType !== e2.roadType) continue;
+      if (!e1.bidirectional) {
+        const sameFlow =
+          (e1.from === idA && e1.to === node.id && e2.from === node.id && e2.to === idB) ||
+          (e2.from === idB && e2.to === node.id && e1.from === node.id && e1.to === idA);
+        if (!sameFlow) continue;
+      }
+
+      const v1x = node.x - nA.x;
+      const v1y = node.y - nA.y;
+      const v2x = nB.x - node.x;
+      const v2y = nB.y - node.y;
+      const l1 = Math.hypot(v1x, v1y);
+      const l2 = Math.hypot(v2x, v2y);
+      if (l1 < 1 || l2 < 1) continue;
+
+      const dot = (v1x * v2x + v1y * v2y) / (l1 * l2);
+      const chordLen = Math.hypot(nB.x - nA.x, nB.y - nA.y);
+      // Merge nearly straight segments or tiny sub-36px kinks, keep sharp corners & long curves
+      const isGentle = dot > 0.935 && chordLen < 420;
+      const isTinyKink = (l1 < 32 || l2 < 32) && dot > 0.72;
+      if (!isGentle && !isTinyKink) continue;
+
+      const mergedFrom =
+        !e1.bidirectional && e2.from === idB && e2.to === node.id ? idB : idA;
+      const mergedTo = mergedFrom === idA ? idB : idA;
+
+      // Avoid creating duplicate edge if A-B already connected directly
+      const alreadyLinked = rawEdges.some(
+        (e, idx) =>
+          idx !== e1Idx &&
+          idx !== e2Idx &&
+          ((e.from === mergedFrom && e.to === mergedTo) ||
+            (e.from === mergedTo && e.to === mergedFrom))
+      );
+      if (alreadyLinked) continue;
+
+      removed.add(node.id);
+      nA.neighbors.delete(node.id);
+      nB.neighbors.delete(node.id);
+      nA.neighbors.add(idB);
+      nB.neighbors.add(idA);
+
+      const maxIdx = Math.max(e1Idx, e2Idx);
+      const minIdx = Math.min(e1Idx, e2Idx);
+      rawEdges.splice(maxIdx, 1);
+      rawEdges.splice(minIdx, 1);
+      rawEdges.push({
+        from: mergedFrom,
+        to: mergedTo,
+        bidirectional: e1.bidirectional,
+        lanes: e1.lanes,
+        roadType: e1.roadType,
+        widthPixels: Math.max(e1.widthPixels, e2.widthPixels),
+      });
+      changed = true;
+    }
+  }
+
+  // Deduplicate edges and prevent one-way border dead-end traps (where outDegree === 0 or inDegree === 0)
+  const finalNodes = rawNodes.filter((n) => !removed.has(n.id) && n.neighbors.size > 0);
+  const edgeDedup = new Map<string, RawDirectedEdge>();
+  for (const e of rawEdges) {
+    if (removed.has(e.from) || removed.has(e.to) || e.from === e.to) continue;
+    const key = e.from < e.to ? `${e.from}|${e.to}` : `${e.to}|${e.from}`;
+    const prev = edgeDedup.get(key);
+    if (!prev) {
+      edgeDedup.set(key, { ...e });
+    } else if (e.bidirectional || prev.from !== e.from) {
+      prev.bidirectional = true;
+    }
+  }
+
+  const finalRawEdges = Array.from(edgeDedup.values());
+
+  // Make terminal dead-end one-way stubs bidirectional so traffic never stalls at map clip boundaries
+  const inDeg = new Map<string, number>();
+  const outDeg = new Map<string, number>();
+  for (const e of finalRawEdges) {
+    outDeg.set(e.from, (outDeg.get(e.from) ?? 0) + 1);
+    inDeg.set(e.to, (inDeg.get(e.to) ?? 0) + 1);
+    if (e.bidirectional) {
+      outDeg.set(e.to, (outDeg.get(e.to) ?? 0) + 1);
+      inDeg.set(e.from, (inDeg.get(e.from) ?? 0) + 1);
+    }
+  }
+  for (const e of finalRawEdges) {
+    if (!e.bidirectional) {
+      const toDead = (outDeg.get(e.to) ?? 0) === 0;
+      const fromDead = (inDeg.get(e.from) ?? 0) === 0;
+      if (toDead || fromDead) {
+        e.bidirectional = true;
+      }
+    }
+  }
+
+  const roadNodes: RoadNode[] = finalNodes.map((n) => ({
+    id: n.id,
+    x: n.x,
+    y: n.y,
+    col: Math.round(n.x / 50),
+    row: Math.round(n.y / 50),
+  }));
+
+  const roadEdges: MapRoadEdge[] = finalRawEdges.map((e, idx) => ({
+    id: `osm_re_${idx + 1}`,
+    fromNodeId: e.from,
+    toNodeId: e.to,
+    bidirectional: e.bidirectional,
+    lanes: e.lanes,
+    roadType: e.roadType,
+  }));
+
+  // Traffic signals at major intersections (degree >= 3, involving arterial/highway, spaced >= 240px)
+  const finalNodeMap = new Map(finalNodes.map((n) => [n.id, n]));
+  const trafficSignals: MapTrafficSignal[] = [];
+  const nodeHasAvenue = new Set<string>();
+  for (const e of finalRawEdges) {
+    if (e.roadType === 'avenue') {
+      nodeHasAvenue.add(e.from);
+      nodeHasAvenue.add(e.to);
+    }
+  }
+
+  for (const n of finalNodes) {
+    if (n.neighbors.size < 3 || !nodeHasAvenue.has(n.id)) continue;
+    const tooClose = trafficSignals.some((s) => Math.hypot(s.x - n.x, s.y - n.y) < 240);
+    if (tooClose) continue;
+    trafficSignals.push({
+      id: `osm_sig_${trafficSignals.length + 1}`,
+      nodeId: n.id,
+      x: n.x,
+      y: n.y,
+      phaseOffsetSec: (trafficSignals.length % 4) * 3.5,
+    });
+  }
+
+  // Also snap explicit OSM highway=traffic_signals POIs to nearest road intersection
+  if (scaled.pois?.pois) {
+    for (const poi of scaled.pois.pois) {
+      if (poi.category !== 'traffic_infra' || !poi.sourceTag.includes('traffic_signals')) {
+        continue;
+      }
+      let bestNode: RawGraphNode | null = null;
+      let bestDist = 80;
+      for (const n of finalNodes) {
+        if (n.neighbors.size < 2) continue;
+        const d = Math.hypot(n.x - poi.x, n.y - poi.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestNode = n;
+        }
+      }
+      if (bestNode && !trafficSignals.some((s) => s.nodeId === bestNode!.id)) {
+        trafficSignals.push({
+          id: `osm_sig_${trafficSignals.length + 1}`,
+          nodeId: bestNode.id,
+          x: bestNode.x,
+          y: bestNode.y,
+          phaseOffsetSec: (trafficSignals.length % 4) * 3.5,
+        });
+      }
+    }
+  }
+
+  // Build Pedestrian sidewalk + crosswalk graph alongside streets & park walkways
+  const pedNodes: MapPedNode[] = [];
+  const pedEdges: MapPedEdge[] = [];
+  const pedNodeByKey = new Map<string, MapPedNode>();
+  const signalNodeSet = new Set(trafficSignals.map((s) => s.nodeId));
+  let pnId = 1;
+  let peId = 1;
+
+  const ensurePedNode = (x: number, y: number, intersectionId?: string): MapPedNode | null => {
+    const cx = Math.max(20, Math.min(worldW - 20, Math.round(x)));
+    const cy = Math.max(20, Math.min(worldH - 20, Math.round(y)));
+    if (pointHitsCollisions(cx, cy, 10, collisions)) return null;
+    const key = `${Math.round(cx / 18)},${Math.round(cy / 18)}`;
+    const existing = pedNodeByKey.get(key);
+    if (existing) return existing;
+    const node: MapPedNode = {
+      id: `osm_pn_${pnId++}`,
+      x: cx,
+      y: cy,
+      intersectionId,
+    };
+    pedNodeByKey.set(key, node);
+    pedNodes.push(node);
+    return node;
+  };
+
+  const pedEdgeSet = new Set<string>();
+  const linkPed = (
+    a: MapPedNode | null,
+    b: MapPedNode | null,
+    kind: 'sidewalk' | 'crosswalk',
+    intersectionId?: string
+  ) => {
+    if (!a || !b || a.id === b.id) return;
+    const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+    if (pedEdgeSet.has(key)) return;
+    pedEdgeSet.add(key);
+    pedEdges.push({
+      id: `osm_pe_${peId++}`,
+      fromId: a.id,
+      toId: b.id,
+      kind,
+      intersectionId,
+      crossingAxis:
+        kind === 'crosswalk'
+          ? Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)
+            ? 'vertical_road'
+            : 'horizontal_road'
+          : undefined,
+    });
+  };
+
+  const intersectionSidewalks = new Map<string, MapPedNode[]>();
+  const parkedSpots: ParkedVehicleSpot[] = [];
+
+  for (const e of finalRawEdges) {
+    const a = finalNodeMap.get(e.from);
+    const b = finalNodeMap.get(e.to);
+    if (!a || !b) continue;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 36) continue;
+
+    const ux = dx / len;
+    const uy = dy / len;
+    const nx = -uy;
+    const ny = ux;
+    const sidewalkOff = e.widthPixels * 0.5 + 14;
+    const inset = Math.min(len * 0.28, e.widthPixels * 0.5 + 12);
+
+    const aInt = signalNodeSet.has(a.id) ? a.id : undefined;
+    const bInt = signalNodeSet.has(b.id) ? b.id : undefined;
+
+    const leftA = ensurePedNode(a.x + ux * inset + nx * sidewalkOff, a.y + uy * inset + ny * sidewalkOff, aInt);
+    const leftB = ensurePedNode(b.x - ux * inset + nx * sidewalkOff, b.y - uy * inset + ny * sidewalkOff, bInt);
+    const rightA = ensurePedNode(a.x + ux * inset - nx * sidewalkOff, a.y + uy * inset - ny * sidewalkOff, aInt);
+    const rightB = ensurePedNode(b.x - ux * inset - nx * sidewalkOff, b.y - uy * inset - ny * sidewalkOff, bInt);
+
+    linkPed(leftA, leftB, 'sidewalk');
+    linkPed(rightA, rightB, 'sidewalk');
+    linkPed(leftA, rightA, aInt ? 'crosswalk' : 'sidewalk', aInt);
+    linkPed(leftB, rightB, bInt ? 'crosswalk' : 'sidewalk', bInt);
+
+    const registerAtInt = (intId: string, pn: MapPedNode | null) => {
+      if (!pn) return;
+      const arr = intersectionSidewalks.get(intId) ?? [];
+      arr.push(pn);
+      intersectionSidewalks.set(intId, arr);
+    };
+    registerAtInt(a.id, leftA);
+    registerAtInt(a.id, rightA);
+    registerAtInt(b.id, leftB);
+    registerAtInt(b.id, rightB);
+
+    // Place curb-parked cars on roomy mid-block stretches away from intersections & buildings
+    if (len > 300 && parkedSpots.length < 18) {
+      const midT = 0.5 + ((parkedSpots.length % 3) - 1) * 0.14;
+      const side = parkedSpots.length % 2 === 0 ? 1 : -1;
+      const curbOffset = e.widthPixels * 0.5 - 6;
+      const px = a.x + dx * midT + nx * side * curbOffset;
+      const py = a.y + dy * midT + ny * side * curbOffset;
+      if (
+        px > 80 &&
+        px < worldW - 80 &&
+        py > 80 &&
+        py < worldH - 80 &&
+        !pointHitsCollisions(px, py, 24, collisions)
+      ) {
+        const angle = Math.atan2(dy, dx) + (side < 0 ? Math.PI : 0);
+        const tooClose = parkedSpots.some((s) => Math.hypot(s.x - px, s.y - py) < 220);
+        if (!tooClose) {
+          parkedSpots.push({
+            x: Math.round(px),
+            y: Math.round(py),
+            angle,
+            preferredTypes:
+              e.roadType === 'avenue'
+                ? ['sedan_classic', 'taxi_cab', 'sports_gt', 'muscle_v8']
+                : ['compact_hatch', 'pickup_4x4', 'sedan_classic', 'van_cargo'],
+            regionX: Math.floor(px / 800),
+            regionY: Math.floor(py / 800),
+          });
+        }
+      }
+    }
+  }
+
+  // Connect adjacent sidewalk corners at every intersection so pedestrians circulate across blocks
+  intersectionSidewalks.forEach((list, intId) => {
+    const center = finalNodeMap.get(intId);
+    if (!center || list.length < 2) return;
+    const unique = Array.from(new Map(list.map((p) => [p.id, p])).values());
+    unique.sort(
+      (p1, p2) =>
+        Math.atan2(p1.y - center.y, p1.x - center.x) -
+        Math.atan2(p2.y - center.y, p2.x - center.x)
+    );
+    const sigId = signalNodeSet.has(intId) ? intId : undefined;
+    for (let i = 0; i < unique.length; i++) {
+      const p1 = unique[i];
+      const p2 = unique[(i + 1) % unique.length];
+      if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 180) {
+        linkPed(p1, p2, sigId ? 'crosswalk' : 'sidewalk', sigId);
+      }
+    }
+  });
+
+  // Connect pedestrian/footway OSM lines directly into the pedestrian graph
+  for (const road of scaled.roads.roads) {
+    if (road.category !== 'pedestrian') continue;
+    for (const line of road.lines) {
+      let prev: MapPedNode | null = null;
+      for (const [px, py] of line) {
+        const curr = ensurePedNode(px, py);
+        if (prev && curr) linkPed(prev, curr, 'sidewalk');
+        prev = curr;
+      }
+    }
+  }
+
+  return {
+    roadNodes,
+    roadEdges,
+    trafficSignals,
+    pedNodes,
+    pedEdges,
+    parkedSpots,
+  };
+}
+
+function findNearestRoadNodePos(x: number, y: number, nodes: RoadNode[]): Vec2 {
+  if (nodes.length === 0) return { x, y };
+  let best = nodes[0];
+  let bestD = Infinity;
+  for (const n of nodes) {
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d < bestD) {
+      bestD = d;
+      best = n;
+    }
+  }
+  return { x: best.x, y: best.y };
+}
+
+function createOsmDistricts(cityName: string): Record<DistrictId, DistrictDefinition> {
+  return {
+    residential: {
+      id: 'residential',
+      name: `${cityName} · Centro Norte`,
+      subtitle: 'Praça da Matriz & Comércio',
+      ambientColor: 0x2b313c,
+      sidewalkColor: 0x8f9499,
+    },
+    downtown: {
+      id: 'downtown',
+      name: `${cityName} · Zona Leste`,
+      subtitle: 'Bairro Residencial',
+      ambientColor: 0x3b4d3b,
+      sidewalkColor: 0x8f9499,
+    },
+    commercial: {
+      id: 'commercial',
+      name: `${cityName} · Setor Sul`,
+      subtitle: 'Av. Luiz Milani & Posto',
+      ambientColor: 0x363846,
+      sidewalkColor: 0x9398a0,
+    },
+    harbor: {
+      id: 'harbor',
+      name: `${cityName} · Trevo BR-386`,
+      subtitle: 'Rodoviária & Acesso Rodoviário',
+      ambientColor: 0x2c363f,
+      sidewalkColor: 0x7c828a,
+    },
+  };
+}
+
+/**
+ * Converts any ImportedCityBundle (e.g., Frederico Westphalen OpenStreetMap export)
+ * into a complete playable and editable GTA Classic CityMapData.
+ */
+export function convertImportedCityToPlayableMap(
+  bundle: ImportedCityBundle,
+  options: OsmPlayableOptions = {}
+): CityMapData {
+  const scale = options.worldScale ?? 3.0;
+  const tileSize = options.tileSize ?? 50;
+  const scaled = scaleBundle(bundle, scale);
+
+  const width = Math.max(800, scaled.metadata.dimensionsPixels.width);
+  const height = Math.max(800, scaled.metadata.dimensionsPixels.height);
+  const gridCols = Math.max(8, Math.min(256, Math.round(width / tileSize)));
+  const gridRows = Math.max(8, Math.min(256, Math.round(height / tileSize)));
+  const regionSize = 800;
+
+  // Transparent `'empty'` grid lets `osmVectorBase` render crisply underneath while allowing tile edits on top
+  const terrainGrid = new Array<TileTerrainType>(gridCols * gridRows).fill('empty');
+
+  const collisions = buildCollisionsFromOsmBuildings(scaled);
+  const { roadNodes, roadEdges, trafficSignals, pedNodes, pedEdges, parkedSpots } =
+    buildRoadAndPedestrianNetwork(scaled, width, height, collisions);
+
+  const poisList = scaled.pois?.pois ?? [];
+
+  // Locate key OSM landmarks for spawn, hospital & police anchors using real POI layers first
+  const plazaArea = scaled.areas.areas.find(
+    (a) => a.category === 'park' || (a.name?.toLowerCase().includes('praça') ?? false)
+  );
+  let startGuess: Vec2 = { x: width * 0.5, y: height * 0.5 };
+  if (plazaArea && plazaArea.polygons[0]?.outer.length) {
+    const outer = plazaArea.polygons[0].outer;
+    const cx = outer.reduce((s, p) => s + p[0], 0) / outer.length;
+    const cy = outer.reduce((s, p) => s + p[1], 0) / outer.length;
+    startGuess = { x: cx, y: cy };
+  }
+  const playerStartPos = findNearestRoadNodePos(startGuess.x, startGuess.y, roadNodes);
+
+  const hospitalPoi = poisList.find(
+    (p) => p.category === 'hospital' && (p.name?.toLowerCase().includes('hospital') ?? true)
+  );
+  const healthBld = scaled.buildings.buildings.find(
+    (b) => b.category === 'health' || (b.name?.toLowerCase().includes('saúde') ?? false)
+  );
+  const hospitalPos = hospitalPoi
+    ? findNearestRoadNodePos(hospitalPoi.x, hospitalPoi.y, roadNodes)
+    : healthBld
+      ? findNearestRoadNodePos(
+          (healthBld.bounds.minX + healthBld.bounds.maxX) * 0.5,
+          (healthBld.bounds.minY + healthBld.bounds.maxY) * 0.5,
+          roadNodes
+        )
+      : findNearestRoadNodePos(width * 0.25, height * 0.65, roadNodes);
+
+  const policePoi = poisList.find((p) => p.category === 'police');
+  const civicBld = scaled.buildings.buildings.find(
+    (b) => b.category === 'civic' || (b.name?.toLowerCase().includes('rodoviária') ?? false)
+  );
+  const policeStationPos = policePoi
+    ? findNearestRoadNodePos(policePoi.x, policePoi.y, roadNodes)
+    : civicBld
+      ? findNearestRoadNodePos(
+          (civicBld.bounds.minX + civicBld.bounds.maxX) * 0.5,
+          (civicBld.bounds.minY + civicBld.bounds.maxY) * 0.5,
+          roadNodes
+        )
+      : findNearestRoadNodePos(width * 0.55, height * 0.55, roadNodes);
+
+  // Add editable pickups near landmarks, banks, hospitals, pharmacies & police
+  const pickups: PickupSpawn[] = [];
+  const addPickup = (
+    x: number,
+    y: number,
+    kind: PickupSpawn['kind'],
+    amount: number,
+    weaponId?: PickupSpawn['weaponId']
+  ) => {
+    const cx = Math.max(40, Math.min(width - 40, Math.round(x)));
+    const cy = Math.max(40, Math.min(height - 40, Math.round(y)));
+    if (pointHitsCollisions(cx, cy, 10, collisions)) return;
+    if (pickups.some((p) => Math.hypot(p.x - cx, p.y - cy) < 120)) return;
+    pickups.push({
+      id: `osm_pk_${pickups.length + 1}`,
+      x: cx,
+      y: cy,
+      kind,
+      weaponId,
+      amount,
+      respawnTimer: 0,
+      regionX: Math.floor(cx / regionSize),
+      regionY: Math.floor(cy / regionSize),
+    });
+  };
+
+  addPickup(playerStartPos.x + 42, playerStartPos.y - 24, 'weapon', 36, 'smg');
+  addPickup(playerStartPos.x - 40, playerStartPos.y + 30, 'cash', 150);
+  addPickup(hospitalPos.x, hospitalPos.y + 26, 'health', 60);
+  addPickup(policeStationPos.x + 36, policeStationPos.y, 'armor', 50);
+
+  for (const poi of poisList) {
+    if (poi.category === 'bank') {
+      addPickup(poi.x + 22, poi.y + 22, 'cash', 300);
+    } else if (poi.category === 'pharmacy' || poi.category === 'hospital') {
+      addPickup(poi.x, poi.y + 24, 'health', 50);
+    } else if (poi.category === 'police') {
+      addPickup(poi.x + 26, poi.y, 'armor', 50);
+    }
+  }
+
+  if (roadNodes.length >= 6) {
+    const step = Math.max(1, Math.floor(roadNodes.length / 6));
+    const kinds: Array<{ kind: PickupSpawn['kind']; amount: number; weaponId?: PickupSpawn['weaponId'] }> = [
+      { kind: 'cash', amount: 200 },
+      { kind: 'weapon', amount: 16, weaponId: 'shotgun' },
+      { kind: 'health', amount: 45 },
+      { kind: 'armor', amount: 40 },
+      { kind: 'cash', amount: 250 },
+    ];
+    for (let i = 0; i < kinds.length; i++) {
+      const node = roadNodes[Math.min(roadNodes.length - 1, (i + 1) * step)];
+      addPickup(node.x + 28, node.y + 24, kinds[i].kind, kinds[i].amount, kinds[i].weaponId);
+    }
+  }
+
+  // Convert real gas-stations.geojson POIs into interactive explosive fuel pumps
+  const gasPumps: GasStationPump[] = [];
+  for (const poi of poisList) {
+    if (poi.category !== 'gas_station') continue;
+    const gx = Math.max(48, Math.min(width - 48, Math.round(poi.x)));
+    const gy = Math.max(48, Math.min(height - 48, Math.round(poi.y)));
+    if (pointHitsCollisions(gx, gy, 14, collisions)) continue;
+    if (gasPumps.some((g) => Math.hypot(g.x - gx, g.y - gy) < 70)) continue;
+    gasPumps.push({
+      id: `osm_pump_${gasPumps.length + 1}`,
+      x: gx,
+      y: gy,
+      destroyed: false,
+      regionX: Math.floor(gx / regionSize),
+      regionY: Math.floor(gy / regionSize),
+    });
+  }
+
+  if (gasPumps.length === 0) {
+    const commBld = scaled.buildings.buildings.find((b) => b.category === 'commercial');
+    if (commBld) {
+      const gx = Math.max(60, Math.min(width - 60, commBld.bounds.minX - 42));
+      const gy = Math.max(60, Math.min(height - 60, (commBld.bounds.minY + commBld.bounds.maxY) * 0.5));
+      if (!pointHitsCollisions(gx, gy, 14, collisions)) {
+        gasPumps.push({
+          id: 'osm_pump_1',
+          x: Math.round(gx),
+          y: Math.round(gy),
+          destroyed: false,
+          regionX: Math.floor(gx / regionSize),
+          regionY: Math.floor(gy / regionSize),
+        });
+      }
+    }
+  }
+
+  // Populate trees & barriers from parks/vegetation/traffic-infrastructure
+  const props: MapPropObject[] = [];
+  for (const area of scaled.areas.areas) {
+    if ((area.category === 'park' || area.category === 'greenery') && area.points) {
+      for (const [tx, ty] of area.points) {
+        if (props.length >= 160) break;
+        if (!pointHitsCollisions(tx, ty, 12, collisions)) {
+          props.push({
+            id: `osm_tree_${props.length + 1}`,
+            kind: 'tree',
+            x: Math.round(tx),
+            y: Math.round(ty),
+            solid: true,
+          });
+        }
+      }
+    }
+  }
+
+  const slug = bundle.metadata.cityName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+
+  const buildings: BuildingFootprint[] = [];
+
+  return {
+    version: 2,
+    id: options.id ?? `osm_${slug || 'city'}`,
+    name: bundle.metadata.cityName,
+    updatedAt: new Date().toISOString(),
+    gridCols,
+    gridRows,
+    tileSize,
+    terrainGrid,
+    width,
+    height,
+    regionSize,
+    regionsCols: Math.max(1, Math.ceil(width / regionSize)),
+    regionsRows: Math.max(1, Math.ceil(height / regionSize)),
+    roadCenters: [],
+    roadWidth: 72,
+    sidewalkWidth: 22,
+    districts: createOsmDistricts(bundle.metadata.cityName),
+    buildings,
+    collisions,
+    props,
+    gasPumps,
+    pickups,
+    roadNodes,
+    roadEdges,
+    trafficSignals,
+    pedNodes,
+    pedEdges,
+    sidewalks: [],
+    parkedSpots,
+    hospitalPos,
+    policeStationPos,
+    playerStartPos,
+    osmVectorBase: scaled,
+    osmLayerVisibility: {
+      addresses: false,
+    },
+  };
+}
+
+export async function fetchImportedCityBundle(basePath = '/maps/frederico'): Promise<ImportedCityBundle> {
+  const bust = `?t=${Date.now()}`;
+
+  // 1. Prefer loading separated .geojson layers when available (public/maps/frederico/*.geojson)
+  const layerResults = await Promise.allSettled(
+    OSM_LAYER_DEFINITIONS.map(async (layer) => {
+      const res = await fetch(`${basePath}/${layer.fileName}${bust}`);
+      if (!res.ok) return null;
+      const contentType = res.headers.get('content-type') ?? '';
+      const text = await res.text();
+      if (!text.trim().startsWith('{') && !contentType.includes('json')) {
+        return null;
+      }
+      const geojson = JSON.parse(text) as GeoJsonObject;
+      if (!geojson || typeof geojson !== 'object' || !('type' in geojson)) return null;
+      return { layerId: layer.id as OsmLayerId, geojson };
+    })
+  );
+
+  const loadedGeoJsonLayers: Array<{ layerId: OsmLayerId; geojson: GeoJsonObject }> = [];
+  for (const r of layerResults) {
+    if (r.status === 'fulfilled' && r.value) {
+      loadedGeoJsonLayers.push(r.value);
+    }
+  }
+
+  if (loadedGeoJsonLayers.length > 0) {
+    return convertLayeredGeoJsonToCityBundle(loadedGeoJsonLayers, FREDERICO_WESTPHALEN_CONFIG);
+  }
+
+  // 2. Fallback to pre-baked JSON bundle (roads.json, buildings.json, areas.json, metadata.json)
+  const [metaRes, roadsRes, buildingsRes, areasRes, poisRes] = await Promise.all([
+    fetch(`${basePath}/metadata.json${bust}`),
+    fetch(`${basePath}/roads.json${bust}`),
+    fetch(`${basePath}/buildings.json${bust}`),
+    fetch(`${basePath}/areas.json${bust}`),
+    fetch(`${basePath}/pois.json${bust}`).catch(() => null),
+  ]);
+
+  if (!metaRes.ok || !roadsRes.ok || !buildingsRes.ok || !areasRes.ok) {
+    throw new Error(`Arquivos do mapa OSM não encontrados em ${basePath}.`);
+  }
+
+  const [metadata, roads, buildings, areas] = (await Promise.all([
+    metaRes.json(),
+    roadsRes.json(),
+    buildingsRes.json(),
+    areasRes.json(),
+  ])) as [CityMetadataJson, CityRoadsJson, CityBuildingsJson, CityAreasJson];
+
+  const pois = poisRes && poisRes.ok ? ((await poisRes.json()) as CityPoisJson) : undefined;
+  return { metadata, roads, buildings, areas, pois };
+}
+
+export async function loadFredericoPlayableMap(): Promise<CityMapData> {
+  const bundle = await fetchImportedCityBundle('/maps/frederico');
+  return convertImportedCityToPlayableMap(bundle, {
+    id: BUILTIN_FREDERICO_MAP_ID,
+    worldScale: 2.0,
+    tileSize: 50,
+  });
+}

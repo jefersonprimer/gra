@@ -1,0 +1,453 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:20:33Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/143380219",
+      "properties": {
+        "@id": "way/143380219",
+        "addr:full": "Linha Sete de Setembro s/n - BR-386 Km40 - CEP 98400-000 - Frederico Westphalen - RS",
+        "addr:housenumber": "2100",
+        "addr:postcode": "98400-000",
+        "addr:street": "Linha 7 de Setembro",
+        "alt_name": "CESNORS/FW - UFSM",
+        "amenity": "university",
+        "description": "Campus Frederico Westphalen",
+        "int_name": "Federal University of Santa Maria - UFSM",
+        "name": "Universidade Federal de Santa Maria",
+        "short_name": "CESNORS / UFSM",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4307345,
+          -27.396719
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200702517",
+      "properties": {
+        "@id": "way/200702517",
+        "addr:city": "Frederico Westphalen",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Assis Brasil",
+        "addr:suburb": "Bairro Itapajé",
+        "amenity": "university",
+        "name": "Universidade Regional Integrada - Campus de Frederico Westphalen",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4084996,
+          -27.3603843
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200702518",
+      "properties": {
+        "@id": "way/200702518",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "90",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua 7 de Setembro",
+        "addr:suburb": "Bairro Centro",
+        "amenity": "hospital",
+        "emergency": "yes",
+        "healthcare": "hospital",
+        "name": "Hospital Divina Providência",
+        "opening_hours": "24/7",
+        "operator": "Hospital Divina Providência",
+        "phone": "+55 55 3744-4008;+55 55 3744-4888",
+        "ref:CNES": "2228602",
+        "ref:vatin": "BR92404789000164",
+        "website": "https://www.hdpfw.com.br/",
+        "wheelchair": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4015452,
+          -27.3563967
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/201171063",
+      "properties": {
+        "@id": "way/201171063",
+        "addr:housenumber": "1001",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Monsenhor Vítor Batistella",
+        "alt_name": "Colégio Auxiliadora",
+        "amenity": "school",
+        "name": "Colégio Nossa Senhora Auxiliadora",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3978697,
+          -27.3579387
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/291277151",
+      "properties": {
+        "@id": "way/291277151",
+        "addr:housenumber": "789",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Tenente Portela",
+        "alt_name": "Vara do Trabalho",
+        "amenity": "courthouse",
+        "email": "ouvidoria@trt4.jus.br",
+        "landuse": "commercial",
+        "name": "Justiça do Trabalho",
+        "phone": "+55 55 3744-3391",
+        "start_date": "1980",
+        "website": "https://www.trt4.jus.br/",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3977585,
+          -27.3538913
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/316967920",
+      "properties": {
+        "@id": "way/316967920",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "km 40",
+        "addr:postcode": "98400-000",
+        "addr:street": "BR-386",
+        "addr:suburb": "Linha 7 de setembro",
+        "description": "Instituto Federal de Educação, Ciência e Tecnologia Farroupilha (IFFar) - Campus Frederico Westphalen",
+        "internet_access": "yes",
+        "landuse": "education",
+        "name": "IFFar Campus Frederico Westphalen",
+        "operator": "Instituto Federal",
+        "wheelchair": "limited",
+        "wikidata": "Q10302475",
+        "wikipedia": "pt:Instituto Federal Farroupilha",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4308751,
+          -27.3908885
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/566770722",
+      "properties": {
+        "@id": "way/566770722",
+        "addr:street": "Rua Antônio Ribolli",
+        "amenity": "place_of_worship",
+        "building": "yes",
+        "name": "Santuário de Schoenstatt",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4126539,
+          -27.3767257
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/587939057",
+      "properties": {
+        "@id": "way/587939057",
+        "DER:RS:categoria_rodoviaria": "segunda",
+        "DER:RS:zona_de_fiscalizacao": "17",
+        "addr:housenumber": "1138",
+        "addr:postcode": "98400-000",
+        "addr:street": "Avenida João Munis Reis",
+        "addr:suburb": "Centro",
+        "amenity": "bus_station",
+        "building": "station",
+        "bus": "yes",
+        "contact:email": "rodofrederico@gmail.com",
+        "contact:phone": "+55 55 3744-1800",
+        "name": "Estação Rodoviária de Frederico Westphalen",
+        "network": "BR:RS",
+        "official_name": "Frederico Westphalen",
+        "operator": "Locatelli & Cia Ltda",
+        "public_transport": "station",
+        "ref": "061",
+        "ref:vatin": "BR89982342000168",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3938306,
+          -27.3597442
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/616423088",
+      "properties": {
+        "@id": "way/616423088",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "88",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Paranaguá",
+        "addr:suburb": "Centro",
+        "building": "yes",
+        "craft": "carpenter",
+        "description": "Marcenaria",
+        "name": "Binotto Arte Móveis",
+        "opening_hours": "Mo-Fr 08:00-18:00",
+        "phone": "+55 55 3744-2079",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3984569,
+          -27.3533695
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/967561353",
+      "properties": {
+        "@id": "way/967561353",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "136",
+        "addr:postcode": "96810-246",
+        "addr:street": "Rua Olavo Bilac",
+        "addr:suburb": "Ipiranga",
+        "building": "yes",
+        "name": "Zé Pneus -  Frederico Westphalen",
+        "opening_hours": "Mo-Fr 08:00-18:00",
+        "operator": "Zé Pneus",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+55 55 99146 8164",
+        "shop": "tyres",
+        "website": "https://zepneus.com.br",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3902811,
+          -27.3615045
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978960508",
+      "properties": {
+        "@id": "node/1978960508",
+        "addr:city": "Frederico Westphalen",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Aparício Borges",
+        "addr:suburb": "Centro",
+        "building": "residential",
+        "name": "Condominio Boulevard"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3969656,
+          -27.3549692
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2628132891",
+      "properties": {
+        "@id": "node/2628132891",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "235",
+        "addr:postcode": "89400-000",
+        "addr:street": "Rua Presidente Kennedy",
+        "government": "tax",
+        "name": "Agência da Receita Estadual do Rio Grande do Sul",
+        "office": "government"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3997017,
+          -27.355591
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/3231617067",
+      "properties": {
+        "@id": "node/3231617067",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "689",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Vicente Dutra",
+        "addr:suburb": "Fátima",
+        "man_made": "works",
+        "name": "Metalúrgica Coelho",
+        "phone": "+55 55 3744-7377;+55 55 99916-7118",
+        "website": "https://metalurgicacoelho.com.br/",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4059164,
+          -27.3483824
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/3231617072",
+      "properties": {
+        "@id": "node/3231617072",
+        "addr:housenumber": "642",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Vicente Dutra",
+        "addr:suburb": "Fátima",
+        "name": "Borracharia Strapasson",
+        "opening_hours": "24/7",
+        "phone": "+55 55 3744-2156",
+        "repair": "tyres",
+        "shop": "car_repair"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4057764,
+          -27.3489528
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5647720880",
+      "properties": {
+        "@id": "node/5647720880",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "1390",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Maurício Cardoso",
+        "addr:suburb": "Aparecida",
+        "email": "contato@farolti.com.br",
+        "name": "Farol TI",
+        "name_1": "Dallcon Sistemas",
+        "name_2": "Farol Tecnologia da Informação",
+        "name_3": "Impacto Sistemas",
+        "office": "it",
+        "opening_hours": "Mo-Fr 08:00-12:00, Mo-Fr 13:30-18:00",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "phone": "+55 55 3744-1376",
+        "website": "https://fatolti.com.br",
+        "wheelchair": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4005737,
+          -27.3675431
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/6126651486",
+      "properties": {
+        "@id": "node/6126651486",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "856",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Tomé de Souza",
+        "addr:suburb": "jardim primavera",
+        "name": "Hellen Suzan Calçados",
+        "opening_hours": "Mo-Fr 07:30- 17:48",
+        "shop": "shoes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3870129,
+          -27.3589147
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/7857546233",
+      "properties": {
+        "@id": "node/7857546233",
+        "addr:city": "Frederico Westphalen",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Getúlio Vargas",
+        "name": "Jornal O Alto Uruguai",
+        "office": "newspaper"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3913712,
+          -27.3615169
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/10861431625",
+      "properties": {
+        "@id": "node/10861431625",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "271",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua do Comércio",
+        "addr:suburb": "Centro",
+        "amenity": "hospital",
+        "healthcare": "hospital",
+        "name": "Hospital Santo Antonio",
+        "ref:CNES": "2228599",
+        "ref:vatin": "BR89987473000138",
+        "source:geometry": "IEDE/RS"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3943954,
+          -27.3538881
+        ]
+      }
+    }
+  ]
+}

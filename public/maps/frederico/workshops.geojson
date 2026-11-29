@@ -1,0 +1,91 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:26:51Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/967561353",
+      "properties": {
+        "@id": "way/967561353",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "136",
+        "addr:postcode": "96810-246",
+        "addr:street": "Rua Olavo Bilac",
+        "addr:suburb": "Ipiranga",
+        "building": "yes",
+        "name": "Zé Pneus -  Frederico Westphalen",
+        "opening_hours": "Mo-Fr 08:00-18:00",
+        "operator": "Zé Pneus",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+55 55 99146 8164",
+        "shop": "tyres",
+        "website": "https://zepneus.com.br",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3902811,
+          -27.3615045
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050656",
+      "properties": {
+        "@id": "node/2061050656",
+        "shop": "car_repair"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3988818,
+          -27.3774839
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050673",
+      "properties": {
+        "@id": "node/2061050673",
+        "amenity": "car_wash"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3939755,
+          -27.3602015
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/3231617072",
+      "properties": {
+        "@id": "node/3231617072",
+        "addr:housenumber": "642",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Vicente Dutra",
+        "addr:suburb": "Fátima",
+        "name": "Borracharia Strapasson",
+        "opening_hours": "24/7",
+        "phone": "+55 55 3744-2156",
+        "repair": "tyres",
+        "shop": "car_repair"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4057764,
+          -27.3489528
+        ]
+      }
+    }
+  ]
+}

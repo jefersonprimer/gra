@@ -1,0 +1,214 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:25:48Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/431672140",
+      "properties": {
+        "@id": "way/431672140",
+        "amenity": "fuel",
+        "brand": "Ipiranga",
+        "building": "roof",
+        "name": "Posto 34",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.392959,
+          -27.3645979
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1177607358",
+      "properties": {
+        "@id": "way/1177607358",
+        "amenity": "fuel",
+        "name": "Rótula",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3970091,
+          -27.3585176
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788021922",
+      "properties": {
+        "@id": "node/1788021922",
+        "amenity": "fuel",
+        "brand": "BR",
+        "name": "Posto Maranello",
+        "operator": "Petrobras"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.394226,
+          -27.3600777
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1797742966",
+      "properties": {
+        "@id": "node/1797742966",
+        "amenity": "fuel",
+        "brand": "Independent",
+        "name": "Posto da Lagoa",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3992622,
+          -27.3858822
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1843149680",
+      "properties": {
+        "@id": "node/1843149680",
+        "addr:postcode": "98400-000",
+        "addr:suburb": "Bela Vista",
+        "amenity": "fuel",
+        "brand": "BR",
+        "name": "Posto Serrano",
+        "opening_hours": "24/7",
+        "operator": "Petrobras",
+        "phone": "+55 55 3744-3774",
+        "website": "http://www.hotelepostoserrano.com.br/",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3988792,
+          -27.3765344
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978965006",
+      "properties": {
+        "@id": "node/1978965006",
+        "amenity": "fuel",
+        "brand": "Ipiranga",
+        "fuel:diesel": "yes",
+        "fuel:electricity": "no",
+        "name": "Posto Rótula Central"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3970598,
+          -27.3584981
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978966934",
+      "properties": {
+        "@id": "node/1978966934",
+        "amenity": "fuel",
+        "brand": "Ipiranga",
+        "name": "Posto da Terra"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3997657,
+          -27.3577392
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978966937",
+      "properties": {
+        "@id": "node/1978966937",
+        "amenity": "fuel",
+        "fuel:biodiesel": "no",
+        "fuel:biogas": "no",
+        "fuel:diesel": "yes",
+        "fuel:electricity": "no",
+        "name": "Posto Avenida"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3948953,
+          -27.3550462
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050652",
+      "properties": {
+        "@id": "node/2061050652",
+        "amenity": "fuel",
+        "brand": "BR",
+        "name": "Posto Paludão",
+        "operator": "Petrobras"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3902902,
+          -27.3440159
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2485924523",
+      "properties": {
+        "@id": "node/2485924523",
+        "addr:postcode": "98400-000",
+        "amenity": "fuel",
+        "brand": "BR",
+        "name": "Posto Buffon",
+        "operator": "Petrobras"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3784647,
+          -27.3088954
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2720270092",
+      "properties": {
+        "@id": "node/2720270092",
+        "amenity": "fuel",
+        "name": "Rodoil",
+        "operator": "Posto Micheloti"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4002343,
+          -27.3604606
+        ]
+      }
+    }
+  ]
+}

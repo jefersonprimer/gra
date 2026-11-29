@@ -1,0 +1,392 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:27:51Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/587939057",
+      "properties": {
+        "@id": "way/587939057",
+        "DER:RS:categoria_rodoviaria": "segunda",
+        "DER:RS:zona_de_fiscalizacao": "17",
+        "addr:housenumber": "1138",
+        "addr:postcode": "98400-000",
+        "addr:street": "Avenida João Munis Reis",
+        "addr:suburb": "Centro",
+        "amenity": "bus_station",
+        "building": "station",
+        "bus": "yes",
+        "contact:email": "rodofrederico@gmail.com",
+        "contact:phone": "+55 55 3744-1800",
+        "name": "Estação Rodoviária de Frederico Westphalen",
+        "network": "BR:RS",
+        "official_name": "Frederico Westphalen",
+        "operator": "Locatelli & Cia Ltda",
+        "public_transport": "station",
+        "ref": "061",
+        "ref:vatin": "BR89982342000168",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3938306,
+          -27.3597442
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1092327331",
+      "properties": {
+        "@id": "way/1092327331",
+        "amenity": "parking",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4280598,
+          -27.3939423
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978964614",
+      "properties": {
+        "@id": "node/1978964614",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3977223,
+          -27.3585624
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978964615",
+      "properties": {
+        "@id": "node/1978964615",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4014184,
+          -27.3555132
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119687",
+      "properties": {
+        "@id": "node/2060119687",
+        "amenity": "parking",
+        "operator": "Hospital Divina Providência"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4014245,
+          -27.3559284
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119692",
+      "properties": {
+        "@id": "node/2060119692",
+        "amenity": "parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3995577,
+          -27.3589967
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119702",
+      "properties": {
+        "@id": "node/2060119702",
+        "amenity": "parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3961299,
+          -27.3586156
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2103118603",
+      "properties": {
+        "@id": "node/2103118603",
+        "amenity": "parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4083987,
+          -27.3603958
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2103118606",
+      "properties": {
+        "@id": "node/2103118606",
+        "amenity": "parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4070093,
+          -27.3602672
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111217254",
+      "properties": {
+        "@id": "node/2111217254",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4061232,
+          -27.3595756
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111217279",
+      "properties": {
+        "@id": "node/2111217279",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4044707,
+          -27.3500205
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2122644145",
+      "properties": {
+        "@id": "node/2122644145",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4023459,
+          -27.3566939
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2188082514",
+      "properties": {
+        "@id": "node/2188082514",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4032808,
+          -27.359209
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2208864694",
+      "properties": {
+        "@id": "node/2208864694",
+        "amenity": "parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3941874,
+          -27.3608311
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2208864699",
+      "properties": {
+        "@id": "node/2208864699",
+        "amenity": "parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3947667,
+          -27.3605547
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2389667864",
+      "properties": {
+        "@id": "node/2389667864",
+        "highway": "bus_stop"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3702393,
+          -27.3730186
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981541",
+      "properties": {
+        "@id": "node/4308981541",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4204749,
+          -27.4210641
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981543",
+      "properties": {
+        "@id": "node/4308981543",
+        "highway": "bus_stop"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4118184,
+          -27.4035648
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981552",
+      "properties": {
+        "@id": "node/4308981552",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3833182,
+          -27.3371587
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981553",
+      "properties": {
+        "@id": "node/4308981553",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3833458,
+          -27.3369309
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981554",
+      "properties": {
+        "@id": "node/4308981554",
+        "highway": "bus_stop"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.367327,
+          -27.3011733
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981555",
+      "properties": {
+        "@id": "node/4308981555",
+        "highway": "bus_stop"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3505504,
+          -27.2868306
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5615907851",
+      "properties": {
+        "@id": "node/5615907851",
+        "bus": "yes",
+        "public_transport": "stop_position"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3935603,
+          -27.3598475
+        ]
+      }
+    }
+  ]
+}

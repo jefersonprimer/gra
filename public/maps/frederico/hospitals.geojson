@@ -1,0 +1,424 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:21:35Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/200702518",
+      "properties": {
+        "@id": "way/200702518",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "90",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua 7 de Setembro",
+        "addr:suburb": "Bairro Centro",
+        "amenity": "hospital",
+        "emergency": "yes",
+        "healthcare": "hospital",
+        "name": "Hospital Divina Providência",
+        "opening_hours": "24/7",
+        "operator": "Hospital Divina Providência",
+        "phone": "+55 55 3744-4008;+55 55 3744-4888",
+        "ref:CNES": "2228602",
+        "ref:vatin": "BR92404789000164",
+        "website": "https://www.hdpfw.com.br/",
+        "wheelchair": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4015452,
+          -27.3563967
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/453956823",
+      "properties": {
+        "@id": "way/453956823",
+        "addr:city": "Frederico Westphalen",
+        "addr:postcode": "98400-000",
+        "addr:suburb": "Fátima",
+        "amenity": "hospital",
+        "healthcare": "hospital",
+        "name": "Unidade de Pronto Atendimento",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4008512,
+          -27.3528361
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1177607356",
+      "properties": {
+        "@id": "way/1177607356",
+        "amenity": "clinic",
+        "building": "yes",
+        "healthcare": "clinic",
+        "name": "posto de saúde",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3974351,
+          -27.3603166
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978976594",
+      "properties": {
+        "@id": "node/1978976594",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3941531,
+          -27.359811
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978978380",
+      "properties": {
+        "@id": "node/1978978380",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Farmácia Botânica Farma"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4012229,
+          -27.3556855
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978978393",
+      "properties": {
+        "@id": "node/1978978393",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3987874,
+          -27.3587538
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978978395",
+      "properties": {
+        "@id": "node/1978978395",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3995124,
+          -27.3581436
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111513",
+      "properties": {
+        "@id": "node/2060111513",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3946278,
+          -27.3615885
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111517",
+      "properties": {
+        "@id": "node/2060111517",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Bela Vita Farmácia"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3949551,
+          -27.3558046
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111521",
+      "properties": {
+        "@id": "node/2060111521",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3950302,
+          -27.3559618
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111528",
+      "properties": {
+        "@id": "node/2060111528",
+        "amenity": "pharmacy",
+        "branch": "Famácias",
+        "brand": "Panvel",
+        "brand:wikidata": "Q10344254",
+        "healthcare": "pharmacy",
+        "name": "Panvel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3954271,
+          -27.3569052
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111529",
+      "properties": {
+        "@id": "node/2060111529",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Farma Centro - Filial"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3953896,
+          -27.3568242
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111531",
+      "properties": {
+        "@id": "node/2060111531",
+        "amenity": "pharmacy",
+        "brand": "Farmácia São João",
+        "brand:wikidata": "Q65164556",
+        "healthcare": "pharmacy",
+        "name": "Farmácia São João"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3954486,
+          -27.3569766
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111535",
+      "properties": {
+        "@id": "node/2060111535",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Cruz Azul Farmácias"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3960601,
+          -27.3568909
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111537",
+      "properties": {
+        "@id": "node/2060111537",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Farma Centro - Matriz 24h"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3951804,
+          -27.3558046
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119700",
+      "properties": {
+        "@id": "node/2060119700",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3979806,
+          -27.3603022
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050922",
+      "properties": {
+        "@id": "node/2061050922",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Farmácia Carati"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3972317,
+          -27.3564948
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2102759930",
+      "properties": {
+        "@id": "node/2102759930",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Farmácia Dermapele"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3954916,
+          -27.3573396
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2102759934",
+      "properties": {
+        "@id": "node/2102759934",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy",
+        "name": "Farmácia Dermatobel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3948693,
+          -27.3555833
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2393054806",
+      "properties": {
+        "@id": "node/2393054806",
+        "amenity": "hospital",
+        "healthcare": "hospital"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3976576,
+          -27.3603763
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5172021574",
+      "properties": {
+        "@id": "node/5172021574",
+        "amenity": "hospital",
+        "healthcare": "hospital",
+        "name": "Hospital Santo Antônio"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.395615,
+          -27.3546753
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/10861431625",
+      "properties": {
+        "@id": "node/10861431625",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "271",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua do Comércio",
+        "addr:suburb": "Centro",
+        "amenity": "hospital",
+        "healthcare": "hospital",
+        "name": "Hospital Santo Antonio",
+        "ref:CNES": "2228599",
+        "ref:vatin": "BR89987473000138",
+        "source:geometry": "IEDE/RS"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3943954,
+          -27.3538881
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/10940015991",
+      "properties": {
+        "@id": "node/10940015991",
+        "amenity": "pharmacy",
+        "healthcare": "pharmacy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3993314,
+          -27.3591838
+        ]
+      }
+    }
+  ]
+}

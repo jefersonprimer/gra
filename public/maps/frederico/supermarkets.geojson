@@ -1,0 +1,307 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:23:46Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/1177607353",
+      "properties": {
+        "@id": "way/1177607353",
+        "building": "public",
+        "shop": "supermarket",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3998222,
+          -27.358668
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1177607369",
+      "properties": {
+        "@id": "way/1177607369",
+        "building": "yes",
+        "shop": "supermarket",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4042224,
+          -27.3603594
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030119",
+      "properties": {
+        "@id": "node/1788030119",
+        "name": "Supermercado Bertoletti",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3944277,
+          -27.3605914
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978960291",
+      "properties": {
+        "@id": "node/1978960291",
+        "name": "Supermercado Barril",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3965636,
+          -27.3538456
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978960313",
+      "properties": {
+        "@id": "node/1978960313",
+        "name": "Supermercado Pereto",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3935488,
+          -27.3513155
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978964836",
+      "properties": {
+        "@id": "node/1978964836",
+        "name": "Supermercado Cotrifred",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3996803,
+          -27.3587625
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978975177",
+      "properties": {
+        "@id": "node/1978975177",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3955902,
+          -27.3626891
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978978383",
+      "properties": {
+        "@id": "node/1978978383",
+        "name": "Supermercado Silva",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3985836,
+          -27.3587919
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111515",
+      "properties": {
+        "@id": "node/2060111515",
+        "name": "Mercado Ediles",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4011885,
+          -27.3669101
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111519",
+      "properties": {
+        "@id": "node/2060111519",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3994934,
+          -27.3665433
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111524",
+      "properties": {
+        "@id": "node/2060111524",
+        "name": "Supermercado Sorriso - Filial",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3942569,
+          -27.3558064
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111534",
+      "properties": {
+        "@id": "node/2060111534",
+        "name": "Supermercado Sorriso - Matriz",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3952501,
+          -27.3565716
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119689",
+      "properties": {
+        "@id": "node/2060119689",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3974334,
+          -27.3631178
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119695",
+      "properties": {
+        "@id": "node/2060119695",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3977875,
+          -27.3652998
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119704",
+      "properties": {
+        "@id": "node/2060119704",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4030392,
+          -27.3508446
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050653",
+      "properties": {
+        "@id": "node/2061050653",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.388992,
+          -27.3589818
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050923",
+      "properties": {
+        "@id": "node/2061050923",
+        "name": "Mercador Jardel",
+        "shop": "convenience"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4015984,
+          -27.3556514
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/6360369528",
+      "properties": {
+        "@id": "node/6360369528",
+        "name": "Mercado Longo",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4050263,
+          -27.3496485
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/10940015990",
+      "properties": {
+        "@id": "node/10940015990",
+        "shop": "supermarket"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3997498,
+          -27.3586169
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,288 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:26:51Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/143380219",
+      "properties": {
+        "@id": "way/143380219",
+        "addr:full": "Linha Sete de Setembro s/n - BR-386 Km40 - CEP 98400-000 - Frederico Westphalen - RS",
+        "addr:housenumber": "2100",
+        "addr:postcode": "98400-000",
+        "addr:street": "Linha 7 de Setembro",
+        "alt_name": "CESNORS/FW - UFSM",
+        "amenity": "university",
+        "description": "Campus Frederico Westphalen",
+        "int_name": "Federal University of Santa Maria - UFSM",
+        "name": "Universidade Federal de Santa Maria",
+        "short_name": "CESNORS / UFSM",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4307345,
+          -27.396719
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200702517",
+      "properties": {
+        "@id": "way/200702517",
+        "addr:city": "Frederico Westphalen",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Assis Brasil",
+        "addr:suburb": "Bairro Itapajé",
+        "amenity": "university",
+        "name": "Universidade Regional Integrada - Campus de Frederico Westphalen",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4084996,
+          -27.3603843
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/200702519",
+      "properties": {
+        "@id": "way/200702519",
+        "amenity": "school",
+        "name": "Escola Estadual Roncalli",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4028491,
+          -27.3560031
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/201171063",
+      "properties": {
+        "@id": "way/201171063",
+        "addr:housenumber": "1001",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Monsenhor Vítor Batistella",
+        "alt_name": "Colégio Auxiliadora",
+        "amenity": "school",
+        "name": "Colégio Nossa Senhora Auxiliadora",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3978697,
+          -27.3579387
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/201171064",
+      "properties": {
+        "@id": "way/201171064",
+        "amenity": "school",
+        "name": "Escola Sepé Tiaraju",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3937444,
+          -27.3539585
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/201171889",
+      "properties": {
+        "@id": "way/201171889",
+        "amenity": "university",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4026983,
+          -27.3701831
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/202291740",
+      "properties": {
+        "@id": "way/202291740",
+        "amenity": "school",
+        "name": "Escola Estadual de Ensino Fundamental Nossa Senhora de Fátima",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4019831,
+          -27.3509272
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1286273890",
+      "properties": {
+        "@id": "way/1286273890",
+        "amenity": "school",
+        "name": "escola irma odila lehnen",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3832338,
+          -27.3488858
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1286273934",
+      "properties": {
+        "@id": "way/1286273934",
+        "amenity": "school",
+        "name": "creche, mãe de deus",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3826679,
+          -27.3493553
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1572418154",
+      "properties": {
+        "@id": "way/1572418154",
+        "building": "school",
+        "building:levels": "1",
+        "name": "GUARITA",
+        "ref": "GUARITA",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4286897,
+          -27.3943262
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788018695",
+      "properties": {
+        "@id": "node/1788018695",
+        "amenity": "school",
+        "name": "Escola José Cañellas"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4101326,
+          -27.3589567
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788025123",
+      "properties": {
+        "@id": "node/1788025123",
+        "amenity": "school",
+        "name": "Universidade Regional Integrada (URI)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4076752,
+          -27.3603059
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978961291",
+      "properties": {
+        "@id": "node/1978961291",
+        "amenity": "kindergarten"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4042186,
+          -27.3502721
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978961292",
+      "properties": {
+        "@id": "node/1978961292",
+        "amenity": "kindergarten"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4011127,
+          -27.3525455
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2028707723",
+      "properties": {
+        "@id": "node/2028707723",
+        "amenity": "school",
+        "name": "Pólo da URI"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.425569,
+          -27.378874
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111229734",
+      "properties": {
+        "@id": "node/2111229734",
+        "amenity": "school"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.40247,
+          -27.3702305
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,391 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:23:46Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/967561353",
+      "properties": {
+        "@id": "way/967561353",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "136",
+        "addr:postcode": "96810-246",
+        "addr:street": "Rua Olavo Bilac",
+        "addr:suburb": "Ipiranga",
+        "building": "yes",
+        "name": "Zé Pneus -  Frederico Westphalen",
+        "opening_hours": "Mo-Fr 08:00-18:00",
+        "operator": "Zé Pneus",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+55 55 99146 8164",
+        "shop": "tyres",
+        "website": "https://zepneus.com.br",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3902811,
+          -27.3615045
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030099",
+      "properties": {
+        "@id": "node/1788030099",
+        "name": "Livraria Ícaro",
+        "shop": "books"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3959083,
+          -27.3574564
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030102",
+      "properties": {
+        "@id": "node/1788030102",
+        "shop": "garden_centre"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.394873,
+          -27.3581139
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978962182",
+      "properties": {
+        "@id": "node/1978962182",
+        "shop": "laundry"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3937205,
+          -27.3523399
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2033778732",
+      "properties": {
+        "@id": "node/2033778732",
+        "name": "Vitalli Veículos",
+        "shop": "car",
+        "website": "https://vitalliveiculos.com.br/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.393844,
+          -27.3584012
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111522",
+      "properties": {
+        "@id": "node/2060111522",
+        "shop": "florist"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3947034,
+          -27.3583984
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111526",
+      "properties": {
+        "@id": "node/2060111526",
+        "shop": "music"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3944401,
+          -27.3600211
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050651",
+      "properties": {
+        "@id": "node/2061050651",
+        "shop": "car"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3905048,
+          -27.3611162
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050656",
+      "properties": {
+        "@id": "node/2061050656",
+        "shop": "car_repair"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3988818,
+          -27.3774839
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050669",
+      "properties": {
+        "@id": "node/2061050669",
+        "name": "PorMenos",
+        "shop": "clothes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3947051,
+          -27.3599251
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050671",
+      "properties": {
+        "@id": "node/2061050671",
+        "shop": "motorcycle"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3937073,
+          -27.358229
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050675",
+      "properties": {
+        "@id": "node/2061050675",
+        "name": "Duarte Veículos",
+        "shop": "car",
+        "website": "https://www.duarteveiculosfw.com.br/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4221076,
+          -27.4227575
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050920",
+      "properties": {
+        "@id": "node/2061050920",
+        "name": "Livraria Jegalera",
+        "shop": "books"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.401019,
+          -27.3557039
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2102759929",
+      "properties": {
+        "@id": "node/2102759929",
+        "shop": "toys"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3964448,
+          -27.3579603
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111225290",
+      "properties": {
+        "@id": "node/2111225290",
+        "shop": "motorcycle"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3974114,
+          -27.3625461
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111225305",
+      "properties": {
+        "@id": "node/2111225305",
+        "shop": "motorcycle"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4001886,
+          -27.3607768
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2764155580",
+      "properties": {
+        "@id": "node/2764155580",
+        "name": "Livraria e Papelaria Centenária",
+        "shop": "stationery"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.394637,
+          -27.3544834
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/3231617072",
+      "properties": {
+        "@id": "node/3231617072",
+        "addr:housenumber": "642",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Vicente Dutra",
+        "addr:suburb": "Fátima",
+        "name": "Borracharia Strapasson",
+        "opening_hours": "24/7",
+        "phone": "+55 55 3744-2156",
+        "repair": "tyres",
+        "shop": "car_repair"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4057764,
+          -27.3489528
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981556",
+      "properties": {
+        "@id": "node/4308981556",
+        "shop": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3429769,
+          -27.2491863
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981557",
+      "properties": {
+        "@id": "node/4308981557",
+        "shop": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.342344,
+          -27.2518034
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981558",
+      "properties": {
+        "@id": "node/4308981558",
+        "shop": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3410582,
+          -27.244599
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4308981559",
+      "properties": {
+        "@id": "node/4308981559",
+        "shop": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3306381,
+          -27.2283527
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/6126651486",
+      "properties": {
+        "@id": "node/6126651486",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "856",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Tomé de Souza",
+        "addr:suburb": "jardim primavera",
+        "name": "Hellen Suzan Calçados",
+        "opening_hours": "Mo-Fr 07:30- 17:48",
+        "shop": "shoes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3870129,
+          -27.3589147
+        ]
+      }
+    }
+  ]
+}

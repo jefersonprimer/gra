@@ -1,0 +1,262 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:31:52Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/202291741",
+      "properties": {
+        "@id": "way/202291741",
+        "amenity": "place_of_worship",
+        "building": "church",
+        "denomination": "roman_catholic",
+        "description": "Igreja Católica do Bairro Fátima",
+        "religion": "christian",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4021975,
+          -27.3514206
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/512887992",
+      "properties": {
+        "@id": "way/512887992",
+        "amenity": "place_of_worship",
+        "building": "church",
+        "name": "Igreja Santa Cruz",
+        "religion": "christian",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.2773386,
+          -27.3506699
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/566770722",
+      "properties": {
+        "@id": "way/566770722",
+        "addr:street": "Rua Antônio Ribolli",
+        "amenity": "place_of_worship",
+        "building": "yes",
+        "name": "Santuário de Schoenstatt",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4126539,
+          -27.3767257
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030110",
+      "properties": {
+        "@id": "node/1788030110",
+        "amenity": "place_of_worship",
+        "name": "Igreja Batista",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3943258,
+          -27.3591478
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030115",
+      "properties": {
+        "@id": "node/1788030115",
+        "amenity": "place_of_worship",
+        "denomination": "roman_catholic",
+        "name": "Catedral Santo Antônio",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3971046,
+          -27.3570323
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030122",
+      "properties": {
+        "@id": "node/1788030122",
+        "amenity": "place_of_worship",
+        "name": "Igreja Luterana (IECLB)",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3938108,
+          -27.3616919
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978961293",
+      "properties": {
+        "@id": "node/1978961293",
+        "amenity": "place_of_worship",
+        "name": "Seminário",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4097601,
+          -27.3443827
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1978966920",
+      "properties": {
+        "@id": "node/1978966920",
+        "amenity": "place_of_worship"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4012575,
+          -27.3663805
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111532",
+      "properties": {
+        "@id": "node/2060111532",
+        "amenity": "place_of_worship"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3952662,
+          -27.3625795
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2102763678",
+      "properties": {
+        "@id": "node/2102763678",
+        "amenity": "place_of_worship",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3906888,
+          -27.3468873
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111225249",
+      "properties": {
+        "@id": "node/2111225249",
+        "amenity": "place_of_worship"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3938601,
+          -27.3545181
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2208864709",
+      "properties": {
+        "@id": "node/2208864709",
+        "amenity": "place_of_worship"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3956948,
+          -27.3601736
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/6988182221",
+      "properties": {
+        "@id": "node/6988182221",
+        "amenity": "place_of_worship",
+        "name": "Igreja Nossa Senhora de Lourdes",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4209577,
+          -27.4232358
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12644467258",
+      "properties": {
+        "@id": "node/12644467258",
+        "amenity": "place_of_worship",
+        "name": "Igreja Luterana",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3914169,
+          -27.3553094
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12644510988",
+      "properties": {
+        "@id": "node/12644510988",
+        "amenity": "place_of_worship",
+        "name": "Igreja Santa Luzia",
+        "religion": "christian"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3679562,
+          -27.3739878
+        ]
+      }
+    }
+  ]
+}

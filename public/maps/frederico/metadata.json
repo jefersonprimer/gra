@@ -1,0 +1,36 @@
+{
+  "formatVersion": 1,
+  "cityName": "Frederico Westphalen",
+  "state": "Rio Grande do Sul",
+  "country": "Brasil",
+  "dataSource": "OpenStreetMap GeoJSON",
+  "attribution": "Dados geográficos © OpenStreetMap contributors — ODbL.",
+  "center": {
+    "lat": -27.35917,
+    "lon": -53.39444
+  },
+  "dimensionsMeters": {
+    "width": 1000,
+    "height": 1000
+  },
+  "dimensionsPixels": {
+    "width": 2000,
+    "height": 2000
+  },
+  "pixelsPerMeter": 2,
+  "boundsGeo": {
+    "minLat": -27.363667,
+    "maxLat": -27.354673,
+    "minLon": -53.399503,
+    "maxLon": -53.389377
+  },
+  "importedAt": "2026-11-28T18:04:04.308Z",
+  "counts": {
+    "roads": 122,
+    "buildings": 6,
+    "areas": 6,
+    "skippedOutOfBounds": 0,
+    "warnings": 0
+  },
+  "warnings": []
+}

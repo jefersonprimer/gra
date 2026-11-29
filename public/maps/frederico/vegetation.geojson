@@ -1,0 +1,93 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:28:51Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/591688654",
+      "properties": {
+        "@id": "way/591688654",
+        "landuse": "grass"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.394346,
+              -27.3651007
+            ],
+            [
+              -53.3940884,
+              -27.3650584
+            ],
+            [
+              -53.3937304,
+              -27.3648262
+            ],
+            [
+              -53.3941756,
+              -27.3649667
+            ],
+            [
+              -53.394346,
+              -27.3651007
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1092327336",
+      "properties": {
+        "@id": "way/1092327336",
+        "landuse": "orchard"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -53.4276254,
+              -27.3979343
+            ],
+            [
+              -53.4275179,
+              -27.398236
+            ],
+            [
+              -53.4267803,
+              -27.3980288
+            ],
+            [
+              -53.4268878,
+              -27.3977271
+            ],
+            [
+              -53.4276254,
+              -27.3979343
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5040258462",
+      "properties": {
+        "@id": "node/5040258462",
+        "natural": "tree"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3531501,
+          -27.4060793
+        ]
+      }
+    }
+  ]
+}

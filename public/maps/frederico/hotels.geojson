@@ -1,0 +1,153 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:30:51Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/1177607357",
+      "properties": {
+        "@id": "way/1177607357",
+        "building": "yes",
+        "name": "Tio Zé",
+        "tourism": "hotel",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.398005,
+          -27.3601045
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788021919",
+      "properties": {
+        "@id": "node/1788021919",
+        "name": "Hotel Pigatto",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3937681,
+          -27.3653142
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788021920",
+      "properties": {
+        "@id": "node/1788021920",
+        "name": "Palace Hotel",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3963618,
+          -27.3584256
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788021923",
+      "properties": {
+        "@id": "node/1788021923",
+        "name": "Hotel Cantelle",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3959646,
+          -27.3581667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060119697",
+      "properties": {
+        "@id": "node/2060119697",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3981254,
+          -27.3601831
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050655",
+      "properties": {
+        "@id": "node/2061050655",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3988947,
+          -27.3766276
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050657",
+      "properties": {
+        "@id": "node/2061050657",
+        "amenity": "love_hotel",
+        "name": "Lion Motel",
+        "tourism": "motel",
+        "website": "http://lionmotel.com.br/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4193158,
+          -27.4182179
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2061050658",
+      "properties": {
+        "@id": "node/2061050658",
+        "name": "Hotel Bela Vista",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3992327,
+          -27.3866689
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2208864693",
+      "properties": {
+        "@id": "node/2208864693",
+        "tourism": "hotel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3949062,
+          -27.3607405
+        ]
+      }
+    }
+  ]
+}

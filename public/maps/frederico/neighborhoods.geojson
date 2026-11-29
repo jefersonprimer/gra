@@ -1,0 +1,445 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:18:36Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "node/416646220",
+      "properties": {
+        "@id": "node/416646220",
+        "name": "Osvaldo Cruz",
+        "place": "hamlet",
+        "source": "IBGE"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4236899,
+          -27.4231973
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/416646226",
+      "properties": {
+        "@id": "node/416646226",
+        "name": "Castelinho",
+        "place": "hamlet",
+        "source": "IBGE"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.2789483,
+          -27.3517666
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1789464932",
+      "properties": {
+        "@id": "node/1789464932",
+        "name": "Alto Alegre",
+        "place": "village",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3666782,
+          -27.4042741
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1789515531",
+      "properties": {
+        "@id": "node/1789515531",
+        "place": "hamlet",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3375558,
+          -27.3485404
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1789547262",
+      "properties": {
+        "@id": "node/1789547262",
+        "place": "hamlet",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3782834,
+          -27.3084388
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1789548389",
+      "properties": {
+        "@id": "node/1789548389",
+        "place": "hamlet",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3524623,
+          -27.3140072
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5040258435",
+      "properties": {
+        "@id": "node/5040258435",
+        "alt_name": "7 de Setembro",
+        "name": "Sete de Setembro",
+        "place": "locality"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4343881,
+          -27.3876935
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5040258440",
+      "properties": {
+        "@id": "node/5040258440",
+        "name": "São José",
+        "place": "locality"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4432716,
+          -27.3202268
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991716",
+      "properties": {
+        "@id": "node/5312991716",
+        "name": "Fátima",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4067552,
+          -27.3491408
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991717",
+      "properties": {
+        "@id": "node/5312991717",
+        "name": "Santo Antônio",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3995227,
+          -27.3451472
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991718",
+      "properties": {
+        "@id": "node/5312991718",
+        "name": "São Francisco de Paula",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3825424,
+          -27.3508792
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991719",
+      "properties": {
+        "@id": "node/5312991719",
+        "name": "São José",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3829758,
+          -27.356546
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991720",
+      "properties": {
+        "@id": "node/5312991720",
+        "name": "Bela Vista",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3999911,
+          -27.3777946
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991821",
+      "properties": {
+        "@id": "node/5312991821",
+        "name": "Barrilense",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3842185,
+          -27.337392
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991823",
+      "properties": {
+        "@id": "node/5312991823",
+        "name": "Centro",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.397344,
+          -27.3570408
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991824",
+      "properties": {
+        "@id": "node/5312991824",
+        "name": "Santo Inácio",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3891198,
+          -27.3534226
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991825",
+      "properties": {
+        "@id": "node/5312991825",
+        "name": "Distrito Industrial",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3764547,
+          -27.345865
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991826",
+      "properties": {
+        "@id": "node/5312991826",
+        "name": "Ipiranga",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3918045,
+          -27.3602284
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991827",
+      "properties": {
+        "@id": "node/5312991827",
+        "name": "Jardim Primavera",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3859087,
+          -27.3632711
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991828",
+      "properties": {
+        "@id": "node/5312991828",
+        "name": "Itapajé",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4097782,
+          -27.3564683
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991829",
+      "properties": {
+        "@id": "node/5312991829",
+        "name": "Panosso",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.390327,
+          -27.3696515
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991830",
+      "properties": {
+        "@id": "node/5312991830",
+        "name": "Jardim Paraíso",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4130494,
+          -27.3718893
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991831",
+      "properties": {
+        "@id": "node/5312991831",
+        "name": "Barril",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3907621,
+          -27.3474891
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991832",
+      "properties": {
+        "@id": "node/5312991832",
+        "name": "Aparecida",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4029337,
+          -27.3679466
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5312991833",
+      "properties": {
+        "@id": "node/5312991833",
+        "IBGE:GEOCODIGO": "430850805011",
+        "name": "São Cristóvão",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3979709,
+          -27.3896561
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5648613188",
+      "properties": {
+        "@id": "node/5648613188",
+        "name": "Faguense",
+        "place": "suburb"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4248615,
+          -27.3856196
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/13874430296",
+      "properties": {
+        "@id": "node/13874430296",
+        "name": "São João do Porto",
+        "place": "village"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.318202,
+          -27.282678
+        ]
+      }
+    }
+  ]
+}

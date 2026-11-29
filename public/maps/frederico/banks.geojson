@@ -1,0 +1,144 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:30:51Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "node/1786680685",
+      "properties": {
+        "@id": "node/1786680685",
+        "amenity": "bank",
+        "atm": "yes",
+        "brand": "Banco do Brasil",
+        "brand:wikidata": "Q610817",
+        "brand:wikipedia": "en:Banco do Brasil",
+        "name": "Banco do Brasil"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3968768,
+          -27.3565568
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1786680700",
+      "properties": {
+        "@id": "node/1786680700",
+        "amenity": "bank",
+        "atm": "yes",
+        "brand": "Caixa Econômica Federal",
+        "brand:wikidata": "Q835283",
+        "name": "Caixa Econômica Federal"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3956071,
+          -27.357546
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030125",
+      "properties": {
+        "@id": "node/1788030125",
+        "amenity": "bank",
+        "atm": "yes",
+        "brand": "Sicredi",
+        "brand:wikidata": "Q3483060",
+        "name": "Sicredi"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3967559,
+          -27.3577327
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030129",
+      "properties": {
+        "@id": "node/1788030129",
+        "amenity": "bank",
+        "atm": "yes",
+        "brand": "Sicredi",
+        "brand:wikidata": "Q3483060",
+        "brand:wikipedia": "pt:Sistema de Crédito Cooperativo",
+        "name": "Sicredi"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3940308,
+          -27.3589524
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788032666",
+      "properties": {
+        "@id": "node/1788032666",
+        "amenity": "bank",
+        "atm": "yes",
+        "brand": "Bradesco",
+        "brand:wikidata": "Q806181",
+        "brand:wikipedia": "en:Banco Bradesco",
+        "name": "Bradesco"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3951144,
+          -27.3557126
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788032667",
+      "properties": {
+        "@id": "node/1788032667",
+        "amenity": "bank",
+        "atm": "yes",
+        "brand": "Banrisul",
+        "brand:wikidata": "Q4857098",
+        "brand:wikipedia": "en:Banrisul",
+        "name": "Banrisul"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3957367,
+          -27.3559699
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2060111514",
+      "properties": {
+        "@id": "node/2060111514",
+        "amenity": "bank",
+        "brand": "Sicoob",
+        "brand:wikidata": "Q28679754",
+        "name": "Sicoob"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3941096,
+          -27.3561649
+        ]
+      }
+    }
+  ]
+}

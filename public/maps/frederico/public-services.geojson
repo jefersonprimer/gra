@@ -1,0 +1,150 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:27:51Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "relation/14102838",
+      "properties": {
+        "@id": "relation/14102838",
+        "amenity": "library",
+        "building": "yes",
+        "building:levels": "3",
+        "building:part": "yes",
+        "name": "Bloco 4 - Biblioteca",
+        "ref": "4",
+        "type": "multipolygon",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4281472,
+          -27.3941976
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/291277151",
+      "properties": {
+        "@id": "way/291277151",
+        "addr:housenumber": "789",
+        "addr:postcode": "98400-000",
+        "addr:street": "Rua Tenente Portela",
+        "alt_name": "Vara do Trabalho",
+        "amenity": "courthouse",
+        "email": "ouvidoria@trt4.jus.br",
+        "landuse": "commercial",
+        "name": "Justiça do Trabalho",
+        "phone": "+55 55 3744-3391",
+        "start_date": "1980",
+        "website": "https://www.trt4.jus.br/",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3977585,
+          -27.3538913
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/512887989",
+      "properties": {
+        "@id": "way/512887989",
+        "amenity": "community_centre",
+        "building": "yes",
+        "name": "Sociedade Santa Cruz",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.2772301,
+          -27.3502557
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1786684014",
+      "properties": {
+        "@id": "node/1786684014",
+        "amenity": "post_office",
+        "brand": "Correios",
+        "brand:wikidata": "Q3375004",
+        "brand:wikipedia": "en:Correios",
+        "name": "Correios",
+        "operator": "Correios",
+        "operator:wikidata": "Q3375004",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.394275,
+          -27.3543816
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1786686476",
+      "properties": {
+        "@id": "node/1786686476",
+        "amenity": "townhall",
+        "name": "Prefeitura de Frederico Westphalen",
+        "source": "Bing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3977526,
+          -27.3556554
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1788030098",
+      "properties": {
+        "@id": "node/1788030098",
+        "amenity": "library",
+        "name": "Biblioteca Municipal"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3962945,
+          -27.3602054
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2628132891",
+      "properties": {
+        "@id": "node/2628132891",
+        "addr:city": "Frederico Westphalen",
+        "addr:housenumber": "235",
+        "addr:postcode": "89400-000",
+        "addr:street": "Rua Presidente Kennedy",
+        "government": "tax",
+        "name": "Agência da Receita Estadual do Rio Grande do Sul",
+        "office": "government"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3997017,
+          -27.355591
+        ]
+      }
+    }
+  ]
+}

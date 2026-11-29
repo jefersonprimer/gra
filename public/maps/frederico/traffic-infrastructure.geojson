@@ -1,0 +1,738 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-28T22:29:48Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/591688556",
+      "properties": {
+        "@id": "way/591688556",
+        "barrier": "wall"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4264439,
+            -27.385934
+          ],
+          [
+            -53.4226527,
+            -27.3853236
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688561",
+      "properties": {
+        "@id": "way/591688561",
+        "barrier": "fence"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4257627,
+            -27.3876345
+          ],
+          [
+            -53.4226017,
+            -27.3864199
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688562",
+      "properties": {
+        "@id": "way/591688562",
+        "barrier": "wall"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4280908,
+            -27.3854863
+          ],
+          [
+            -53.4266376,
+            -27.3852005
+          ],
+          [
+            -53.4228417,
+            -27.3844538
+          ],
+          [
+            -53.4227184,
+            -27.3850321
+          ],
+          [
+            -53.4226527,
+            -27.3853236
+          ],
+          [
+            -53.4225976,
+            -27.3855768
+          ],
+          [
+            -53.4225896,
+            -27.3856339
+          ],
+          [
+            -53.4226325,
+            -27.3856387
+          ],
+          [
+            -53.4225628,
+            -27.385853
+          ],
+          [
+            -53.4226057,
+            -27.3858697
+          ],
+          [
+            -53.4225285,
+            -27.3861141
+          ],
+          [
+            -53.4225132,
+            -27.3861627
+          ],
+          [
+            -53.4225561,
+            -27.3861722
+          ],
+          [
+            -53.4225588,
+            -27.3861543
+          ],
+          [
+            -53.4226768,
+            -27.3861853
+          ],
+          [
+            -53.4226017,
+            -27.3864199
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688566",
+      "properties": {
+        "@id": "way/591688566",
+        "barrier": "fence"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.4043533,
+            -27.3759451
+          ],
+          [
+            -53.403039,
+            -27.3755402
+          ],
+          [
+            -53.4027815,
+            -27.3733298
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688696",
+      "properties": {
+        "@id": "way/591688696",
+        "barrier": "fence"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.410627,
+            -27.3850099
+          ],
+          [
+            -53.4106565,
+            -27.3847956
+          ],
+          [
+            -53.4111178,
+            -27.3779696
+          ],
+          [
+            -53.4053457,
+            -27.3762421
+          ],
+          [
+            -53.4043533,
+            -27.3759451
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/591688700",
+      "properties": {
+        "@id": "way/591688700",
+        "barrier": "fence"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53.3966097,
+            -27.3775719
+          ],
+          [
+            -53.3970523,
+            -27.378003
+          ],
+          [
+            -53.3977202,
+            -27.3773408
+          ],
+          [
+            -53.3971918,
+            -27.3769669
+          ],
+          [
+            -53.3966097,
+            -27.3775719
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2106714082",
+      "properties": {
+        "@id": "node/2106714082",
+        "crossing": "traffic_signals",
+        "crossing_ref": "zebra",
+        "highway": "traffic_signals",
+        "tactile_paving": "no"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3942109,
+          -27.3599466
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111219504",
+      "properties": {
+        "@id": "node/2111219504",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3957327,
+          -27.357629
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111219506",
+      "properties": {
+        "@id": "node/2111219506",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3956287,
+          -27.3573685
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111219507",
+      "properties": {
+        "@id": "node/2111219507",
+        "crossing": "uncontrolled",
+        "crossing:markings": "yes",
+        "highway": "crossing",
+        "traffic_calming": "bump"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3972043,
+          -27.3579517
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111225274",
+      "properties": {
+        "@id": "node/2111225274",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3941929,
+          -27.353903
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246177",
+      "properties": {
+        "@id": "node/2111246177",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3973,
+          -27.358428
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246178",
+      "properties": {
+        "@id": "node/2111246178",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3951274,
+          -27.3561218
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246180",
+      "properties": {
+        "@id": "node/2111246180",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3954886,
+          -27.3570046
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246183",
+      "properties": {
+        "@id": "node/2111246183",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3960685,
+          -27.3579398
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246186",
+      "properties": {
+        "@id": "node/2111246186",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3953598,
+          -27.3561897
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246188",
+      "properties": {
+        "@id": "node/2111246188",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.397164,
+          -27.3578485
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246193",
+      "properties": {
+        "@id": "node/2111246193",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3963737,
+          -27.3590233
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246194",
+      "properties": {
+        "@id": "node/2111246194",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3964058,
+          -27.3593348
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2111246195",
+      "properties": {
+        "@id": "node/2111246195",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3958191,
+          -27.3578608
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5218830425",
+      "properties": {
+        "@id": "node/5218830425",
+        "highway": "traffic_signals"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3941841,
+          -27.359883
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5270663592",
+      "properties": {
+        "@id": "node/5270663592",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3875272,
+          -27.3419404
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5648613165",
+      "properties": {
+        "@id": "node/5648613165",
+        "access": "private",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4227184,
+          -27.3850321
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5648613171",
+      "properties": {
+        "@id": "node/5648613171",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4225285,
+          -27.3861141
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5648613185",
+      "properties": {
+        "@id": "node/5648613185",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4225976,
+          -27.3855768
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/8940883158",
+      "properties": {
+        "@id": "node/8940883158",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3967559,
+          -27.3675048
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/8941034951",
+      "properties": {
+        "@id": "node/8941034951",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3974801,
+          -27.3686565
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/8943360892",
+      "properties": {
+        "@id": "node/8943360892",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3866104,
+          -27.3483589
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/8943796828",
+      "properties": {
+        "@id": "node/8943796828",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3893546,
+          -27.3433164
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/8943796834",
+      "properties": {
+        "@id": "node/8943796834",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3947794,
+          -27.3508807
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/8943796835",
+      "properties": {
+        "@id": "node/8943796835",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3958189,
+          -27.351668
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/13347568957",
+      "properties": {
+        "@id": "node/13347568957",
+        "crossing": "uncontrolled",
+        "crossing:markings": "yes",
+        "highway": "crossing",
+        "traffic_calming": "table"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4010002,
+          -27.3669817
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/13347613173",
+      "properties": {
+        "@id": "node/13347613173",
+        "crossing": "uncontrolled",
+        "crossing:markings": "yes",
+        "highway": "crossing",
+        "traffic_calming": "table"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4009138,
+          -27.366984
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/13347617564",
+      "properties": {
+        "@id": "node/13347617564",
+        "crossing": "uncontrolled",
+        "crossing:markings": "yes",
+        "highway": "crossing",
+        "traffic_calming": "table"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4004387,
+          -27.3682183
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/13347620381",
+      "properties": {
+        "@id": "node/13347620381",
+        "crossing": "uncontrolled",
+        "crossing:markings": "yes",
+        "highway": "crossing",
+        "traffic_calming": "table"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.4005286,
+          -27.3682265
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/13348596278",
+      "properties": {
+        "@id": "node/13348596278",
+        "crossing": "uncontrolled",
+        "crossing:markings": "yes",
+        "highway": "crossing"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3931624,
+          -27.3603175
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/13348596815",
+      "properties": {
+        "@id": "node/13348596815",
+        "crossing": "uncontrolled",
+        "crossing:markings": "yes",
+        "highway": "crossing",
+        "traffic_calming": "table"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3931278,
+          -27.3602491
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/14259824998",
+      "properties": {
+        "@id": "node/14259824998",
+        "access": "private",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3866292,
+          -27.3499289
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/14395074444",
+      "properties": {
+        "@id": "node/14395074444",
+        "barrier": "gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -53.3866755,
+          -27.3522095
+        ]
+      }
+    }
+  ]
+}

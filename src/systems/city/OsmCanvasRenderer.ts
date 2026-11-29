@@ -1,0 +1,382 @@
+import type {
+  CityAreaCategory,
+  CityBuildingCategory,
+  CityPoiCategory,
+  CityPolygonGeometry,
+  ImportedCityBundle,
+  OsmLayerId,
+  XY,
+} from './CityTypes';
+import type {
+  RoadGenerationConfig,
+  RoadProceduralOverride,
+  RoadRenderLod,
+} from '../roads/RoadConfig';
+import { proceduralRoadGenerator } from '../roads/ProceduralRoadGenerator';
+
+const AREA_COLORS: Record<CityAreaCategory, { fill: string; stroke?: string }> = {
+  residential_zone: { fill: '#272d37' },
+  commercial_zone: { fill: '#2d323e' },
+  industrial_zone: { fill: '#282b31' },
+  plaza: { fill: '#7d776b', stroke: '#9b9487' },
+  grass: { fill: '#37613b' },
+  greenery: { fill: '#336b41' },
+  park: { fill: '#2f6b3c', stroke: '#458954' },
+  forest: { fill: '#214c2b' },
+  water: { fill: '#1c5684', stroke: '#2c76ad' },
+  lake: { fill: '#1e6094', stroke: '#3585bf' },
+  river: { fill: '#1e6094' },
+  other: { fill: '#2b323c' },
+};
+
+const BUILDING_COLORS: Record<CityBuildingCategory, { roof: string; stroke: string }> = {
+  residential: { roof: '#7c4d3c', stroke: '#a16c58' },
+  commercial: { roof: '#3d526b', stroke: '#607d9e' },
+  industrial: { roof: '#4a505a', stroke: '#6d7582' },
+  civic: { roof: '#374c6e', stroke: '#5d7ab0' },
+  religious: { roof: '#6f3e4b', stroke: '#9e6272' },
+  education: { roof: '#385d5a', stroke: '#598a86' },
+  health: { roof: '#703e44', stroke: '#a6626a' },
+  service: { roof: '#51545c', stroke: '#727680' },
+  other: { roof: '#465263', stroke: '#67778f' },
+};
+
+function tracePolygonWithHoles(
+  ctx: CanvasRenderingContext2D,
+  poly: CityPolygonGeometry,
+  offsetX: number,
+  offsetY: number
+): void {
+  const traceRing = (ring: XY[]) => {
+    if (ring.length < 3) return;
+    ctx.moveTo(ring[0][0] - offsetX, ring[0][1] - offsetY);
+    for (let i = 1; i < ring.length; i++) {
+      ctx.lineTo(ring[i][0] - offsetX, ring[i][1] - offsetY);
+    }
+    ctx.closePath();
+  };
+
+  ctx.beginPath();
+  traceRing(poly.outer);
+  for (const hole of poly.holes) {
+    traceRing(hole);
+  }
+}
+
+export interface OsmChunkRenderOptions {
+  drawBackground?: boolean;
+  drawMetricGrid?: boolean;
+  drawBuildings?: boolean;
+  drawLabels?: boolean;
+  drawPois?: boolean;
+  drawRegionBorder?: boolean;
+  curbPaddingPx?: number;
+  layerVisibility?: Partial<Record<OsmLayerId, boolean>>;
+  roadLod?: RoadRenderLod;
+  roadConfig?: Partial<RoadGenerationConfig>;
+  roadOverrides?: Record<string, RoadProceduralOverride>;
+}
+
+function isLayerShown(
+  layerId: OsmLayerId | undefined,
+  vis: Partial<Record<OsmLayerId, boolean>> | undefined,
+  defaultShown = true
+): boolean {
+  if (!layerId) return defaultShown;
+  const val = vis?.[layerId];
+  if (val !== undefined) return val;
+  if (layerId === 'addresses') return false;
+  return defaultShown;
+}
+
+const POI_STYLE: Record<CityPoiCategory, { bg: string; fg: string; glyph: string }> = {
+  bank: { bg: '#eab308', fg: '#0f172a', glyph: '$' },
+  gas_station: { bg: '#ef4444', fg: '#ffffff', glyph: 'G' },
+  hospital: { bg: '#dc2626', fg: '#ffffff', glyph: '+' },
+  hotel: { bg: '#8b5cf6', fg: '#ffffff', glyph: 'H' },
+  pharmacy: { bg: '#10b981', fg: '#ffffff', glyph: '+' },
+  police: { bg: '#2563eb', fg: '#ffffff', glyph: 'P' },
+  public_service: { bg: '#6366f1', fg: '#ffffff', glyph: 'S' },
+  religious: { bg: '#a855f7', fg: '#ffffff', glyph: '✝' },
+  restaurant: { bg: '#fb7185', fg: '#0f172a', glyph: 'R' },
+  school: { bg: '#14b8a6', fg: '#0f172a', glyph: 'E' },
+  shop: { bg: '#38bdf8', fg: '#0f172a', glyph: 'L' },
+  supermarket: { bg: '#22c55e', fg: '#0f172a', glyph: 'M' },
+  traffic_infra: { bg: '#f59e0b', fg: '#0f172a', glyph: '!' },
+  transport: { bg: '#0ea5e9', fg: '#ffffff', glyph: 'T' },
+  workshop: { bg: '#94a3b8', fg: '#0f172a', glyph: 'W' },
+  neighborhood: { bg: '#cbd5e1', fg: '#0f172a', glyph: '' },
+  address: { bg: '#475569', fg: '#f8fafc', glyph: '' },
+};
+
+/**
+ * Shared top-down canvas renderer for ImportedCityBundle chunks.
+ * Used by CityScene (viewer), RegionManager (GTA gameplay), and MapEditorScene (map editor).
+ */
+export function renderOsmBundleToCanvas(
+  ctx: CanvasRenderingContext2D,
+  bundle: ImportedCityBundle,
+  ox: number,
+  oy: number,
+  cw: number,
+  ch: number,
+  options: OsmChunkRenderOptions = {}
+): void {
+  const {
+    drawBackground = true,
+    drawMetricGrid = true,
+    drawBuildings = true,
+    drawLabels = false,
+    drawPois = true,
+    drawRegionBorder = false,
+    layerVisibility,
+    roadLod = 'high',
+    roadConfig,
+    roadOverrides,
+  } = options;
+
+  const totalW = Math.max(200, Math.ceil(bundle.metadata.dimensionsPixels.width));
+  const totalH = Math.max(200, Math.ceil(bundle.metadata.dimensionsPixels.height));
+
+  if (drawBackground) {
+    ctx.fillStyle = '#1d242c';
+    ctx.fillRect(0, 0, cw, ch);
+  }
+
+  if (drawMetricGrid) {
+    const stepPx = Math.max(80, 100 * bundle.metadata.pixelsPerMeter);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.lineWidth = 1;
+    for (let gx = Math.floor(ox / stepPx) * stepPx; gx <= ox + cw; gx += stepPx) {
+      ctx.beginPath();
+      ctx.moveTo(gx - ox, 0);
+      ctx.lineTo(gx - ox, ch);
+      ctx.stroke();
+    }
+    for (let gy = Math.floor(oy / stepPx) * stepPx; gy <= oy + ch; gy += stepPx) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy - oy);
+      ctx.lineTo(cw, gy - oy);
+      ctx.stroke();
+    }
+  }
+
+  const areaOrder = (cat: CityAreaCategory): number => {
+    if (cat === 'residential_zone' || cat === 'commercial_zone' || cat === 'industrial_zone') return 1;
+    if (cat === 'grass' || cat === 'greenery' || cat === 'forest' || cat === 'park') return 2;
+    if (cat === 'plaza' || cat === 'other') return 3;
+    return 4;
+  };
+  const sortedAreas = [...bundle.areas.areas]
+    .filter((a) => {
+      const inferredLayer: OsmLayerId =
+        a.layerId ??
+        (a.category === 'water' || a.category === 'lake' || a.category === 'river'
+          ? 'water'
+          : a.category === 'park' || a.category === 'plaza'
+            ? 'parks'
+            : 'vegetation');
+      return isLayerShown(inferredLayer, layerVisibility, true);
+    })
+    .sort((a, b) => areaOrder(a.category) - areaOrder(b.category));
+
+  for (const area of sortedAreas) {
+    const style = AREA_COLORS[area.category] ?? AREA_COLORS.other;
+    for (const poly of area.polygons) {
+      tracePolygonWithHoles(ctx, poly, ox, oy);
+      ctx.fillStyle = style.fill;
+      ctx.fill('evenodd');
+      if (style.stroke) {
+        ctx.strokeStyle = style.stroke;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    if (area.lines && area.lines.length > 0) {
+      ctx.strokeStyle = style.fill;
+      ctx.lineWidth = Math.max(2, area.widthPixels ?? 8);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const line of area.lines) {
+        if (line.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(line[0][0] - ox, line[0][1] - oy);
+        for (let i = 1; i < line.length; i++) {
+          ctx.lineTo(line[i][0] - ox, line[i][1] - oy);
+        }
+        ctx.stroke();
+      }
+    }
+    if (area.points && area.points.length > 0) {
+      ctx.fillStyle = style.stroke ?? style.fill;
+      for (const [px, py] of area.points) {
+        ctx.beginPath();
+        ctx.arc(px - ox, py - oy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  if (isLayerShown('roads', layerVisibility, true)) {
+    proceduralRoadGenerator.renderOsmRoadsToCanvas(ctx, bundle, ox, oy, cw, ch, {
+      lod: roadLod,
+      roadConfig,
+      roadOverrides,
+    });
+  }
+
+  if (drawBuildings && isLayerShown('buildings', layerVisibility, true)) {
+    for (const b of bundle.buildings.buildings) {
+      const style = BUILDING_COLORS[b.category] ?? BUILDING_COLORS.other;
+      const shadowOff = Math.min(14, Math.max(3, b.heightMeters * 0.6));
+
+      for (const poly of b.polygons) {
+        tracePolygonWithHoles(ctx, poly, ox - shadowOff, oy - shadowOff);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        ctx.fill('evenodd');
+
+        tracePolygonWithHoles(ctx, poly, ox, oy);
+        ctx.fillStyle = style.roof;
+        ctx.fill('evenodd');
+
+        ctx.strokeStyle = style.stroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      if (b.points && b.points.length > 0) {
+        ctx.fillStyle = style.roof;
+        ctx.strokeStyle = style.stroke;
+        ctx.lineWidth = 1.5;
+        for (const [px, py] of b.points) {
+          ctx.fillRect(px - ox - 7, py - oy - 7, 14, 14);
+          ctx.strokeRect(px - ox - 7, py - oy - 7, 14, 14);
+        }
+      }
+
+      if (drawLabels && b.name) {
+        const cx = (b.bounds.minX + b.bounds.maxX) * 0.5 - ox;
+        const cy = (b.bounds.minY + b.bounds.maxY) * 0.5 - oy;
+        if (cx >= -120 && cx <= cw + 120 && cy >= -60 && cy <= ch + 60) {
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(b.name, cx, cy);
+        }
+      }
+    }
+  }
+
+  // Render layered POIs, traffic infrastructure barriers/signals, and neighborhood labels
+  if (drawPois && bundle.pois?.pois) {
+    for (const poi of bundle.pois.pois) {
+      if (!isLayerShown(poi.layerId, layerVisibility, poi.layerId !== 'addresses')) {
+        continue;
+      }
+
+      // Linear barriers / walls from traffic-infrastructure.geojson
+      if (poi.lines && poi.lines.length > 0) {
+        ctx.strokeStyle = poi.sourceTag.includes('fence') ? '#94a3b8' : '#cbd5e1';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        for (const line of poi.lines) {
+          if (line.length < 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(line[0][0] - ox, line[0][1] - oy);
+          for (let i = 1; i < line.length; i++) {
+            ctx.lineTo(line[i][0] - ox, line[i][1] - oy);
+          }
+          ctx.stroke();
+        }
+        continue;
+      }
+
+      const px = poi.x - ox;
+      const py = poi.y - oy;
+      if (px < -140 || px > cw + 140 || py < -60 || py > ch + 60) {
+        continue;
+      }
+
+      if (poi.category === 'neighborhood') {
+        if (drawLabels && poi.name) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.52)';
+          ctx.font = 'bold 15px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(poi.name.toUpperCase(), px, py);
+          ctx.restore();
+        }
+        continue;
+      }
+
+      if (poi.category === 'address') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+        if (drawLabels && poi.name) {
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
+          ctx.font = '10px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(poi.properties['addr:housenumber'] ?? poi.name), px, py - 6);
+        }
+        continue;
+      }
+
+      const st = POI_STYLE[poi.category] ?? POI_STYLE.shop;
+      ctx.fillStyle = st.bg;
+      ctx.fillRect(px - 8, py - 8, 16, 16);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(px - 8, py - 8, 16, 16);
+
+      if (st.glyph) {
+        ctx.fillStyle = st.fg;
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st.glyph, px, py + 0.5);
+      }
+
+      if (drawLabels && poi.name) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        const textW = Math.min(150, ctx.measureText(poi.name).width + 8);
+        ctx.fillRect(px - textW * 0.5, py + 10, textW, 13);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(poi.name, px, py + 16.5);
+      }
+    }
+  }
+
+  if (drawRegionBorder) {
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    if (ox === 0) {
+      ctx.beginPath();
+      ctx.moveTo(1, 0);
+      ctx.lineTo(1, ch);
+      ctx.stroke();
+    }
+    if (oy === 0) {
+      ctx.beginPath();
+      ctx.moveTo(0, 1);
+      ctx.lineTo(cw, 1);
+      ctx.stroke();
+    }
+    if (ox + cw >= totalW) {
+      ctx.beginPath();
+      ctx.moveTo(cw - 1, 0);
+      ctx.lineTo(cw - 1, ch);
+      ctx.stroke();
+    }
+    if (oy + ch >= totalH) {
+      ctx.beginPath();
+      ctx.moveTo(0, ch - 1);
+      ctx.lineTo(cw, ch - 1);
+      ctx.stroke();
+    }
+  }
+}
