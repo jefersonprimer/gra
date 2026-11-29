@@ -68,7 +68,7 @@ export type AssetPayload =
     }
   | {
       kind: 'marker';
-      markerKind: 'player_start' | 'hospital' | 'police_station';
+      markerKind: 'player_start' | 'hospital' | 'police_station' | 'fire_station';
       label: string;
     }
   | {
@@ -570,6 +570,15 @@ const BUILTIN_PICKUP_ASSETS: AssetCatalogItem[] = [
     footprintW: 28,
     footprintH: 28,
     payload: { kind: 'marker', markerKind: 'police_station', label: 'Ponto Delegacia' },
+  },
+  {
+    id: 'mk_fire_station',
+    name: 'Ponto Bombeiros',
+    subtitle: 'Base 193 no mapa',
+    category: 'pickups',
+    footprintW: 28,
+    footprintH: 28,
+    payload: { kind: 'marker', markerKind: 'fire_station', label: 'Ponto Bombeiros' },
   },
 ];
 

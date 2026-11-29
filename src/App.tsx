@@ -27,6 +27,7 @@ import type { GpsHudSnapshot } from './systems/gps/GpsTypes';
 import type { EnvironmentHudSnapshot } from './systems/WorldEnvironment/EnvironmentTypes';
 import { worldEnvironment } from './systems/WorldEnvironment/WorldEnvironmentManager';
 import { isWorldDebugAvailable, WorldDebugPanel } from './ui/debug/WorldDebugPanel';
+import { EmergencyDebugPanel } from './ui/debug/EmergencyDebugPanel';
 
 const INITIAL_HUD: HudSnapshot = {
   health: 100,
@@ -367,6 +368,7 @@ export default function App() {
             onOpenMap={handleOpenWorldMap}
             onClearGps={handleClearGps}
             onReturnToEditor={handleReturnToEditor}
+            onSkipEmergencyHospital={() => gameBridge.skipEmergencyHospitalWait()}
           />
         )}
 
@@ -374,6 +376,12 @@ export default function App() {
         appMode !== 'CITY_VIEWER' &&
         (gameState === 'PLAYING' || gameState === 'PAUSED') &&
         isWorldDebugAvailable() && <WorldDebugPanel env={liveEnv} />}
+
+      {appMode !== 'EDITOR' &&
+        appMode !== 'CITY_VIEWER' &&
+        (gameState === 'PLAYING' || gameState === 'PAUSED') && (
+          <EmergencyDebugPanel emergency={hud.emergency} />
+        )}
 
       {appMode !== 'EDITOR' &&
         appMode !== 'CITY_VIEWER' &&

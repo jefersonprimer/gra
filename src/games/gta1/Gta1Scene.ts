@@ -24,7 +24,9 @@ import { PoliceSystem, type PoliceBustedInfo } from '../../systems/police/Police
 import { RoadGraph } from '../../systems/traffic/RoadGraph';
 import { TrafficLightSystem } from '../../systems/traffic/TrafficLightSystem';
 import { TrafficSystem } from '../../systems/traffic/TrafficSystem';
-import { EmergencyDispatchSystem } from '../../systems/emergency/EmergencyDispatchSystem';
+import { EmergencyManager } from '../../systems/emergency/EmergencyManager';
+import type { EmergencyHudSnapshot, EmergencyUpdateResult } from '../../systems/emergency/EmergencyTypes';
+import type { SpontaneousIncidentKind } from '../../systems/emergency/SpontaneousIncidentSystem';
 import { isPoliceVehicleId } from '../../systems/vehicles/VehicleCatalog';
 import { WEAPON_DEFS, WeaponSystem } from '../../systems/weapons/WeaponSystem';
 import { createStarterCityMap } from '../../editor/MapTemplates';
@@ -40,6 +42,19 @@ import {
 import { proceduralCollisionManager } from '../../systems/ProceduralWorldGenerator/ProceduralCollisionManager';
 import { proceduralWorldGenerator } from '../../systems/ProceduralWorldGenerator/ProceduralWorldGenerator';
 import { worldEnvironment } from '../../systems/WorldEnvironment/WorldEnvironmentManager';
+import { soundManager3D } from '../../systems/audio/SoundManager3D';
+import { createBloodBurstEvent } from '../../systems/characters/CharacterPhysics';
+import type { BloodBurstEvent, CharacterRenderState } from '../../systems/characters/CharacterTypes';
+
+const UMBRELLA_PALETTE_3D = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xa855f7, 0xf8fafc, 0xec4899];
+
+function hashCharId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (h * 31 + id.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
 
 export class Gta1Scene extends Phaser.Scene {
   private gameState: GameState = 'LOADING';
@@ -56,7 +71,7 @@ export class Gta1Scene extends Phaser.Scene {
   private pedSys!: PedestrianSystem;
   private trafficSys!: TrafficSystem;
   private policeSys!: PoliceSystem;
-  private emergencySys!: EmergencyDispatchSystem;
+  private emergencySys!: EmergencyManager;
   private missionSys!: MissionSystem;
   private gpsMgr!: GPSManager;
   private routeRenderer!: RouteRenderer;
@@ -81,7 +96,19 @@ export class Gta1Scene extends Phaser.Scene {
   private isPlaytest = false;
   private worldMapOpen = false;
   private lastGameOverCause: 'wasted' | 'busted' = 'wasted';
+  private playerDowned = false;
+  private latestEmergencyResult: EmergencyUpdateResult = {
+    nearestEmergencySirenDist: Infinity,
+    playerHospitalRecovered: false,
+    activeFires: [],
+    waterJets: [],
+    newIncidentCount: 0,
+  };
   private cachedMapRoadLines: Array<Array<[number, number]>> | undefined = undefined;
+  private pendingBloodEvents: BloodBurstEvent[] = [];
+  private hornReactCooldown = 0;
+  private speedBumpSoundCooldown = 0;
+  private prevSurrenderOrdered = false;
 
   constructor() {
     super({ key: 'Gta1Scene' });
@@ -133,6 +160,7 @@ export class Gta1Scene extends Phaser.Scene {
     this.inputMgr.detach();
     this.routeRenderer?.destroy();
     worldEnvironment.detachScene();
+    soundManager3D.exitInterior(true);
   }
 
   onWake(): void {
@@ -150,6 +178,7 @@ export class Gta1Scene extends Phaser.Scene {
     this.inputMgr.clearAll();
     this.inputMgr.detach();
     worldEnvironment.detachScene();
+    soundManager3D.exitInterior(true);
   }
 
   private initSystemsForMap(mapData: CityMapData, playtest: boolean): void {
@@ -201,12 +230,17 @@ export class Gta1Scene extends Phaser.Scene {
       this.regionMgr,
       (x, y) => this.lookupStreetAt(x, y).streetName
     );
-    this.emergencySys = new EmergencyDispatchSystem(
-      this,
-      this.map,
-      this.roadGraph,
-      this.trafficLights
-    );
+    this.emergencySys = new EmergencyManager({
+      scene: this,
+      map: this.map,
+      roadGraph: this.roadGraph,
+      trafficLights: this.trafficLights,
+      regionManager: this.regionMgr,
+      lookupStreetName: (x, y) => this.lookupStreetAt(x, y).streetName,
+      onPlayEmergencyRadio: () => soundManager3D.playEmergencyRadio(),
+      onPlayPoliceRadio: (urgent) => soundManager3D.playPoliceRadio(urgent),
+      onPlayPoliceHalt: (x, y) => soundManager3D.playPoliceHalt(x, y),
+    });
 
     this.missionSys = new MissionSystem(this, []);
 
@@ -253,6 +287,7 @@ export class Gta1Scene extends Phaser.Scene {
 
   loadWorldAndPlaytest(mapData: CityMapData): void {
     audioSynth.unlock();
+    soundManager3D.unlock();
     worldEnvironment.unlockAudio();
     this.initSystemsForMap(mapData, true);
     const fresh = saveManager.createDefault(
@@ -273,6 +308,7 @@ export class Gta1Scene extends Phaser.Scene {
   startNewGame(customMap?: CityMapData): void {
     if (!this.player) return;
     audioSynth.unlock();
+    soundManager3D.unlock();
     worldEnvironment.unlockAudio();
     const targetMap =
       customMap ??
@@ -298,6 +334,7 @@ export class Gta1Scene extends Phaser.Scene {
   continueSavedGame(customMap?: CityMapData): void {
     if (!this.player) return;
     audioSynth.unlock();
+    soundManager3D.unlock();
     worldEnvironment.unlockAudio();
     if (customMap && this.map?.id !== customMap.id) {
       this.initSystemsForMap(customMap, false);
@@ -326,6 +363,7 @@ export class Gta1Scene extends Phaser.Scene {
 
   resumeGame(): void {
     if (this.gameState === 'PAUSED') {
+      soundManager3D.unlock();
       this.inputMgr.clearAll();
       this.setGameState('PLAYING');
     }
@@ -391,13 +429,18 @@ export class Gta1Scene extends Phaser.Scene {
     this.player.health = this.player.maxHealth;
     this.player.armor = 0;
     this.player.currentVehicle = null;
+    this.player.resetPhysics();
+    this.pendingBloodEvents = [];
     const anchor =
       this.lastGameOverCause === 'busted' ? this.map.policeStationPos : this.map.hospitalPos;
     this.player.x = anchor.x;
     this.player.y = Math.min(this.map.height - 32, anchor.y + 72);
     this.player.vx = 0;
     this.player.vy = 0;
-    this.player.sprite.setPosition(this.player.x, this.player.y).setVisible(true).clearTint();
+    this.player.sprite
+      .setPosition(this.player.x, this.player.y)
+      .setVisible(!proceduralWorldGenerator.isViewportMounted())
+      .clearTint();
     this.policeSys.clearWanted();
     this.missionSys.abortMission();
     this.setGameState('PLAYING');
@@ -481,6 +524,38 @@ export class Gta1Scene extends Phaser.Scene {
     return { streetName: proj.streetName, distPx: Math.round(proj.dist) };
   }
 
+  getEmergencySnapshot(): EmergencyHudSnapshot | undefined {
+    return this.emergencySys?.getHudSnapshot();
+  }
+
+  triggerSpontaneousEmergency(kind: SpontaneousIncidentKind): boolean {
+    if (!this.emergencySys || !this.player) return false;
+    const inc = this.emergencySys.triggerSpontaneousEventNow(
+      kind,
+      this.player.x,
+      this.player.y,
+      this.pedSys,
+      this.getAllVehicles()
+    );
+    if (inc) {
+      this.emitHudSnapshot();
+      return true;
+    }
+    return false;
+  }
+
+  setSpontaneousEmergenciesEnabled(enabled: boolean): void {
+    if (!this.emergencySys) return;
+    this.emergencySys.spontaneousSvc.enabled = enabled;
+    this.emitHudSnapshot();
+  }
+
+  skipEmergencyHospitalWait(): void {
+    if (!this.playerDowned || !this.emergencySys) return;
+    this.emergencySys.forceFinishPlayerRescue();
+    this.completeHospitalRecovery();
+  }
+
   private setWorldMapOpen(open: boolean): void {
     if (this.worldMapOpen === open) return;
     this.worldMapOpen = open;
@@ -537,11 +612,17 @@ export class Gta1Scene extends Phaser.Scene {
     }
 
     this.player.currentVehicle = null;
+    this.player.resetPhysics();
+    this.playerDowned = false;
+    this.pendingBloodEvents = [];
     this.player.x = startX;
     this.player.y = startY;
     this.player.vx = 0;
     this.player.vy = 0;
-    this.player.sprite.setPosition(startX, startY).setVisible(true).clearTint();
+    this.player.sprite
+      .setPosition(startX, startY)
+      .setVisible(!proceduralWorldGenerator.isViewportMounted())
+      .clearTint();
 
     // Spawn starter rides safely off buildings & intersections
     if (this.map.roadCenters.length > 0) {
@@ -691,6 +772,7 @@ export class Gta1Scene extends Phaser.Scene {
         pedestrians: this.pedSys.getAll(),
         applyVisuals: true,
       });
+      this.syncAudioFrame(dt, false, false);
       this.renderProcedural3DFrame();
       return;
     }
@@ -724,6 +806,9 @@ export class Gta1Scene extends Phaser.Scene {
     }
 
     if (this.gameState !== 'PLAYING') {
+      if (this.gameState === 'PAUSED') {
+        this.syncAudioFrame(dt, true, true);
+      }
       return;
     }
 
@@ -734,12 +819,25 @@ export class Gta1Scene extends Phaser.Scene {
     this.weaponSys.tickCooldown(dt);
 
     // 1. Handle Enter / Exit Vehicle (`E`)
-    if (input.enterExitJustPressed) {
+    if (input.enterExitJustPressed && !this.playerDowned) {
       this.handleEnterOrExitVehicle();
     }
 
-    // 2. Player Update (On Foot vs Driving)
-    if (this.player.currentVehicle) {
+    // 2. Player Update (Downed vs On Foot vs Driving)
+    if (this.playerDowned) {
+      if (this.player.currentVehicle) {
+        this.exitCurrentVehicle();
+      }
+      this.player.updateOnFoot(
+        dt,
+        0,
+        0,
+        this.player.x,
+        this.player.y,
+        this.map.width,
+        this.map.height
+      );
+    } else if (this.player.currentVehicle) {
       const veh = this.player.currentVehicle;
       if (veh.destroyed) {
         this.exitCurrentVehicle();
@@ -781,7 +879,28 @@ export class Gta1Scene extends Phaser.Scene {
           }
         }
 
-        if (input.hornHeld) audioSynth.playHorn();
+        if (this.speedBumpSoundCooldown > 0) this.speedBumpSoundCooldown -= dt;
+        if (veh.speed > 65 && this.speedBumpSoundCooldown <= 0 && this.map.proceduralWorld?.urbanObjects) {
+          const objs = this.map.proceduralWorld.urbanObjects;
+          for (let i = 0; i < objs.length; i++) {
+            const u = objs[i];
+            if (u.kind !== 'speed_bump') continue;
+            if (Math.hypot(u.x - veh.x, u.y - veh.y) < 16) {
+              this.speedBumpSoundCooldown = 0.42;
+              soundManager3D.playSuspensionBump(veh.x, veh.y, Math.min(1, veh.speed / 240));
+              break;
+            }
+          }
+        }
+
+        if (this.hornReactCooldown > 0) this.hornReactCooldown -= dt;
+        if (input.hornHeld) {
+          soundManager3D.playHorn(veh.spec, veh.x, veh.y, veh.vx, veh.vy);
+          if (this.hornReactCooldown <= 0) {
+            this.hornReactCooldown = 0.42;
+            this.pedSys.notifyHornNear(veh.x, veh.y, 165);
+          }
+        }
         this.player.syncInVehicle();
       }
     } else {
@@ -789,16 +908,21 @@ export class Gta1Scene extends Phaser.Scene {
       if (input.weaponPrevJustPressed) this.player.cycleWeapon(-1);
 
       const worldPt = this.cameras.main.getWorldPoint(input.mouseScreenX, input.mouseScreenY);
-      const isMoving = this.player.updateOnFoot(
+      this.player.surrendering = this.policeSys.isPlayerSurrendering();
+      this.player.updateOnFoot(
         dt,
         input.moveX,
         input.moveY,
         worldPt.x,
         worldPt.y,
         this.map.width,
-        this.map.height
+        this.map.height,
+        {
+          sprintHeld: input.sprintHeld,
+          jumpJustPressed: input.jumpJustPressed,
+          queryWalls: (qx, qy, qr) => this.regionMgr.queryNearbySolidBuildings(qx, qy, qr),
+        }
       );
-      if (isMoving) audioSynth.tickFootstep();
 
       // Resolve player vs solid buildings
       const walls = this.regionMgr.queryNearbySolidBuildings(this.player.x, this.player.y, 40);
@@ -843,7 +967,7 @@ export class Gta1Scene extends Phaser.Scene {
           this.player.y,
           this.player.angle
         );
-        audioSynth.playShot(slot.id);
+        soundManager3D.playShot3D(slot.id, this.player.x, this.player.y);
         this.pedSys.scareNear(this.player.x, this.player.y, slot.id === 'fists' ? 120 : 380);
 
         if (slot.id === 'fists') {
@@ -887,8 +1011,9 @@ export class Gta1Scene extends Phaser.Scene {
       eventBus.emit('toast_message', { text: `${district.name} · ${district.subtitle}`, tone: 'info' });
     }
 
-    // 4. Update Traffic Lights, Pedestrians, Traffic, Police, Missions
+    // 4. Update Traffic Lights, Pedestrians, Traffic, Police, Emergency, Missions
     this.trafficLights.update(dt, this.player.x, this.player.y);
+    const emgAvoidZones = this.emergencySys.getAvoidZonesForPedestrians();
     this.pedSys.update(
       dt,
       this.player.x,
@@ -896,8 +1021,10 @@ export class Gta1Scene extends Phaser.Scene {
       this.player.x,
       this.player.y,
       this.trafficSys.getVehicles(),
-      this.policeSys.getCruisers()
+      this.policeSys.getCruisers(),
+      emgAvoidZones
     );
+    const emgVehicles = this.emergencySys.getVehicles();
     this.trafficSys.update(
       dt,
       this.player.x,
@@ -906,7 +1033,8 @@ export class Gta1Scene extends Phaser.Scene {
       this.player.y,
       this.pedSys.getAll(),
       this.policeSys.getCruisers(),
-      () => audioSynth.playHorn()
+      (veh) => soundManager3D.playHorn(veh.spec, veh.x, veh.y, veh.vx, veh.vy),
+      emgVehicles
     );
 
     const policeRes = this.policeSys.update(
@@ -915,7 +1043,10 @@ export class Gta1Scene extends Phaser.Scene {
       this.player.y,
       this.player.currentVehicle !== null,
       this.getAllVehicles(),
-      (fx, fy, angle) => this.weaponSys.fireEnemyBullet(fx, fy, angle, 9),
+      (fx, fy, angle) => {
+        soundManager3D.playShot3D('pistol', fx, fy);
+        this.weaponSys.fireEnemyBullet(fx, fy, angle, 9);
+      },
       {
         pedestrians: this.pedSys.getAll(),
         playerVehicle: this.player.currentVehicle,
@@ -923,21 +1054,25 @@ export class Gta1Scene extends Phaser.Scene {
         surrenderPressed: input.surrenderJustPressed,
       }
     );
-    const emgRes = this.emergencySys.update(
+    this.emergencySys.syncPlayerWantedStatus(this.policeSys.wantedLevel);
+    this.latestEmergencyResult = this.emergencySys.update(
       dt,
       this.player.x,
       this.player.y,
-      this.getAllVehicles()
+      this.getAllVehicles(),
+      this.pedSys,
+      this.playerDowned
     );
-    const playerSirenDist =
-      this.player.currentVehicle && this.player.currentVehicle.sirenActive
-        ? 0
-        : Infinity;
-    const minEmgSirenDist = Math.min(emgRes.nearestEmergencySirenDist, playerSirenDist);
-    audioSynth.tickSiren(this.policeSys.wantedLevel, policeRes.nearestPoliceDist, minEmgSirenDist);
-    if (policeRes.newReports.length > 0 || policeRes.enteredSearch || policeRes.regainedVisual) {
-      audioSynth.playRadioChirp();
+    if (this.latestEmergencyResult.playerHospitalRecovered && this.playerDowned) {
+      this.completeHospitalRecovery();
     }
+    if (policeRes.newReports.length > 0 || policeRes.enteredSearch || policeRes.regainedVisual) {
+      soundManager3D.playPoliceRadio(policeRes.regainedVisual);
+    }
+    if (this.policeSys.surrenderOrdered && !this.prevSurrenderOrdered) {
+      soundManager3D.playPoliceHalt(this.player.x, this.player.y);
+    }
+    this.prevSurrenderOrdered = this.policeSys.surrenderOrdered;
     if (policeRes.enteredSearch) {
       eventBus.emit('toast_message', {
         text: 'Contato visual perdido — polícia em busca na região!',
@@ -1009,6 +1144,7 @@ export class Gta1Scene extends Phaser.Scene {
       pedestrians: this.pedSys.getAll(),
       applyVisuals: true,
     });
+    this.syncAudioFrame(dt, true, false);
     this.renderProcedural3DFrame();
 
     // 10. Throttled HUD Snapshot (~18 Hz)
@@ -1017,6 +1153,33 @@ export class Gta1Scene extends Phaser.Scene {
       this.hudEmitAccum = 0;
       this.emitHudSnapshot();
     }
+  }
+
+  private syncAudioFrame(dt: number, isPlaying: boolean, isPaused: boolean): void {
+    const cam = this.cameras.main;
+    const cx = cam ? cam.scrollX + cam.width * 0.5 : this.player.x;
+    const cy = cam ? cam.scrollY + cam.height * 0.5 : this.player.y;
+    const env = worldEnvironment.getState();
+    soundManager3D.update({
+      dt,
+      player: this.player,
+      vehicles: this.getAllVehicles(),
+      pedestrians: this.pedSys.getAll(),
+      officers: [...this.policeSys.getOfficers(), ...this.missionSys.getMissionEnemies()],
+      map: this.map,
+      wallQuery: (qx, qy, qr) => this.regionMgr.queryNearbySolidBuildings(qx, qy, qr),
+      cameraCenterX: cx,
+      cameraCenterY: cy,
+      zoom: cam?.zoom ?? 1,
+      rainIntensity: env.weather.rainIntensity,
+      windSpeed: env.weather.windSpeed,
+      stormIntensity: env.weather.stormIntensity,
+      nightFactor: env.lighting.nightFactor,
+      wetness: env.weather.wetness,
+      period: env.time.period,
+      isPlaying,
+      isPaused,
+    });
   }
 
   private renderProcedural3DFrame(): void {
@@ -1028,8 +1191,50 @@ export class Gta1Scene extends Phaser.Scene {
     }
     const cx = cam.scrollX + cam.width * 0.5;
     const cy = cam.scrollY + cam.height * 0.5;
-    const headlightFactor = worldEnvironment.getState().lights.vehicleHeadlightFactor;
+    const envState = worldEnvironment.getState();
+    const headlightFactor = envState.lights.vehicleHeadlightFactor;
+    const rainIntensity = envState.weather.rainIntensity;
     const renderVehicles = this.getAllVehicles().map((v) => v.toRenderState(headlightFactor));
+
+    const renderCharacters: CharacterRenderState[] = [];
+    if (this.gameState !== 'TITLE_MENU') {
+      const pState = this.player.toRenderState(false);
+      if (pState) renderCharacters.push(pState);
+    }
+
+    const peds = this.pedSys.getAll();
+    const raining = rainIntensity >= 0.14;
+    for (let i = 0; i < peds.length; i++) {
+      const p = peds[i];
+      const h = hashCharId(p.id);
+      const carryUmbrella = raining && h % 4 !== 0;
+      const umbrellaColor = UMBRELLA_PALETTE_3D[h % UMBRELLA_PALETTE_3D.length];
+      renderCharacters.push(p.toRenderState(carryUmbrella, umbrellaColor));
+    }
+
+    const cops = this.policeSys.getOfficers();
+    for (let i = 0; i < cops.length; i++) {
+      renderCharacters.push(cops[i].toRenderState());
+    }
+
+    const gangEnemies = this.missionSys.getMissionEnemies();
+    for (let i = 0; i < gangEnemies.length; i++) {
+      renderCharacters.push(gangEnemies[i].toRenderState());
+    }
+
+    const responders = this.emergencySys.getResponderRenderStates();
+    for (let i = 0; i < responders.length; i++) {
+      renderCharacters.push(responders[i]);
+    }
+
+    const drivingVeh = this.player.currentVehicle;
+    const pitchDeg =
+      this.gameState === 'TITLE_MENU'
+        ? 57
+        : drivingVeh
+          ? 57 + Math.min(2.5, (drivingVeh.speed / 420) * 2.5)
+          : 56.5;
+
     proceduralWorldGenerator.renderFrame(
       {
         centerX: cx,
@@ -1037,12 +1242,18 @@ export class Gta1Scene extends Phaser.Scene {
         viewWidth: cam.width,
         viewHeight: cam.height,
         zoom: cam.zoom,
-        pitchDeg: 70,
+        pitchDeg,
         yawDeg: 0,
       },
       (nodeId, axis) => this.trafficLights.getSignalAxisState(nodeId, axis),
-      renderVehicles
+      renderVehicles,
+      renderCharacters,
+      this.pendingBloodEvents,
+      rainIntensity,
+      this.latestEmergencyResult.activeFires,
+      this.latestEmergencyResult.waterJets
     );
+    this.pendingBloodEvents.length = 0;
   }
 
   // ===== Gameplay Mechanics Helpers =====
@@ -1100,7 +1311,8 @@ export class Gta1Scene extends Phaser.Scene {
     best.sirenActive = false;
     this.player.currentVehicle = best;
     this.player.syncInVehicle();
-    audioSynth.playDoorOpen();
+    soundManager3D.playVehicleDoor('open', best.x, best.y);
+    soundManager3D.playIgnitionStart(best.spec, best.x, best.y);
     eventBus.emit('vehicle_entered', { name: best.spec.name });
     eventBus.emit('toast_message', { text: `${best.spec.name}`, tone: 'info' });
   }
@@ -1121,14 +1333,25 @@ export class Gta1Scene extends Phaser.Scene {
       this.map.height - 20
     );
     this.player.currentVehicle = null;
-    this.player.sprite.setPosition(this.player.x, this.player.y).setVisible(true);
-    audioSynth.playDoorOpen();
+    this.player.triggerActionAnim('exit_vehicle', 0.42);
+    this.player.sprite
+      .setPosition(this.player.x, this.player.y)
+      .setVisible(!proceduralWorldGenerator.isViewportMounted());
+    soundManager3D.playIgnitionStop(veh.spec, veh.x, veh.y);
+    soundManager3D.playVehicleDoor('close', veh.x, veh.y);
   }
 
   private handleAccessPointInteract(): void {
     const ap = proceduralCollisionManager.findNearestAccessPoint(this.player.x, this.player.y, 44);
     if (!ap) return;
-    audioSynth.playDoorOpen();
+    const entered = soundManager3D.toggleInteriorAt(ap);
+    if (!entered) {
+      eventBus.emit('toast_message', {
+        text: `Saiu de ${ap.label}.`,
+        tone: 'info',
+      });
+      return;
+    }
     if (ap.actionKind === 'heal') {
       const healAmt = Math.min(this.player.maxHealth - this.player.health, 45);
       if (healAmt > 0) {
@@ -1139,7 +1362,7 @@ export class Gta1Scene extends Phaser.Scene {
         });
       } else {
         eventBus.emit('toast_message', {
-          text: `${ap.label}: Saúde já está completa.`,
+          text: `${ap.label}: Ambiente interno ativo (Saúde completa).`,
           tone: 'info',
         });
       }
@@ -1153,31 +1376,38 @@ export class Gta1Scene extends Phaser.Scene {
         });
       } else {
         eventBus.emit('toast_message', {
-          text: `Entrada de ${ap.label} pronta para interiores.`,
+          text: `Você entrou em ${ap.label} (pressione E para sair).`,
           tone: 'info',
         });
       }
     } else if (ap.actionKind === 'police_service') {
       eventBus.emit('toast_message', {
-        text: `${ap.label}: Delegacia ativa (acesso preparado).`,
+        text: `${ap.label}: Interior da delegacia (pressione E para sair).`,
         tone: 'info',
       });
     } else {
       eventBus.emit('toast_message', {
-        text: `${ap.label}: Ponto de acesso disponível.`,
+        text: `Interior de ${ap.label} (pressione E para sair).`,
         tone: 'info',
       });
     }
   }
 
   private handleMeleeStrike(damage: number, range: number): void {
-    const hitX = this.player.x + Math.cos(this.player.angle) * (range * 0.7);
-    const hitY = this.player.y + Math.sin(this.player.angle) * (range * 0.7);
+    this.player.triggerActionAnim('melee_punch', 0.36);
+    const dirX = Math.cos(this.player.angle);
+    const dirY = Math.sin(this.player.angle);
+    const hitX = this.player.x + dirX * (range * 0.7);
+    const hitY = this.player.y + dirY * (range * 0.7);
 
     for (const p of this.pedSys.getAll()) {
       if (!p.alive) continue;
       if (Math.hypot(p.x - hitX, p.y - hitY) < 26) {
-        const killed = p.damage(damage);
+        const killed = p.applyCombatImpact(dirX, dirY, damage);
+        soundManager3D.playPedestrianHit3D(p.x, p.y, 125);
+        this.pendingBloodEvents.push(
+          createBloodBurstEvent(p.x, p.y, p.physics.zHeight, dirX, dirY, killed ? 0.65 : 0.3)
+        );
         this.reportPlayerCrime(killed ? 'murder_npc' : 'assault_npc', p.x, p.y);
         if (killed) this.spawnCashDrop(p.x, p.y, 25 + Math.floor(Math.random() * 45));
       }
@@ -1187,7 +1417,11 @@ export class Gta1Scene extends Phaser.Scene {
     for (const t of targets) {
       if (!t.alive) continue;
       if (Math.hypot(t.x - hitX, t.y - hitY) < 28) {
-        const killed = t.damage(damage);
+        const killed = t.applyCombatImpact(dirX, dirY, damage);
+        soundManager3D.playPedestrianHit3D(t.x, t.y, 135);
+        this.pendingBloodEvents.push(
+          createBloodBurstEvent(t.x, t.y, t.physics.zHeight, dirX, dirY, killed ? 0.7 : 0.35)
+        );
         if (t.role === 'police') this.reportPlayerCrime('attack_police', t.x, t.y);
         if (killed) this.spawnCashDrop(t.x, t.y, 50);
       }
@@ -1205,12 +1439,21 @@ export class Gta1Scene extends Phaser.Scene {
       const queryR = Math.max(v.collisionRadius, v.spec.length * 0.55) + 18;
       const walls = this.regionMgr.queryNearbySolidBuildings(v.x, v.y, queryR);
       let hitWall = false;
+      let hitWallLabel: string | undefined = undefined;
       for (const c of circles) {
         const res = resolveCircleVsRects(c.x, c.y, c.r, walls);
         if (res.collided) {
           v.x += res.pushX;
           v.y += res.pushY;
           hitWall = true;
+          if (!hitWallLabel) {
+            for (const w of walls) {
+              if (c.x + c.r >= w.x && c.x - c.r <= w.x + w.w && c.y + c.r >= w.y && c.y - c.r <= w.y + w.h) {
+                hitWallLabel = (w as { label?: string }).label;
+                break;
+              }
+            }
+          }
         }
       }
       if (hitWall) {
@@ -1219,11 +1462,13 @@ export class Gta1Scene extends Phaser.Scene {
         v.vy *= -0.22;
         v.syncVisuals(0);
 
+        if (speedBefore > 90 && !v.destroyed) {
+          soundManager3D.playWorldImpact3D(v.x, v.y, hitWallLabel, speedBefore);
+        }
         if (speedBefore > 130 && !v.destroyed) {
           const dmg = (speedBefore - 110) * 0.09;
           const exploded = v.applyDamage(dmg);
           if (v.occupant === 'player') {
-            audioSynth.playCrash(speedBefore / 450);
             this.cameraCtrl.addShake(Math.min(10, speedBefore / 50));
           }
           if (exploded) {
@@ -1297,50 +1542,213 @@ export class Gta1Scene extends Phaser.Scene {
           b.vx += hitNx * impulse * (a.spec.mass / totalMass);
           b.vy += hitNy * impulse * (a.spec.mass / totalMass);
 
+          if (impactSpeed > 85) {
+            const cx = (a.x + b.x) * 0.5;
+            const cy = (a.y + b.y) * 0.5;
+            soundManager3D.playVehicleCrash3D(cx, cy, impactSpeed / 360, impactSpeed > 195);
+          }
+
           if (impactSpeed > 110) {
             this.trafficSys.notifyCollision(a.id);
             this.trafficSys.notifyCollision(b.id);
-            this.pedSys.notifyAccidentNear((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 240);
+            const crashX = (a.x + b.x) * 0.5;
+            const crashY = (a.y + b.y) * 0.5;
+            this.pedSys.notifyAccidentNear(crashX, crashY, 240);
+            if (impactSpeed > 155) {
+              this.emergencySys.reportMedicalIncident(crashX, crashY, all, {
+                type: 'vehicle_crash_casualty',
+                priority: 'high',
+                description: 'Acidente grave de trânsito — SAMU 192 acionado',
+              });
+            }
             if (a.occupant === 'player' || b.occupant === 'player') {
-              audioSynth.playCrash(impactSpeed / 400);
               this.cameraCtrl.addShake(Math.min(9, impactSpeed / 48));
-              this.spawnSparks((a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+              this.spawnSparks(crashX, crashY);
               if (a.occupant === 'police' || b.occupant === 'police') {
-                this.reportPlayerCrime('attack_police', (a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+                this.reportPlayerCrime('attack_police', crashX, crashY);
               }
             }
             const dmgA = (impactSpeed - 95) * 0.08 * (b.spec.mass / a.spec.mass);
             const dmgB = (impactSpeed - 95) * 0.08 * (a.spec.mass / b.spec.mass);
-            if (a.applyDamage(dmgA)) this.triggerExplosion(a.x, a.y, a.occupant === 'player');
-            if (b.applyDamage(dmgB)) this.triggerExplosion(b.x, b.y, b.occupant === 'player');
+            if (a.applyDamage(dmgA)) this.triggerExplosion(a.x, a.y, a.occupant === 'player', a.id);
+            if (b.applyDamage(dmgB)) this.triggerExplosion(b.x, b.y, b.occupant === 'player', b.id);
           }
         }
       }
     }
 
-    // 3. Player Vehicle vs Pedestrians & Officers
-    const pVeh = this.player.currentVehicle;
-    if (pVeh && pVeh.speed > 75) {
-      const pCircles = pVeh.getCollisionCircles();
-      for (const ped of this.pedSys.getAll()) {
-        if (!ped.alive) continue;
-        if (pCircles.some((c) => Math.hypot(ped.x - c.x, ped.y - c.y) < c.r + ped.radius)) {
-          const killed = ped.damage(100);
-          audioSynth.playCrash(0.45);
-          this.reportPlayerCrime('hit_and_run', ped.x, ped.y);
+    // 3. All Moving Vehicles vs Pedestrians, Officers & On-Foot Player (directional fall/ragdoll, push-out, proportional blood)
+    const peds = this.pedSys.getAll();
+    const hostiles = [...this.policeSys.getOfficers(), ...this.missionSys.getMissionEnemies()];
+
+    for (let vi = 0; vi < all.length; vi++) {
+      const veh = all[vi];
+      if (veh.speed < 28) continue;
+      const vCircles = circlesByVeh[vi];
+      const isPlayerVeh = veh.occupant === 'player';
+      const maxReachSq = (veh.spec.length * 0.65 + 24) * (veh.spec.length * 0.65 + 24);
+
+      const impactDx = Math.abs(veh.vx) + Math.abs(veh.vy) > 1 ? veh.vx : Math.cos(veh.angle);
+      const impactDy = Math.abs(veh.vx) + Math.abs(veh.vy) > 1 ? veh.vy : Math.sin(veh.angle);
+
+      // Compute impact damage proportional to vehicle speed & mass
+      const impactDamage =
+        veh.speed > 125
+          ? 100
+          : veh.speed > 72
+            ? Math.round((veh.speed - 62) * 0.68)
+            : 0;
+
+      // Pedestrians
+      for (let pi = 0; pi < peds.length; pi++) {
+        const ped = peds[pi];
+        const dxCenter = ped.x - veh.x;
+        const dyCenter = ped.y - veh.y;
+        if (dxCenter * dxCenter + dyCenter * dyCenter > maxReachSq) continue;
+
+        let hitCircle: { x: number; y: number; r: number } | null = null;
+        let overlap = 0;
+        for (let ci = 0; ci < vCircles.length; ci++) {
+          const c = vCircles[ci];
+          const minDist = c.r + ped.radius;
+          const d = Math.hypot(ped.x - c.x, ped.y - c.y);
+          if (d < minDist) {
+            hitCircle = c;
+            overlap = minDist - d;
+            break;
+          }
+        }
+        if (!hitCircle) continue;
+
+        // Push character completely out of vehicle collider (no pass-through!)
+        const pushNx =
+          ped.x === hitCircle.x && ped.y === hitCircle.y
+            ? -Math.sin(veh.angle)
+            : (ped.x - hitCircle.x) / Math.max(0.01, Math.hypot(ped.x - hitCircle.x, ped.y - hitCircle.y));
+        const pushNy =
+          ped.x === hitCircle.x && ped.y === hitCircle.y
+            ? Math.cos(veh.angle)
+            : (ped.y - hitCircle.y) / Math.max(0.01, Math.hypot(ped.x - hitCircle.x, ped.y - hitCircle.y));
+        ped.x += pushNx * (overlap + 2.5);
+        ped.y += pushNy * (overlap + 2.5);
+
+        const wasAlive = ped.alive;
+        const { justKilled, wasImpactAccepted } = ped.applyVehicleImpact(
+          impactDx,
+          impactDy,
+          veh.speed,
+          veh.spec.mass,
+          wasAlive ? impactDamage : 0
+        );
+
+        if (wasImpactAccepted && veh.speed > 65 && (wasAlive || justKilled)) {
+          const bloodIntensity = Math.min(1.45, 0.32 + (veh.speed - 60) / 210);
+          soundManager3D.playPedestrianHit3D(ped.x, ped.y, veh.speed);
+          this.pendingBloodEvents.push(
+            createBloodBurstEvent(ped.x, ped.y, ped.physics.zHeight, impactDx, impactDy, bloodIntensity)
+          );
+          if (isPlayerVeh) {
+            this.reportPlayerCrime('hit_and_run', ped.x, ped.y);
+          }
           this.pedSys.scareNear(ped.x, ped.y, 280);
-          this.emergencySys.reportMedicalIncident(ped.x, ped.y, all);
-          if (killed) this.spawnCashDrop(ped.x, ped.y, 35);
+          if (!ped.alive || ped.health < 18) {
+            this.emergencySys.reportMedicalIncident(ped.x, ped.y, all, {
+              type: 'pedestrian_hit',
+              victimId: ped.id,
+              pedestrian: ped,
+              priority: justKilled ? 'high' : 'medium',
+            });
+          }
+          if (justKilled) this.spawnCashDrop(ped.x, ped.y, 35);
         }
       }
 
-      const hostiles = [...this.policeSys.getOfficers(), ...this.missionSys.getMissionEnemies()];
-      for (const h of hostiles) {
-        if (!h.alive) continue;
-        if (pCircles.some((c) => Math.hypot(h.x - c.x, h.y - c.y) < c.r + h.radius)) {
-          h.damage(100);
-          audioSynth.playCrash(0.5);
-          if (h.role === 'police') this.reportPlayerCrime('attack_police', h.x, h.y);
+      // Police Officers & Gang Enemies
+      for (let hi = 0; hi < hostiles.length; hi++) {
+        const h = hostiles[hi];
+        const dxCenter = h.x - veh.x;
+        const dyCenter = h.y - veh.y;
+        if (dxCenter * dxCenter + dyCenter * dyCenter > maxReachSq) continue;
+
+        let hitCircle: { x: number; y: number; r: number } | null = null;
+        let overlap = 0;
+        for (let ci = 0; ci < vCircles.length; ci++) {
+          const c = vCircles[ci];
+          const minDist = c.r + h.radius;
+          const d = Math.hypot(h.x - c.x, h.y - c.y);
+          if (d < minDist) {
+            hitCircle = c;
+            overlap = minDist - d;
+            break;
+          }
+        }
+        if (!hitCircle) continue;
+
+        const dPush = Math.max(0.01, Math.hypot(h.x - hitCircle.x, h.y - hitCircle.y));
+        h.x += ((h.x - hitCircle.x) / dPush) * (overlap + 2.5);
+        h.y += ((h.y - hitCircle.y) / dPush) * (overlap + 2.5);
+
+        const wasAlive = h.alive;
+        const { justKilled, wasImpactAccepted } = h.applyVehicleImpact(
+          impactDx,
+          impactDy,
+          veh.speed,
+          veh.spec.mass,
+          wasAlive ? impactDamage : 0
+        );
+
+        if (wasImpactAccepted && veh.speed > 65 && (wasAlive || justKilled)) {
+          const bloodIntensity = Math.min(1.45, 0.35 + (veh.speed - 60) / 200);
+          soundManager3D.playPedestrianHit3D(h.x, h.y, veh.speed);
+          this.pendingBloodEvents.push(
+            createBloodBurstEvent(h.x, h.y, h.physics.zHeight, impactDx, impactDy, bloodIntensity)
+          );
+          if (isPlayerVeh) {
+            if (h.role === 'police') this.reportPlayerCrime('attack_police', h.x, h.y);
+          }
+          if (justKilled) this.spawnCashDrop(h.x, h.y, 45);
+        }
+      }
+
+      // On-foot Player hit by AI vehicles (ragdoll knockback + damage)
+      if (!this.player.currentVehicle && veh.occupant !== 'player') {
+        const dxP = this.player.x - veh.x;
+        const dyP = this.player.y - veh.y;
+        if (dxP * dxP + dyP * dyP <= maxReachSq) {
+          for (let ci = 0; ci < vCircles.length; ci++) {
+            const c = vCircles[ci];
+            const minDist = c.r + this.player.radius;
+            const d = Math.hypot(this.player.x - c.x, this.player.y - c.y);
+            if (d < minDist) {
+              const dPush = Math.max(0.01, d);
+              this.player.x += ((this.player.x - c.x) / dPush) * (minDist - d + 3);
+              this.player.y += ((this.player.y - c.y) / dPush) * (minDist - d + 3);
+              if (this.player.physics.cooldownTimer <= 0 && veh.speed > 58) {
+                const pDmg = veh.speed > 140 ? Math.min(35, (veh.speed - 110) * 0.25) : 12;
+                const dead = this.player.applyVehicleImpact(
+                  impactDx,
+                  impactDy,
+                  veh.speed,
+                  veh.spec.mass,
+                  pDmg
+                );
+                this.cameraCtrl.addShake(Math.min(8, veh.speed / 45));
+                soundManager3D.playPedestrianHit3D(this.player.x, this.player.y, veh.speed);
+                this.pendingBloodEvents.push(
+                  createBloodBurstEvent(
+                    this.player.x,
+                    this.player.y,
+                    this.player.physics.zHeight,
+                    impactDx,
+                    impactDy,
+                    0.45
+                  )
+                );
+                if (dead) this.handlePlayerWasted();
+              }
+              break;
+            }
+          }
         }
       }
     }
@@ -1367,6 +1775,7 @@ export class Gta1Scene extends Phaser.Scene {
       }
       if (hitWall) {
         this.spawnSparks(b.x, b.y);
+        soundManager3D.playBulletSpark3D(b.x, b.y, false);
         this.weaponSys.deactivateBullet(b);
         continue;
       }
@@ -1385,12 +1794,26 @@ export class Gta1Scene extends Phaser.Scene {
       if (hitPump) continue;
 
       if (b.owner === 'player') {
+        const bSpd = Math.hypot(b.vx, b.vy) || 1;
+        const bdx = b.vx / bSpd;
+        const bdy = b.vy / bSpd;
         // Check enemies & police
         let consumed = false;
         for (const h of hostiles) {
           if (!h.alive) continue;
           if (Math.hypot(b.x - h.x, b.y - h.y) < 15) {
-            const killed = h.damage(b.damage);
+            const killed = h.applyCombatImpact(bdx, bdy, b.damage);
+            soundManager3D.playPedestrianHit3D(h.x, h.y, 130);
+            this.pendingBloodEvents.push(
+              createBloodBurstEvent(
+                h.x,
+                h.y,
+                h.physics.zHeight,
+                bdx,
+                bdy,
+                Math.min(1.25, 0.35 + b.damage / 42)
+              )
+            );
             if (h.role === 'police') this.reportPlayerCrime('attack_police', h.x, h.y);
             if (killed) this.spawnCashDrop(h.x, h.y, 45);
             this.weaponSys.deactivateBullet(b);
@@ -1404,10 +1827,27 @@ export class Gta1Scene extends Phaser.Scene {
         for (const p of peds) {
           if (!p.alive) continue;
           if (Math.hypot(b.x - p.x, b.y - p.y) < 14) {
-            const killed = p.damage(b.damage);
+            const killed = p.applyCombatImpact(bdx, bdy, b.damage);
+            soundManager3D.playPedestrianHit3D(p.x, p.y, 125);
+            this.pendingBloodEvents.push(
+              createBloodBurstEvent(
+                p.x,
+                p.y,
+                p.physics.zHeight,
+                bdx,
+                bdy,
+                Math.min(1.25, 0.35 + b.damage / 42)
+              )
+            );
             this.reportPlayerCrime(killed ? 'murder_npc' : 'assault_npc', p.x, p.y);
             this.pedSys.scareNear(p.x, p.y, 300);
-            this.emergencySys.reportMedicalIncident(p.x, p.y, vehicles);
+            if (!p.alive || p.health < 18) {
+              this.emergencySys.reportMedicalIncident(p.x, p.y, vehicles, {
+                type: killed ? 'npc_death' : 'npc_critical_injury',
+                victimId: p.id,
+                pedestrian: p,
+              });
+            }
             if (killed) this.spawnCashDrop(p.x, p.y, 30);
             this.weaponSys.deactivateBullet(b);
             consumed = true;
@@ -1421,12 +1861,13 @@ export class Gta1Scene extends Phaser.Scene {
           if (v.occupant === 'player') continue;
           if (Math.hypot(b.x - v.x, b.y - v.y) < v.collisionRadius) {
             this.spawnSparks(b.x, b.y);
+            soundManager3D.playBulletSpark3D(b.x, b.y, true);
             if (!v.destroyed) {
               this.trafficSys.notifyCollision(v.id);
               const exploded = v.applyDamage(b.damage * 0.7);
               if (v.occupant === 'police') this.reportPlayerCrime('attack_police', v.x, v.y);
               if (exploded) {
-                this.triggerExplosion(v.x, v.y, false);
+                this.triggerExplosion(v.x, v.y, false, v.id);
                 this.reportPlayerCrime('vehicle_destruction', v.x, v.y);
               }
             }
@@ -1440,6 +1881,7 @@ export class Gta1Scene extends Phaser.Scene {
           const pv = this.player.currentVehicle;
           if (Math.hypot(b.x - pv.x, b.y - pv.y) < pv.collisionRadius) {
             this.spawnSparks(b.x, b.y);
+            soundManager3D.playBulletSpark3D(b.x, b.y, true);
             const exploded = pv.applyDamage(b.damage * 0.55);
             if (exploded) {
               this.triggerExplosion(pv.x, pv.y, true);
@@ -1447,8 +1889,24 @@ export class Gta1Scene extends Phaser.Scene {
             this.weaponSys.deactivateBullet(b);
           }
         } else if (Math.hypot(b.x - this.player.x, b.y - this.player.y) < 15) {
+          const bSpd = Math.hypot(b.vx, b.vy) || 1;
+          const bdx = b.vx / bSpd;
+          const bdy = b.vy / bSpd;
           this.weaponSys.deactivateBullet(b);
-          this.damagePlayer(b.damage);
+          const dead = this.player.applyCombatImpact(bdx, bdy, b.damage);
+          soundManager3D.playPedestrianHit3D(this.player.x, this.player.y, 130);
+          this.pendingBloodEvents.push(
+            createBloodBurstEvent(
+              this.player.x,
+              this.player.y,
+              this.player.physics.zHeight,
+              bdx,
+              bdy,
+              0.42
+            )
+          );
+          this.cameraCtrl.addShake(5);
+          if (dead) this.handlePlayerWasted();
         }
       }
     }
@@ -1464,15 +1922,50 @@ export class Gta1Scene extends Phaser.Scene {
   }
 
   private handlePlayerWasted(): void {
+    if (this.playerDowned) return;
     this.lastGameOverCause = 'wasted';
+    this.playerDowned = true;
+    if (this.player.currentVehicle) {
+      this.exitCurrentVehicle();
+    }
+    this.emergencySys.reportPlayerDowned(this.player.x, this.player.y, this.getAllVehicles());
+    eventBus.emit('toast_message', {
+      text: 'Você foi gravemente ferido — Ambulância 192 acionada!',
+      tone: 'danger',
+    });
+    this.emitHudSnapshot();
+  }
+
+  private completeHospitalRecovery(): void {
+    if (!this.playerDowned) return;
+    this.playerDowned = false;
     const hospitalFee = Math.min(250, Math.floor(this.player.money * 0.15));
     this.player.money = Math.max(0, this.player.money - hospitalFee);
-    this.setGameState('GAME_OVER');
-    eventBus.emit('game_over', {
-      cause: 'wasted',
-      hospitalFee,
-      lostCash: hospitalFee,
+    this.player.health = this.player.maxHealth;
+    this.player.armor = 0;
+    this.player.currentVehicle = null;
+    this.player.resetPhysics();
+    this.pendingBloodEvents = [];
+    this.player.x = this.map.hospitalPos.x;
+    this.player.y = Math.min(this.map.height - 32, this.map.hospitalPos.y + 72);
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.sprite
+      .setPosition(this.player.x, this.player.y)
+      .setVisible(!proceduralWorldGenerator.isViewportMounted())
+      .clearTint();
+    this.policeSys.clearWanted();
+    this.emergencySys.syncPlayerWantedStatus(0);
+    if (this.missionSys.isActive()) {
+      this.missionSys.abortMission();
+    }
+    eventBus.emit('toast_message', {
+      text: hospitalFee > 0
+        ? `Atendimento SAMU 192 concluído · Taxa hospitalar: -$${hospitalFee}`
+        : 'Atendimento SAMU 192 concluído · Alta no Hospital',
+      tone: 'success',
     });
+    this.emitHudSnapshot();
   }
 
   private handlePlayerBusted(info: PoliceBustedInfo): void {
@@ -1513,8 +2006,13 @@ export class Gta1Scene extends Phaser.Scene {
     this.reportPlayerCrime('vehicle_destruction', pump.x, pump.y);
   }
 
-  private triggerExplosion(x: number, y: number, shakeHeavy: boolean): void {
-    audioSynth.playExplosion();
+  private triggerExplosion(
+    x: number,
+    y: number,
+    shakeHeavy: boolean,
+    vehicleId?: string
+  ): void {
+    soundManager3D.playExplosion3D(x, y);
     this.loop.triggerHitstop(0.045);
     this.cameraCtrl.addShake(shakeHeavy ? 15 : 10);
     this.pedSys.scareNear(x, y, 480);
@@ -1539,7 +2037,9 @@ export class Gta1Scene extends Phaser.Scene {
     // Blast damage in 115px radius
     const blastRadius = 115;
     if (!this.player.currentVehicle && Math.hypot(this.player.x - x, this.player.y - y) < blastRadius) {
-      this.damagePlayer(55);
+      const dead = this.player.applyCombatImpact(this.player.x - x, this.player.y - y, 55, true);
+      this.cameraCtrl.addShake(8);
+      if (dead) this.handlePlayerWasted();
     } else if (
       this.player.currentVehicle &&
       Math.hypot(this.player.currentVehicle.x - x, this.player.currentVehicle.y - y) < blastRadius
@@ -1547,14 +2047,32 @@ export class Gta1Scene extends Phaser.Scene {
       this.damagePlayer(35);
     }
 
+    const blastCasualties = [];
     for (const p of this.pedSys.getAll()) {
-      if (p.alive && Math.hypot(p.x - x, p.y - y) < blastRadius) p.damage(100);
+      if (p.alive && Math.hypot(p.x - x, p.y - y) < blastRadius) {
+        p.applyCombatImpact(p.x - x, p.y - y, 100, true);
+        this.pendingBloodEvents.push(
+          createBloodBurstEvent(p.x, p.y, p.physics.zHeight, p.x - x, p.y - y, 1.35)
+        );
+        blastCasualties.push(p);
+      }
     }
     for (const h of [...this.policeSys.getOfficers(), ...this.missionSys.getMissionEnemies()]) {
-      if (h.alive && Math.hypot(h.x - x, h.y - y) < blastRadius) h.damage(100);
+      if (h.alive && Math.hypot(h.x - x, h.y - y) < blastRadius) {
+        h.applyCombatImpact(h.x - x, h.y - y, 100, true);
+        this.pendingBloodEvents.push(
+          createBloodBurstEvent(h.x, h.y, h.physics.zHeight, h.x - x, h.y - y, 1.35)
+        );
+      }
     }
 
-    this.emergencySys?.reportFireIncident(x, y, this.getAllVehicles());
+    this.emergencySys?.reportExplosionIncident(
+      x,
+      y,
+      this.getAllVehicles(),
+      blastCasualties,
+      vehicleId
+    );
   }
 
   private spawnSmokeParticle(x: number, y: number, isFire: boolean): void {
@@ -1649,6 +2167,14 @@ export class Gta1Scene extends Phaser.Scene {
     this.stats.crimesCommitted++;
     const veh = overrideVehicle !== undefined ? overrideVehicle : this.player.currentVehicle;
     const res = this.policeSys.reportCrime(type, x, y, veh, this.pedSys.getAll());
+    if (this.policeSys.wantedLevel > 0 || res.starDelta > 0) {
+      this.emergencySys?.reportPlayerCrimeIncident(
+        type.replace(/_/g, ' ').toUpperCase(),
+        x,
+        y,
+        this.policeSys.wantedLevel
+      );
+    }
     this.handleCrimeFeedback(res.starDelta, res.pendingWitnessCount);
   }
 
@@ -1757,6 +2283,25 @@ export class Gta1Scene extends Phaser.Scene {
     for (const c of this.policeSys.getCruisers()) {
       if (!c.destroyed) dots.push({ x: c.x, y: c.y, kind: 'police' });
     }
+    for (const u of this.emergencySys.getUnits()) {
+      if (u.vehicle.destroyed) continue;
+      const dotKind =
+        u.kind === 'ambulance'
+          ? 'ambulance'
+          : u.kind === 'fire'
+            ? 'fire_truck'
+            : 'police';
+      dots.push({ x: u.vehicle.x, y: u.vehicle.y, kind: dotKind });
+    }
+    for (const inc of this.emergencySys.getActiveIncidents()) {
+      const incKind =
+        inc.category === 'ambulance'
+          ? 'incident_medical'
+          : inc.category === 'fire'
+            ? 'incident_fire'
+            : 'incident_police';
+      dots.push({ x: inc.x, y: inc.y, kind: incKind });
+    }
     for (const rb of this.policeSys.getRoadblocks()) {
       dots.push({ x: rb.x, y: rb.y, kind: 'roadblock' });
     }
@@ -1777,6 +2322,8 @@ export class Gta1Scene extends Phaser.Scene {
         dots.push({ x: ep.x, y: ep.y, kind: 'enemy' });
       }
     }
+
+    const emergencySnap = this.emergencySys.getHudSnapshot();
 
     eventBus.emit('hud_updated', {
       health: Math.round(this.player.health),
@@ -1825,6 +2372,8 @@ export class Gta1Scene extends Phaser.Scene {
       gps: this.gpsMgr ? this.gpsMgr.getSnapshot() : undefined,
       police: policeSnap,
       environment: worldEnvironment.getHudSnapshot(),
+      emergency: emergencySnap,
+      playerDowned: emergencySnap.playerDowned,
     });
   }
 }

@@ -149,6 +149,40 @@ export function MinimapCanvas({
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 0.7;
         ctx.strokeRect(mx - 3, my - 2.5, 6, 5);
+      } else if (d.kind === 'ambulance') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(mx - 3, my - 2.5, 6, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(mx - 1, my - 2, 2, 4);
+      } else if (d.kind === 'fire_truck') {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(mx - 3.5, my - 2.5, 7, 5);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+      } else if (d.kind === 'incident_medical') {
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(mx - 3.5, my);
+        ctx.lineTo(mx + 3.5, my);
+        ctx.moveTo(mx, my - 3.5);
+        ctx.lineTo(mx, my + 3.5);
+        ctx.stroke();
+      } else if (d.kind === 'incident_fire') {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(mx, my, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (d.kind === 'incident_police') {
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+        ctx.stroke();
       } else if (d.kind === 'roadblock') {
         ctx.strokeStyle = '#f59e0b';
         ctx.lineWidth = 2;

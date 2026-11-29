@@ -187,14 +187,14 @@ export class ProceduralRoadObjectGenerator {
     if (ex) return ex;
     const frameParts = [
       prepGeo(new THREE.BoxGeometry(34, 1.2, 13.5), 0, 0.6, 0), // concrete pad
-      prepGeo(new THREE.BoxGeometry(1.6, 23.0, 1.6), -14.5, 11.5, -4.5),
-      prepGeo(new THREE.BoxGeometry(1.6, 23.0, 1.6), 14.5, 11.5, -4.5),
-      prepGeo(new THREE.BoxGeometry(31.0, 16.5, 0.8), 0, 10.5, -5.0), // back wind panel
-      prepGeo(new THREE.BoxGeometry(22.0, 1.2, 4.8), 0, 4.8, -2.2), // bench seat
+      prepGeo(new THREE.BoxGeometry(1.6, 27.5, 1.6), -14.5, 13.75, -4.5),
+      prepGeo(new THREE.BoxGeometry(1.6, 27.5, 1.6), 14.5, 13.75, -4.5),
+      prepGeo(new THREE.BoxGeometry(31.0, 19.5, 0.8), 0, 12.0, -5.0), // back wind panel
+      prepGeo(new THREE.BoxGeometry(22.0, 1.2, 4.8), 0, 5.2, -2.2), // bench seat
     ];
     const roofParts = [
-      prepGeo(new THREE.BoxGeometry(35.5, 1.8, 15.5), 0, 23.8, 0.8, 0.08, 0, 0),
-      prepGeo(new THREE.BoxGeometry(2.2, 7.5, 2.2), 15.5, 28.0, 2.5), // route sign cube
+      prepGeo(new THREE.BoxGeometry(35.5, 1.8, 15.5), 0, 28.4, 0.8, 0.08, 0, 0),
+      prepGeo(new THREE.BoxGeometry(2.2, 7.5, 2.2), 15.5, 32.6, 2.5), // route sign cube
     ];
     const tpl = {
       primaryGeo: mergeGeometries(frameParts, false),
@@ -220,24 +220,24 @@ export class ProceduralRoadObjectGenerator {
         { repeatX: Math.max(1, Math.round(len / 18)), repeatY: 1 }
       );
       const capMat = proceduralMaterialLibrary.getSolidMaterial(0x94a3b8);
-      addPartBox(group, len, 18.5, 2.6, 0, 9.25, 0, mat);
-      addPartBox(group, len + 0.8, 1.4, 3.4, 0, 19.2, 0, capMat, { castShadow: false });
+      addPartBox(group, len, 21.5, 2.6, 0, 10.75, 0, mat);
+      addPartBox(group, len + 0.8, 1.4, 3.4, 0, 22.2, 0, capMat, { castShadow: false });
     } else if (obj.kind === 'fence') {
       const postMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0x334155);
       const railMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(obj.colorOverride ?? 0x64748b);
       const posts = Math.max(2, Math.floor(len / 10) + 1);
       for (let i = 0; i < posts; i++) {
         const px = ((i / (posts - 1)) - 0.5) * len;
-        addPartBox(group, 1.2, 16.5, 1.2, px, 8.25, 0, postMat);
+        addPartBox(group, 1.2, 18.0, 1.2, px, 9.0, 0, postMat);
       }
-      addPartBox(group, len, 1.0, 0.8, 0, 4.5, 0, railMat, { castShadow: false });
-      addPartBox(group, len, 1.0, 0.8, 0, 14.5, 0, railMat, { castShadow: false });
+      addPartBox(group, len, 1.0, 0.8, 0, 5.0, 0, railMat, { castShadow: false });
+      addPartBox(group, len, 1.0, 0.8, 0, 16.0, 0, railMat, { castShadow: false });
     } else if (obj.kind === 'gate') {
       const pillarMat = proceduralMaterialLibrary.getSurfaceMaterial('concrete', 0xcbd5e1);
       const barMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(obj.colorOverride ?? 0x1e293b);
-      addPartBox(group, 3.6, 21.0, 3.6, -len * 0.5, 10.5, 0, pillarMat);
-      addPartBox(group, 3.6, 21.0, 3.6, len * 0.5, 10.5, 0, pillarMat);
-      addPartBox(group, len - 3.6, 17.5, 1.2, 0, 9.0, 0, barMat);
+      addPartBox(group, 3.6, 23.5, 3.6, -len * 0.5, 11.75, 0, pillarMat);
+      addPartBox(group, 3.6, 23.5, 3.6, len * 0.5, 11.75, 0, pillarMat);
+      addPartBox(group, len - 3.6, 20.0, 1.2, 0, 10.2, 0, barMat);
     } else {
       const tpl =
         obj.kind === 'streetlight'

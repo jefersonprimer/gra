@@ -1720,12 +1720,12 @@ export class ProceduralWorldDistribution {
 
     const heightPx =
       category === 'highrise'
-        ? 38 + (floors - 1) * 28 + 12
+        ? 44 + (floors - 1) * 33 + 12
         : category === 'commercial'
-          ? 36 + (floors - 1) * 28 + 9
+          ? 43 + (floors - 1) * 33 + 9
           : category === 'public'
-            ? floors * 29 + 12
-            : floors * 28.5 + (roofStyle === 'flat_slab' ? 7 : 18);
+            ? floors * 35 + 12
+            : floors * 35 + (roofStyle === 'flat_slab' ? 7 : 18);
 
     return {
       id,

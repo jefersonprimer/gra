@@ -79,6 +79,8 @@ async function main(): Promise<void> {
   const { VehicleEntity } = await import('../src/entities/vehicle/VehicleEntity');
   const { RoadGraph } = await import('../src/systems/traffic/RoadGraph');
   const { TrafficLightSystem } = await import('../src/systems/traffic/TrafficLightSystem');
+  const { RegionManager } = await import('../src/world/RegionManager');
+  const { PedestrianSystem } = await import('../src/systems/pedestrians/PedestrianSystem');
   const { EmergencyDispatchSystem } = await import('../src/systems/emergency/EmergencyDispatchSystem');
   const { getDefaultDistricts } = await import('../src/editor/MapTemplates');
 
@@ -268,14 +270,23 @@ async function main(): Promise<void> {
     policeStationPos: { x: 1400, y: 1400 },
     playerStartPos: { x: 200, y: 200 },
   };
+  const regionMgr = new RegionManager(mockScene, syntheticMap);
   const roadGraph = new RoadGraph(syntheticMap);
   const trafficLights = new TrafficLightSystem(mockScene, syntheticMap);
-  const emergency = new EmergencyDispatchSystem(mockScene, syntheticMap, roadGraph, trafficLights);
+  const pedSys = new PedestrianSystem(mockScene, syntheticMap, regionMgr, trafficLights);
+  const emergency = new EmergencyDispatchSystem({
+    scene: mockScene,
+    map: syntheticMap,
+    roadGraph,
+    trafficLights,
+    regionManager: regionMgr,
+  });
+  emergency.spontaneousSvc.enabled = false;
 
   const fireDispatched = emergency.reportFireIncident(1000, 1000, []);
   const medDispatched = emergency.reportMedicalIncident(1000, 600, []);
-  assert(fireDispatched, 'EmergencyDispatchSystem failed to dispatch fire truck');
-  assert(medDispatched, 'EmergencyDispatchSystem failed to dispatch SAMU ambulance');
+  assert(Boolean(fireDispatched), 'EmergencyDispatchSystem failed to dispatch fire truck');
+  assert(Boolean(medDispatched), 'EmergencyDispatchSystem failed to dispatch SAMU ambulance');
   const emgUnits = emergency.getVehicles();
   assert(emgUnits.length === 2, `Expected 2 emergency units, got ${emgUnits.length}`);
   assert(
@@ -288,7 +299,7 @@ async function main(): Promise<void> {
   );
 
   for (let i = 0; i < 60; i++) {
-    emergency.update(1 / 60, 1000, 1000, emgUnits);
+    emergency.update(1 / 60, 1000, 1000, emgUnits, pedSys);
   }
   assert(emgUnits.every((v) => v.speed > 5), 'Emergency units should drive toward incident');
 

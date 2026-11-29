@@ -175,7 +175,8 @@ export class TrafficSystem {
     playerY: number,
     pedestrians: PedestrianEntity[],
     policeCruisers: VehicleEntity[] = [],
-    onHonk?: () => void
+    onHonk?: (veh: VehicleEntity) => void,
+    emergencyVehicles: VehicleEntity[] = []
   ): void {
     this.urbanClock += dt;
 
@@ -204,16 +205,19 @@ export class TrafficSystem {
     const movingCount = this.drivers.size;
     if (this.spawnTimer <= 0 && movingCount < dynamicCap) {
       this.spawnTimer = 0.35;
-      this.trySpawnRoadTraffic(focusX, focusY, policeCruisers);
+      this.trySpawnRoadTraffic(focusX, focusY, [...policeCruisers, ...emergencyVehicles]);
     }
 
-    // 3. Populate SpatialGrid with all traffic AND police cruisers
+    // 3. Populate SpatialGrid with all traffic, police cruisers, and emergency vehicles
     this.vehicleGrid.clear();
     for (let i = 0; i < this.vehicles.length; i++) {
       this.vehicleGrid.insert(this.vehicles[i]);
     }
     for (let i = 0; i < policeCruisers.length; i++) {
       this.vehicleGrid.insert(policeCruisers[i]);
+    }
+    for (let i = 0; i < emergencyVehicles.length; i++) {
+      this.vehicleGrid.insert(emergencyVehicles[i]);
     }
 
     // 4. Update AI drivers & prune far vehicles
@@ -579,7 +583,7 @@ export class TrafficSystem {
     playerX: number,
     playerY: number,
     pedestrians: PedestrianEntity[],
-    onHonk?: () => void
+    onHonk?: (veh: VehicleEntity) => void
   ): VehicleControlInput {
     if (drv.panicTimer > 0) drv.panicTimer -= dt;
 
@@ -850,12 +854,37 @@ export class TrafficSystem {
       nextState = 'Yielding';
     }
 
+    // Emergency Siren Yielding: slow down & pull slightly right when an active siren approaches
+    const sirenVehicles = this.vehicleGrid.queryRadius(veh.x, veh.y, 240);
+    let yieldToSiren = false;
+    let sirenPullRight = 0;
+    for (let i = 0; i < sirenVehicles.length; i++) {
+      const sv = sirenVehicles[i];
+      if (sv.id === veh.id || !sv.sirenActive || sv.destroyed) continue;
+      const distSv = Math.hypot(sv.x - veh.x, sv.y - veh.y);
+      if (distSv < 230) {
+        const headingDot =
+          Math.cos(veh.angle) * Math.cos(sv.angle) + Math.sin(veh.angle) * Math.sin(sv.angle);
+        const svToMe = (veh.x - sv.x) * Math.cos(sv.angle) + (veh.y - sv.y) * Math.sin(sv.angle);
+        if (distSv < 135 || (headingDot > 0.35 && svToMe > -15)) {
+          yieldToSiren = true;
+          sirenPullRight = 22;
+          break;
+        }
+      }
+    }
+
+    if (yieldToSiren) {
+      desiredSpeed = Math.min(desiredSpeed, 38);
+      nextState = 'Yielding';
+    }
+
     // Pedestrian yielding
     if (pedHazardDist < 65) {
       if (pedHazardDist < 22) {
         desiredSpeed = 0;
         nextState = 'Yielding';
-        if (Math.random() < 0.04 && onHonk) onHonk();
+        if (Math.random() < 0.04 && onHonk) onHonk(veh);
       } else {
         desiredSpeed = Math.min(desiredSpeed, 75);
         nextState = 'Braking';
@@ -872,7 +901,7 @@ export class TrafficSystem {
         desiredSpeed = 0;
         nextState = leadVehicle.speed < 15 ? 'Stopped' : 'Braking';
         if (leadVehicle.occupant === 'player' && Math.random() < 0.03 && onHonk) {
-          onHonk();
+          onHonk(veh);
         }
       } else if (closestLeadDist < dynamicGap + 40) {
         const ratio = Phaser.Math.Clamp((closestLeadDist - 16) / (dynamicGap + 24), 0, 1);
@@ -907,9 +936,13 @@ export class TrafficSystem {
     const wpDirVec: Vec2 = wp.dirVec;
     let targetX = wp.x;
     let targetY = wp.y;
-    if (drv.laneShiftTimer > 0 && Math.abs(drv.laneShiftOffset) > 1) {
-      targetX = veh.x + wpDirVec.x * 85 - wpDirVec.y * drv.laneShiftOffset;
-      targetY = veh.y + wpDirVec.y * 85 + wpDirVec.x * drv.laneShiftOffset;
+    const effectiveLaneOffset =
+      drv.laneShiftTimer > 0 && Math.abs(drv.laneShiftOffset) > 1
+        ? drv.laneShiftOffset
+        : sirenPullRight;
+    if (Math.abs(effectiveLaneOffset) > 1) {
+      targetX = veh.x + wpDirVec.x * 85 - wpDirVec.y * effectiveLaneOffset;
+      targetY = veh.y + wpDirVec.y * 85 + wpDirVec.x * effectiveLaneOffset;
     }
 
     const desiredAngle = Math.atan2(targetY - veh.y, targetX - veh.x);

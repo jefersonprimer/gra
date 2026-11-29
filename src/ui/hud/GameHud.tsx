@@ -1,4 +1,5 @@
 import {
+  Ambulance,
   Cloud,
   CloudFog,
   CloudLightning,
@@ -30,6 +31,7 @@ interface GameHudProps {
   onOpenMap: () => void;
   onClearGps: () => void;
   onReturnToEditor?: () => void;
+  onSkipEmergencyHospital?: () => void;
 }
 
 function formatGpsDist(meters: number): string {
@@ -45,6 +47,7 @@ export function GameHud({
   onOpenMap,
   onClearGps,
   onReturnToEditor,
+  onSkipEmergencyHospital,
 }: GameHudProps) {
   const healthLow = hud.health <= 30;
   const gps = hud.gps;
@@ -388,6 +391,61 @@ export function GameHud({
         <div className="min-w-[160px]" />
 
         <div className="flex flex-col items-center gap-2">
+          {hud.playerDowned?.active && (
+            <div
+              className="w-88 rounded border border-red-500/70 bg-[#0d1017]/95 px-4 py-2.5 text-center pointer-events-auto"
+              data-ui-interactive="true"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs font-bold text-red-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <Ambulance className="h-4 w-4 text-red-400" />
+                  <span>{hud.playerDowned.stateLabel}</span>
+                </span>
+                {hud.playerDowned.unitCallsign && (
+                  <span className="font-mono-tabular text-[11px] text-slate-300">
+                    {hud.playerDowned.unitCallsign}
+                  </span>
+                )}
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[11px] font-mono-tabular text-slate-400">
+                <span>
+                  {hud.playerDowned.etaSec !== null
+                    ? `Previsão: ${hud.playerDowned.etaSec}s`
+                    : 'Despachando viatura próxima'}
+                </span>
+                <span>
+                  {Math.max(
+                    0,
+                    Math.ceil(hud.playerDowned.maxTimeoutSec - hud.playerDowned.elapsedSec)
+                  )}
+                  s limite
+                </span>
+              </div>
+              <div className="mt-1.5 h-1 w-full rounded bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-red-500 transition-transform duration-100 origin-left"
+                  style={{
+                    transform: `scaleX(${Math.min(
+                      1,
+                      Math.max(
+                        0,
+                        hud.playerDowned.elapsedSec / Math.max(1, hud.playerDowned.maxTimeoutSec)
+                      )
+                    )})`,
+                  }}
+                />
+              </div>
+              {onSkipEmergencyHospital && (
+                <button
+                  type="button"
+                  onClick={onSkipEmergencyHospital}
+                  className="mt-2 w-full rounded border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:border-red-400 hover:text-red-200 transition-colors cursor-pointer"
+                >
+                  Ir para o Hospital Agora
+                </button>
+              )}
+            </div>
+          )}
           {police && (police.surrenderOrdered || police.arrestProgress > 0) && (
             <div className="w-80 rounded border border-red-500/80 bg-[#120b0f]/95 px-4 py-2 text-center">
               <div className="flex items-center justify-center gap-1.5 text-xs font-bold tracking-wide text-red-300">

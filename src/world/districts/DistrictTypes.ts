@@ -230,6 +230,7 @@ export interface CityMapData {
   parkedSpots: ParkedVehicleSpot[];
   hospitalPos: Vec2;
   policeStationPos: Vec2;
+  fireStationPos?: Vec2;
   playerStartPos: Vec2;
   osmVectorBase?: ImportedCityBundle;
   osmLayerVisibility?: Partial<Record<OsmLayerId, boolean>>;

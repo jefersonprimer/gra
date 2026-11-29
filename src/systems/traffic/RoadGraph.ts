@@ -333,69 +333,86 @@ export class RoadGraph {
   }
 
   /**
-   * A* pathfinding across intersection nodes. Avoids immediate U-turns at start when possible.
+   * A* pathfinding across intersection nodes. Avoids immediate U-turns at start when possible,
+   * and avoids any blocked edge pairs `fromId->toId` when calculating detour routes.
    */
   findRoute(
     startNodeId: string,
     goalNodeId: string,
-    forbiddenFirstNodeId?: string
+    forbiddenFirstNodeId?: string,
+    blockedEdgeKeys?: Set<string>
   ): string[] {
     const start = this.nodes.get(startNodeId);
     const goal = this.nodes.get(goalNodeId);
     if (!start || !goal) return [];
     if (start.id === goal.id) return [start.id];
 
-    const open = new Set<string>([start.id]);
-    const cameFrom = new Map<string, string>();
-    const gScore = new Map<string, number>([[start.id, 0]]);
-    const fScore = new Map<string, number>([
-      [start.id, Math.hypot(goal.x - start.x, goal.y - start.y)],
-    ]);
+    const runSearch = (allowBlockedPenalty: boolean): string[] => {
+      const open = new Set<string>([start.id]);
+      const cameFrom = new Map<string, string>();
+      const gScore = new Map<string, number>([[start.id, 0]]);
+      const fScore = new Map<string, number>([
+        [start.id, Math.hypot(goal.x - start.x, goal.y - start.y)],
+      ]);
 
-    while (open.size > 0) {
-      let currentId = '';
-      let bestF = Infinity;
-      open.forEach((id) => {
-        const f = fScore.get(id) ?? Infinity;
-        if (f < bestF) {
-          bestF = f;
-          currentId = id;
-        }
-      });
+      while (open.size > 0) {
+        let currentId = '';
+        let bestF = Infinity;
+        open.forEach((id) => {
+          const f = fScore.get(id) ?? Infinity;
+          if (f < bestF) {
+            bestF = f;
+            currentId = id;
+          }
+        });
 
-      if (currentId === goal.id) {
-        const path: string[] = [currentId];
-        let curr = currentId;
-        while (cameFrom.has(curr)) {
-          curr = cameFrom.get(curr)!;
-          path.unshift(curr);
+        if (currentId === goal.id) {
+          const path: string[] = [currentId];
+          let curr = currentId;
+          while (cameFrom.has(curr)) {
+            curr = cameFrom.get(curr)!;
+            path.unshift(curr);
+          }
+          return path;
         }
-        return path;
+
+        open.delete(currentId);
+        const currNode = this.nodes.get(currentId)!;
+        const currG = gScore.get(currentId) ?? Infinity;
+
+        for (const edge of currNode.neighbors) {
+          if (currentId === start.id && edge.nodeId === forbiddenFirstNodeId) {
+            continue;
+          }
+          const isBlocked =
+            blockedEdgeKeys !== undefined &&
+            (blockedEdgeKeys.has(`${currentId}->${edge.nodeId}`) ||
+              blockedEdgeKeys.has(`${edge.nodeId}->${currentId}`));
+          if (isBlocked && !allowBlockedPenalty) {
+            continue;
+          }
+          const neighbor = this.nodes.get(edge.nodeId);
+          if (!neighbor) continue;
+          const stepCost = Math.max(1, edge.distance) + (isBlocked ? 25000 : 0);
+          const tentativeG = currG + stepCost;
+          if (tentativeG < (gScore.get(neighbor.id) ?? Infinity)) {
+            cameFrom.set(neighbor.id, currentId);
+            gScore.set(neighbor.id, tentativeG);
+            const h = Math.hypot(goal.x - neighbor.x, goal.y - neighbor.y);
+            fScore.set(neighbor.id, tentativeG + h);
+            open.add(neighbor.id);
+          }
+        }
       }
 
-      open.delete(currentId);
-      const currNode = this.nodes.get(currentId)!;
-      const currG = gScore.get(currentId) ?? Infinity;
+      return [];
+    };
 
-      for (const edge of currNode.neighbors) {
-        if (currentId === start.id && edge.nodeId === forbiddenFirstNodeId) {
-          continue;
-        }
-        const neighbor = this.nodes.get(edge.nodeId);
-        if (!neighbor) continue;
-        const stepCost = Math.max(1, edge.distance);
-        const tentativeG = currG + stepCost;
-        if (tentativeG < (gScore.get(neighbor.id) ?? Infinity)) {
-          cameFrom.set(neighbor.id, currentId);
-          gScore.set(neighbor.id, tentativeG);
-          const h = Math.hypot(goal.x - neighbor.x, goal.y - neighbor.y);
-          fScore.set(neighbor.id, tentativeG + h);
-          open.add(neighbor.id);
-        }
-      }
+    const strictRoute = runSearch(false);
+    if (strictRoute.length > 0 || !blockedEdgeKeys || blockedEdgeKeys.size === 0) {
+      return strictRoute;
     }
-
-    return [];
+    return runSearch(true);
   }
 
   pickRandomDestination(excludeId: string, minStepsOrDist = 2): RoadIntersectionNode {

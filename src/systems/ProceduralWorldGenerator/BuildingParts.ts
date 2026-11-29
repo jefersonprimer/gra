@@ -304,8 +304,8 @@ export function addWindowGridOnFace(
   const dayGlass = proceduralMaterialLibrary.getWindowGlassMaterial(false);
   const litGlass = proceduralMaterialLibrary.getWindowGlassMaterial(true);
 
-  const winW = Math.min(13.5, Math.max(7.2, (faceWidth / (count + 1)) * 0.52));
-  const winH = Math.min(14.5, floorHeight * 0.5);
+  const winW = Math.min(14.0, Math.max(7.4, (faceWidth / (count + 1)) * 0.52));
+  const winH = Math.min(16.5, floorHeight * 0.48);
   const cy = floorY + floorHeight * 0.56;
 
   for (let i = 0; i < count; i++) {
@@ -457,8 +457,8 @@ export function addBalcony(
 
   // Balcony structural slab
   addPartBox(parent, w, 2.0, depth, x, y, z, slabMat);
-  // Top handrail bar (guarda-corpo ~1.1m = 11.5 units)
-  const railH = 10.5;
+  // Top handrail bar (guarda-corpo ~12.5u)
+  const railH = 12.5;
   addPartBox(parent, w, 1.0, 1.0, x, y + railH, z + depth * 0.46, railMat, { castShadow: false });
   addPartBox(parent, 1.0, 1.0, depth, x - w * 0.46, y + railH, z, railMat, { castShadow: false });
   addPartBox(parent, 1.0, 1.0, depth, x + w * 0.46, y + railH, z, railMat, { castShadow: false });
@@ -575,7 +575,7 @@ export function addPerimeterWalls(
   });
   const capMat = proceduralMaterialLibrary.getSolidMaterial(0x94a3b8, { roughness: 0.76 });
   const gateMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(gateColor);
-  const wallH = 18.5; // ~1.75m masonry wall
+  const wallH = 21.5; // ~1.8m masonry wall
   const thick = 2.6;
 
   // Back wall

@@ -324,7 +324,9 @@ export function getAssetPreviewDataUrl(item: AssetCatalogItem): string {
         ? '#f59e0b'
         : p.markerKind === 'hospital'
           ? '#ef4444'
-          : '#3b82f6';
+          : p.markerKind === 'fire_station'
+            ? '#f97316'
+            : '#3b82f6';
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(32, 32, 17, 0, Math.PI * 2);
@@ -337,7 +339,13 @@ export function getAssetPreviewDataUrl(item: AssetCatalogItem): string {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(
-      p.markerKind === 'player_start' ? 'P' : p.markerKind === 'hospital' ? 'H' : 'DP',
+      p.markerKind === 'player_start'
+        ? 'P'
+        : p.markerKind === 'hospital'
+          ? 'H'
+          : p.markerKind === 'fire_station'
+            ? 'BM'
+            : 'DP',
       32,
       33
     );

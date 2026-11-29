@@ -48,8 +48,8 @@ function buildRetailBuilding(
   lod: LodTier
 ): void {
   const floors = Math.max(1, Math.min(3, b.floors));
-  const groundH = 36.0;
-  const upperH = 28.0;
+  const groundH = 43.0;
+  const upperH = 33.0;
   const h = groundH + (floors - 1) * upperH;
 
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial(b.wallMaterial, b.wallColor, {
@@ -85,31 +85,31 @@ function buildRetailBuilding(
   addSignBoard(
     group,
     0,
-    groundH - 3.5,
+    groundH - 4.2,
     d * 0.5 + 1.4,
     Math.min(w - 4, w * 0.88),
-    6.8,
+    7.2,
     fasciaColor,
     stripeColor
   );
 
-  // Glass entrance (23.5u tall) & vitrines
-  addEntranceDoor(group, 0, d * 0.5, Math.min(16, w * 0.36), 23.5, fasciaColor, true, true, { lod });
-  addWindowGridOnFace(group, 'south', w, 0, groundH - 6, d * 0.5, Math.max(2, Math.floor(w / 18)), 0.78, b.seed, {
+  // Glass entrance (27.5u tall) & vitrines
+  addEntranceDoor(group, 0, d * 0.5, Math.min(17, w * 0.38), 27.5, fasciaColor, true, true, { lod });
+  addWindowGridOnFace(group, 'south', w, 0, groundH - 7, d * 0.5, Math.max(2, Math.floor(w / 18)), 0.78, b.seed, {
     lod,
   });
 
   if (b.archetype === 'shop' || b.archetype === 'pharmacy') {
-    // Striped Brazilian sidewalk awning (toldo at 24.5u clearance)
+    // Striped Brazilian sidewalk awning (toldo at 29.5u clearance)
     const awningMat = proceduralMaterialLibrary.getSolidMaterial(fasciaColor, { roughness: 0.62 });
     const whiteMat = proceduralMaterialLibrary.getSolidMaterial(0xf8fafc, { roughness: 0.62 });
     const awningW = w * 0.8;
-    addPartBox(group, awningW, 1.8, 8.8, 0, 25.0, d * 0.5 + 4.4, awningMat, { rotX: 0.22 });
+    addPartBox(group, awningW, 1.8, 9.2, 0, 29.5, d * 0.5 + 4.6, awningMat, { rotX: 0.22 });
     if (lod === 'near') {
       const stripes = Math.max(3, Math.floor(awningW / 8));
       for (let i = 0; i < stripes; i++) {
         const sx = -awningW * 0.42 + (i / Math.max(1, stripes - 1)) * awningW * 0.84;
-        addPartBox(group, 2.4, 2.0, 8.9, sx, 25.1, d * 0.5 + 4.4, whiteMat, {
+        addPartBox(group, 2.4, 2.0, 9.3, sx, 29.6, d * 0.5 + 4.6, whiteMat, {
           rotX: 0.22,
           castShadow: false,
         });
@@ -195,17 +195,17 @@ function buildGasStation(
   // Convenience store (loja de conveniência) at back edge
   const storeW = w * 0.82;
   const storeD = Math.max(14, d * 0.34);
-  const storeH = 34.0;
+  const storeH = 39.0;
   const storeZ = -d * 0.5 + storeD * 0.5 + 2;
   const storeMat = proceduralMaterialLibrary.getSurfaceMaterial('wall', 0xf1f5f9);
   addPartBox(group, storeW, storeH, storeD, 0, storeH * 0.5 + 0.8, storeZ, storeMat);
-  addSignBoard(group, 0, storeH - 3.5, storeZ + storeD * 0.5 + 1.2, storeW * 0.82, 5.5, brandColor, trimColor);
-  addEntranceDoor(group, 0, storeZ + storeD * 0.5, 13, 22.5, brandColor, true, true, { lod });
+  addSignBoard(group, 0, storeH - 4.0, storeZ + storeD * 0.5 + 1.2, storeW * 0.82, 5.8, brandColor, trimColor);
+  addEntranceDoor(group, 0, storeZ + storeD * 0.5, 14, 27.0, brandColor, true, true, { lod });
 
-  // High cantilevered fuel canopy (y = 46u so 34u Scania trucks clear comfortably!)
+  // High cantilevered fuel canopy (y = 50u so 37u trucks clear comfortably!)
   const canopyW = w * 0.88;
   const canopyD = Math.max(22, d * 0.46);
-  const canopyY = 46.0;
+  const canopyY = 50.0;
   const canopyZ = d * 0.14;
   const canopyMat = proceduralMaterialLibrary.getSolidMaterial(0xf8fafc, { roughness: 0.42 });
   const fasciaMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
@@ -264,7 +264,7 @@ function buildWorkshopOrWarehouse(
   lod: LodTier
 ): void {
   const isWorkshop = b.archetype === 'workshop';
-  const h = isWorkshop ? 40.0 : 52.0; // tall enough for trucks and lifts
+  const h = isWorkshop ? 46.0 : 58.0; // tall enough for trucks and lifts
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial(
     isWorkshop ? 'brick' : 'concrete',
     b.wallColor,
@@ -272,12 +272,12 @@ function buildWorkshopOrWarehouse(
   );
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
 
-  // Rolling metal garage bays (30u tall for vans & trucks)
+  // Rolling metal garage bays (32u tall for vans & trucks)
   const bayMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0x475569);
   const bayCount = Math.max(1, Math.min(3, Math.floor(w / 22)));
   for (let i = 0; i < bayCount; i++) {
     const bx = bayCount === 1 ? 0 : ((i / (bayCount - 1)) - 0.5) * (w * 0.64);
-    addPartBox(group, Math.min(16, w * 0.28), 28.0, 1.6, bx, 14.0, d * 0.5 + 0.4, bayMat, {
+    addPartBox(group, Math.min(16, w * 0.28), 32.0, 1.6, bx, 16.0, d * 0.5 + 0.4, bayMat, {
       castShadow: false,
     });
   }
@@ -314,7 +314,7 @@ function buildDealership(
   d: number,
   lod: LodTier
 ): void {
-  const h = 44.0;
+  const h = 50.0;
   const glassMat = proceduralMaterialLibrary.getSurfaceMaterial('facade', 0xcfe8ff, {
     repeatX: 3,
     repeatY: 2,
@@ -332,10 +332,10 @@ function buildDealership(
   // Glass showroom
   addPartBox(group, w, h, d * 0.78, 0, h * 0.5, -d * 0.08, glassMat);
   addPartBox(group, w + 3.0, 3.8, d * 0.82, 0, h + 1.5, -d * 0.08, frameMat);
-  addSignBoard(group, 0, h + 1.5, d * 0.34, w * 0.68, 6.2, 0x0f172a, 0x38bdf8);
+  addSignBoard(group, 0, h + 1.5, d * 0.34, w * 0.68, 6.4, 0x0f172a, 0x38bdf8);
 
   if (lod === 'near') {
-    addEntranceDoor(group, 0, d * 0.31, 16, 25, 0x38bdf8, false, true, { lod });
+    addEntranceDoor(group, 0, d * 0.31, 17, 28, 0x38bdf8, false, true, { lod });
     addPartBox(group, 18, 2.0, 10, -w * 0.24, 1.4, d * 0.44, frameMat, { castShadow: false });
   }
 }

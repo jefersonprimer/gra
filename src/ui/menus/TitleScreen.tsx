@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
-import { Globe2, Map, PencilRuler, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Globe2, Map, PencilRuler, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import type { SavedCitySummary } from '../../editor/MapSerializer';
 import { BUILTIN_FREDERICO_MAP_ID } from '../../systems/city/OsmToPlayableMap';
+import { AudioSettingsPanel } from './AudioSettingsPanel';
 
 interface TitleScreenProps {
   hasSave: boolean;
@@ -32,12 +33,13 @@ export function TitleScreen({
   onOpenCityViewer,
   onToggleMute,
 }: TitleScreenProps) {
+  const [showAudioSettings, setShowAudioSettings] = useState(false);
   const isOfficialCity = selectedCityId === BUILTIN_FREDERICO_MAP_ID;
   const showContinue = hasSave && isOfficialCity;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isBusy) return;
+      if (isBusy || showAudioSettings) return;
       const tag = document.activeElement?.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'BUTTON') return;
       if (e.code === 'Enter' || e.code === 'Space') {
@@ -48,7 +50,7 @@ export function TitleScreen({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isBusy, showContinue, onContinue, onStartNew]);
+  }, [isBusy, showAudioSettings, showContinue, onContinue, onStartNew]);
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col justify-between bg-gradient-to-r from-[#090b10]/92 via-[#090b10]/72 to-[#090b10]/25 p-8 md:p-14">
@@ -56,14 +58,25 @@ export function TitleScreen({
         <span className="text-xs font-medium tracking-widest text-slate-400">
           FREDERICO WESTPHALEN · RS
         </span>
-        <button
-          type="button"
-          onClick={onToggleMute}
-          aria-label={muted ? 'Ativar áudio' : 'Silenciar áudio'}
-          className="flex h-10 w-10 items-center justify-center rounded border border-slate-700 bg-[#121620] text-slate-200 hover:border-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
-        >
-          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAudioSettings(true)}
+            aria-label="Configurações de áudio"
+            className="flex h-10 items-center gap-2 rounded border border-slate-700 bg-[#121620] px-3 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>Áudio</span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Ativar áudio' : 'Silenciar áudio'}
+            className="flex h-10 w-10 items-center justify-center rounded border border-slate-700 bg-[#121620] text-slate-200 hover:border-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+          >
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
       <div className="max-w-xl">
@@ -191,6 +204,10 @@ export function TitleScreen({
       <div className="text-xs tracking-wide text-slate-400 font-mono-tabular">
         WASD Mover · E Entrar/Sair do Veículo · Mouse Mirar/Atirar · Q Trocar Arma · Espaço Freio de Mão · ESC Pausar
       </div>
+
+      {showAudioSettings && (
+        <AudioSettingsPanel onClose={() => setShowAudioSettings(false)} />
+      )}
     </div>
   );
 }

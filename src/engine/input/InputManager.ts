@@ -18,6 +18,8 @@ export interface InputSnapshot {
   hornHeld: boolean;
   toggleHeadlightsJustPressed: boolean;
   toggleSirenJustPressed: boolean;
+  sprintHeld: boolean;
+  jumpJustPressed: boolean;
   mouseScreenX: number;
   mouseScreenY: number;
 }
@@ -159,6 +161,8 @@ export class InputManager {
       hornHeld: this.heldKeys.has('KeyH') || this.heldKeys.has('KeyF'),
       toggleHeadlightsJustPressed: this.justPressedKeys.has('KeyL'),
       toggleSirenJustPressed: this.justPressedKeys.has('KeyG'),
+      sprintHeld: this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight'),
+      jumpJustPressed: this.justPressedKeys.has('Space'),
       mouseScreenX: this.mouseX,
       mouseScreenY: this.mouseY,
     };

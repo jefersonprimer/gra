@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { PedestrianEntity } from '../../entities/pedestrian/PedestrianEntity';
+import { proceduralWorldGenerator } from '../ProceduralWorldGenerator/ProceduralWorldGenerator';
 
 const TEX_UMBRELLA = 'env_umbrella';
 const MAX_UMBRELLA_POOL = 34;
@@ -71,7 +72,7 @@ export class NPCWeatherSystem {
     viewH: number
   ): void {
     if (!this.scene) return;
-    if (rainIntensity < 0.14) {
+    if (rainIntensity < 0.14 || proceduralWorldGenerator.isViewportMounted()) {
       for (const u of this.umbrellaPool) u.setVisible(false);
       return;
     }

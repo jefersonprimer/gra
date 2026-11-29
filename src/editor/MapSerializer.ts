@@ -160,6 +160,7 @@ export function parseAndValidateMapJson(
       parkedSpots: Array.isArray(raw.parkedSpots) ? raw.parkedSpots : [],
       hospitalPos: raw.hospitalPos ?? { x: width * 0.5, y: height * 0.5 },
       policeStationPos: raw.policeStationPos ?? { x: width * 0.4, y: height * 0.4 },
+      fireStationPos: raw.fireStationPos ?? { x: width * 0.62, y: height * 0.38 },
       playerStartPos: raw.playerStartPos ?? { x: Math.min(300, width * 0.5), y: Math.min(300, height * 0.5) },
       osmVectorBase:
         raw.osmVectorBase &&

@@ -66,7 +66,7 @@ function buildHospital(
   lod: LodTier
 ): void {
   const floors = Math.max(3, b.floors);
-  const floorH = 29.0;
+  const floorH = 35.0;
   const h = floors * floorH;
   const whiteMat = proceduralMaterialLibrary.getSurfaceMaterial('wall', 0xf8fafc, {
     repeatX: 3,
@@ -84,12 +84,12 @@ function buildHospital(
   addPartBox(group, w, h, d * 0.78, 0, h * 0.5, -d * 0.08, whiteMat);
   addPartBox(group, w + 2.4, 3.4, d * 0.8, 0, h - 2.5, -d * 0.08, tealMat, { castShadow: false });
 
-  // Ambulance canopy bay (Pronto-Socorro - 30u tall for ambulance clearance)
-  addPartBox(group, w * 0.44, 3.2, d * 0.36, 0, 29.5, d * 0.4, whiteMat);
-  addPartBox(group, w * 0.46, 2.0, d * 0.38, 0, 31.6, d * 0.4, redCrossMat, { castShadow: false });
-  addPartCylinder(group, 1.6, 29, -w * 0.17, 14.5, d * 0.53, whiteMat);
-  addPartCylinder(group, 1.6, 29, w * 0.17, 14.5, d * 0.53, whiteMat);
-  addEntranceDoor(group, 0, d * 0.31, 16, 24.5, 0x0d9488, false, true, { lod });
+  // Ambulance canopy bay (Pronto-Socorro - 35u tall for ambulance clearance)
+  addPartBox(group, w * 0.44, 3.2, d * 0.36, 0, 35.0, d * 0.4, whiteMat);
+  addPartBox(group, w * 0.46, 2.0, d * 0.38, 0, 37.1, d * 0.4, redCrossMat, { castShadow: false });
+  addPartCylinder(group, 1.6, 34.5, -w * 0.17, 17.25, d * 0.53, whiteMat);
+  addPartCylinder(group, 1.6, 34.5, w * 0.17, 17.25, d * 0.53, whiteMat);
+  addEntranceDoor(group, 0, d * 0.31, 17, 28.0, 0x0d9488, false, true, { lod });
 
   const winLimit = lod === 'near' ? Math.min(floors, 6) : Math.min(floors, 3);
   for (let fl = 0; fl < winLimit; fl++) {
@@ -125,14 +125,14 @@ function buildHealthClinic(
   d: number,
   lod: LodTier
 ): void {
-  const h = 34.0;
+  const h = 40.0;
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial('wall', 0xf8fafc);
   const susBlue = 0x0284c7;
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
-  addSignBoard(group, 0, h - 4.0, d * 0.5 + 1.4, w * 0.78, 6.0, susBlue, 0xf8fafc);
-  addEntranceDoor(group, 0, d * 0.5, 14, 23.0, susBlue, true, true, { lod });
+  addSignBoard(group, 0, h - 4.2, d * 0.5 + 1.4, w * 0.78, 6.2, susBlue, 0xf8fafc);
+  addEntranceDoor(group, 0, d * 0.5, 15, 27.5, susBlue, true, true, { lod });
   addWindowGridOnFace(group, 'south', w, 0, h - 4, d * 0.5, Math.max(2, Math.floor(w / 16)), 0.45, b.seed, { lod });
-  addRoof(group, 'gable', w, d, h, 13.0, 0x0369a1, 'roof', susBlue, { lod });
+  addRoof(group, 'gable', w, d, h, 14.0, 0x0369a1, 'roof', susBlue, { lod });
   if (lod === 'near') {
     addBrazilianWaterTank(group, -w * 0.28, h + 2.5, -d * 0.22);
   }
@@ -146,7 +146,7 @@ function buildPoliceStation(
   lod: LodTier
 ): void {
   const floors = Math.max(2, Math.min(3, b.floors));
-  const floorH = 29.0;
+  const floorH = 35.0;
   const h = floors * floorH;
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial('concrete', 0xdbe4ee);
   const navyMat = proceduralMaterialLibrary.getSolidMaterial(0x1e3a8a, { roughness: 0.55 });
@@ -159,9 +159,9 @@ function buildPoliceStation(
 
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
   addPartBox(group, w + 2.2, 4.2, d + 2.2, 0, floorH, 0, navyMat, { castShadow: false });
-  addSignBoard(group, 0, h - 4.5, d * 0.5 + 1.4, w * 0.74, 6.4, 0x0f172a, 0x3b82f6);
-  addEntranceDoor(group, 0, d * 0.5, 15, 24.0, 0x1e3a8a, true, true, { lod });
-  addPartBox(group, 4.8, 2.0, 2.2, 0, 28.0, d * 0.5 + 4.4, beaconBlue, { castShadow: false });
+  addSignBoard(group, 0, h - 4.5, d * 0.5 + 1.4, w * 0.74, 6.6, 0x0f172a, 0x3b82f6);
+  addEntranceDoor(group, 0, d * 0.5, 16, 27.5, 0x1e3a8a, true, true, { lod });
+  addPartBox(group, 4.8, 2.0, 2.2, 0, 32.5, d * 0.5 + 4.4, beaconBlue, { castShadow: false });
 
   for (let fl = 0; fl < floors; fl++) {
     addWindowGridOnFace(group, 'south', w, fl * floorH, floorH, d * 0.5, Math.max(2, Math.floor(w / 16)), 0.4, b.seed + fl, {
@@ -183,7 +183,7 @@ function buildFireStation(
   d: number,
   lod: LodTier
 ): void {
-  const h = 44.0;
+  const h = 50.0;
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial('wall', 0xf8fafc);
   const redMat = proceduralMaterialLibrary.getSolidMaterial(0xdc2626, { roughness: 0.48 });
   const bayMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0x334155);
@@ -191,12 +191,12 @@ function buildFireStation(
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
   addPartBox(group, w + 2.0, 5.0, d + 2.0, 0, h - 2.5, 0, redMat, { castShadow: false });
 
-  // Large fire truck bay doors (32u tall for full fire engine clearance)
-  addPartBox(group, w * 0.3, 31.0, 1.8, -w * 0.22, 15.5, d * 0.5 + 0.45, bayMat, { castShadow: false });
-  addPartBox(group, w * 0.3, 31.0, 1.8, w * 0.22, 15.5, d * 0.5 + 0.45, bayMat, { castShadow: false });
+  // Large fire truck bay doors (36u tall for full fire engine clearance)
+  addPartBox(group, w * 0.3, 36.0, 1.8, -w * 0.22, 18.0, d * 0.5 + 0.45, bayMat, { castShadow: false });
+  addPartBox(group, w * 0.3, 36.0, 1.8, w * 0.22, 18.0, d * 0.5 + 0.45, bayMat, { castShadow: false });
 
   // Hose-drying tower (torre dos bombeiros)
-  const towerH = h + 42.0;
+  const towerH = h + 44.0;
   addPartBox(group, 14, towerH, 14, -w * 0.34, towerH * 0.5, -d * 0.28, redMat);
   addRoof(group, 'flat_slab', w, d, h, 8.0, 0x991b1b, 'concrete', 0xfacc15, { lod });
   if (lod === 'near') {
@@ -212,24 +212,24 @@ function buildSchool(
   lod: LodTier
 ): void {
   const floors = Math.max(1, Math.min(2, b.floors));
-  const floorH = 29.0;
+  const floorH = 35.0;
   const h = floors * floorH;
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial('wall', 0xfef3c7);
   const trimMat = proceduralMaterialLibrary.getSolidMaterial(0x0284c7);
 
   // Classroom wing + covered sports court (quadra coberta)
   addPartBox(group, w, h, d * 0.56, 0, h * 0.5, -d * 0.2, wallMat);
-  addRoof(group, 'gable', w, d * 0.56, h, 14.0, 0xb45309, 'roof', 0x0284c7, { lod });
-  addEntranceDoor(group, 0, d * 0.08, 14, 23.0, 0x0284c7, true, false, { lod });
+  addRoof(group, 'gable', w, d * 0.56, h, 15.0, 0xb45309, 'roof', 0x0284c7, { lod });
+  addEntranceDoor(group, 0, d * 0.08, 15, 27.5, 0x0284c7, true, false, { lod });
   for (let fl = 0; fl < floors; fl++) {
     addWindowGridOnFace(group, 'south', w, fl * floorH, floorH, d * 0.08, Math.max(3, Math.floor(w / 16)), 0.3, b.seed + fl, {
       lod,
     });
   }
 
-  // Sports court slab + arched/gable open canopy (y = 32u clearance)
+  // Sports court slab + arched/gable open canopy (y = 38u clearance)
   const courtMat = proceduralMaterialLibrary.getSolidMaterial(0x15803d, { roughness: 0.75 });
-  const canopyH = 34.0;
+  const canopyH = 38.0;
   addPartBox(group, w * 0.82, 1.1, d * 0.34, 0, 0.55, d * 0.3, courtMat, { castShadow: false });
   addPartBox(group, w * 0.8, 2.4, d * 0.32, 0, canopyH, d * 0.3, trimMat);
   for (const cx of [-w * 0.34, w * 0.34]) {
@@ -246,7 +246,7 @@ function buildCityHall(
   lod: LodTier
 ): void {
   const floors = Math.max(2, Math.min(3, b.floors));
-  const floorH = 31.0;
+  const floorH = 36.0;
   const h = floors * floorH;
   const stoneMat = proceduralMaterialLibrary.getSurfaceMaterial('stone', 0xf1f5f9, { repeatX: 3, repeatY: 2 });
   const plazaMat = proceduralMaterialLibrary.getSurfaceMaterial('sidewalk', 0xcbd5e1);
@@ -263,7 +263,7 @@ function buildCityHall(
     addPartCylinder(group, 1.8, h - 3.0, cx, h * 0.5 + 1.0, d * 0.42, colMat);
   }
   addPartBox(group, w * 0.66, 5.2, 11.0, 0, h + 1.6, d * 0.36, colMat);
-  addEntranceDoor(group, 0, d * 0.34, 16, 25.0, 0x1d4ed8, false, true, { lod, baseY: 2.2 });
+  addEntranceDoor(group, 0, d * 0.34, 17, 28.0, 0x1d4ed8, false, true, { lod, baseY: 2.2 });
 
   for (let fl = 0; fl < floors; fl++) {
     addWindowGridOnFace(group, 'south', w, fl * floorH + 2.2, floorH, d * 0.34, Math.max(3, Math.floor(w / 16)), 0.35, b.seed + fl, {

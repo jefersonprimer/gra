@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 export class CameraController {
   private camera: Phaser.Cameras.Scene2D.Camera;
-  private targetZoom = 1.05;
+  private targetZoom = 1.85;
   private shakeIntensity = 0;
   private panTime = 0;
   private lookAheadX = 0;
@@ -11,7 +11,13 @@ export class CameraController {
   constructor(camera: Phaser.Cameras.Scene2D.Camera, worldWidth: number, worldHeight: number) {
     this.camera = camera;
     this.camera.setBounds(0, 0, worldWidth, worldHeight);
-    this.camera.setZoom(1.05);
+    const refScale = this.getViewportZoomScale();
+    this.targetZoom = 1.85 * refScale;
+    this.camera.setZoom(this.targetZoom);
+  }
+
+  private getViewportZoomScale(): number {
+    return Phaser.Math.Clamp((this.camera.height || 720) / 720, 0.85, 1.35);
   }
 
   addShake(amount: number): void {
@@ -20,9 +26,10 @@ export class CameraController {
 
   updateTitlePan(dt: number, centerX: number, centerY: number): void {
     this.panTime += dt * 0.16;
-    const px = centerX + Math.cos(this.panTime) * 620;
-    const py = centerY + Math.sin(this.panTime * 0.8) * 540;
-    this.camera.setZoom(1.02);
+    const px = centerX + Math.cos(this.panTime) * 420;
+    const py = centerY + Math.sin(this.panTime * 0.8) * 340;
+    const refScale = this.getViewportZoomScale();
+    this.camera.setZoom(1.5 * refScale);
     let nextScrollX = px - this.camera.width * 0.5;
     let nextScrollY = py - this.camera.height * 0.5;
     if (this.camera.useBounds) {
@@ -42,17 +49,19 @@ export class CameraController {
     inVehicle: boolean,
     speed: number
   ): void {
-    // Classic GTA1 subtle zoom out at high speeds so players can see turns ahead
-    const desiredZoom = inVehicle
-      ? Phaser.Math.Clamp(1.02 - (speed / 650) * 0.24, 0.78, 1.02)
-      : 1.12;
-    this.targetZoom = Phaser.Math.Linear(this.targetZoom, desiredZoom, Math.min(1, dt * 4));
+    const refScale = this.getViewportZoomScale();
+    // Tight 3/4 street-level framing on foot; smooth speed-based pull-back while driving
+    const baseZoom = inVehicle
+      ? Phaser.Math.Clamp(1.56 - (speed / 650) * 0.36, 1.2, 1.56)
+      : 1.92;
+    const desiredZoom = baseZoom * refScale;
+    this.targetZoom = Phaser.Math.Linear(this.targetZoom, desiredZoom, Math.min(1, dt * 4.5));
     this.camera.setZoom(this.targetZoom);
 
     // Subtle look-ahead in direction of motion
-    const lookFactor = inVehicle ? 0.28 : 0.08;
-    const desiredLookX = Phaser.Math.Clamp(velX * lookFactor, -180, 180);
-    const desiredLookY = Phaser.Math.Clamp(velY * lookFactor, -140, 140);
+    const lookFactor = inVehicle ? 0.24 : 0.06;
+    const desiredLookX = Phaser.Math.Clamp(velX * lookFactor, -135, 135);
+    const desiredLookY = Phaser.Math.Clamp(velY * lookFactor, -105, 105);
     this.lookAheadX = Phaser.Math.Linear(this.lookAheadX, desiredLookX, Math.min(1, dt * 5));
     this.lookAheadY = Phaser.Math.Linear(this.lookAheadY, desiredLookY, Math.min(1, dt * 5));
 

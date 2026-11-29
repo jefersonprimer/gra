@@ -30,6 +30,12 @@ import { RainSystem } from '../WorldEnvironment/RainSystem';
 import type { WorldEnvironmentState } from '../WorldEnvironment/EnvironmentTypes';
 import { vehicleModelFactory } from '../vehicles/VehicleModelFactory';
 import { VehicleRenderer3D, type VehicleRenderState } from '../vehicles/VehicleRenderer3D';
+import { CharacterRenderer3D } from '../characters/CharacterRenderer3D';
+import type { BloodBurstEvent, CharacterRenderState } from '../characters/CharacterTypes';
+import { humanModelBuilder } from '../characters/HumanModelBuilder';
+import { humanTextureFactory } from '../characters/HumanTextureFactory';
+import type { FireInstance, WaterJetVisual } from '../emergency/EmergencyTypes';
+import { EmergencyVfx3D } from '../emergency/EmergencyVfx3D';
 
 export interface WorldCameraSyncState {
   centerX: number;
@@ -62,9 +68,11 @@ export class ProceduralWorldGenerator {
   private fogSys: FogSystem | null = null;
   private rainSys: RainSystem | null = null;
   private vehicleRenderer3D: VehicleRenderer3D | null = null;
+  private characterRenderer3D: CharacterRenderer3D | null = null;
+  private emergencyVfx3D: EmergencyVfx3D | null = null;
   private atmosphereEnabled = true;
   private latestEnvState: WorldEnvironmentState | null = null;
-  private sunOffset = new THREE.Vector3(280, 680, 220);
+  private sunOffset = new THREE.Vector3(320, 520, 240);
   private lastEnvRenderMs = 0;
   private isSoftwareGl = false;
   private startTimeMs = Date.now();
@@ -210,10 +218,12 @@ export class ProceduralWorldGenerator {
     b.regionY = Math.floor(b.y / (map.regionSize || 800));
     b.heightPx =
       b.category === 'highrise'
-        ? 38 + Math.max(0, b.floors - 1) * 28 + 12
+        ? 44 + Math.max(0, b.floors - 1) * 33 + 12
         : b.category === 'commercial'
-          ? 36 + Math.max(0, b.floors - 1) * 28 + 9
-          : b.floors * 28.5 + (b.roofStyle === 'flat_slab' ? 7 : 18);
+          ? 43 + Math.max(0, b.floors - 1) * 33 + 9
+          : b.category === 'public'
+            ? b.floors * 35 + 12
+            : b.floors * 35 + (b.roofStyle === 'flat_slab' ? 7 : 18);
     if (map.proceduralWorld) {
       map.proceduralWorld.accessPoints = proceduralWorldDistribution.buildInteractiveAccessPoints(
         map.proceduralWorld.buildings
@@ -323,6 +333,9 @@ export class ProceduralWorldGenerator {
       proceduralTextureGenerator.setMaxAnisotropy(
         this.isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy())
       );
+      humanTextureFactory.setMaxAnisotropy(
+        this.isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy())
+      );
 
       const scene = new THREE.Scene();
       if (!this.isSoftwareGl) {
@@ -340,26 +353,27 @@ export class ProceduralWorldGenerator {
       scene.add(hemi);
 
       const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.55);
-      dirLight.position.set(280, 680, 220);
+      dirLight.position.set(320, 520, 240);
       dirLight.castShadow = !this.isSoftwareGl;
       if (dirLight.castShadow) {
         dirLight.shadow.mapSize.set(2048, 2048);
         dirLight.shadow.camera.near = 20;
-        dirLight.shadow.camera.far = 2200;
-        const d = 680;
+        dirLight.shadow.camera.far = 2000;
+        const d = 460;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
         dirLight.shadow.camera.top = d;
         dirLight.shadow.camera.bottom = -d;
-        dirLight.shadow.bias = -0.0005;
+        dirLight.shadow.bias = -0.0004;
+        dirLight.shadow.normalBias = 0.02;
       }
       scene.add(dirLight);
       scene.add(dirLight.target);
 
-      // Ground shadow catcher plane (transparent except where 3D buildings/trees cast shadows!)
-      const shadowGeo = new THREE.PlaneGeometry(2400, 2400);
+      // Ground shadow catcher plane (transparent except where 3D buildings/trees/characters cast shadows!)
+      const shadowGeo = new THREE.PlaneGeometry(1800, 1800);
       shadowGeo.rotateX(-Math.PI / 2);
-      const shadowMat = new THREE.ShadowMaterial({ opacity: 0.26 });
+      const shadowMat = new THREE.ShadowMaterial({ opacity: 0.32 });
       const shadowGround = new THREE.Mesh(shadowGeo, shadowMat);
       shadowGround.position.y = 0.08;
       shadowGround.receiveShadow = true;
@@ -393,6 +407,8 @@ export class ProceduralWorldGenerator {
       this.fogSys = fogSys;
       this.rainSys = rainSys;
       this.vehicleRenderer3D = new VehicleRenderer3D(worldGroup, !this.isSoftwareGl);
+      this.characterRenderer3D = new CharacterRenderer3D(worldGroup, !this.isSoftwareGl);
+      this.emergencyVfx3D = new EmergencyVfx3D(scene);
       this.chunkMgr = new WorldChunkManager(worldGroup, !this.isSoftwareGl);
       this.startTimeMs = Date.now();
       this.lastEnvRenderMs = Date.now();
@@ -420,9 +436,9 @@ export class ProceduralWorldGenerator {
         this.dirLight.color.setHex(0xfff5e4);
         this.dirLight.intensity = 1.55;
       }
-      this.sunOffset.set(280, 680, 220);
+      this.sunOffset.set(320, 520, 240);
       if (this.shadowGround) {
-        (this.shadowGround.material as THREE.ShadowMaterial).opacity = 0.26;
+        (this.shadowGround.material as THREE.ShadowMaterial).opacity = 0.32;
       }
     }
   }
@@ -475,7 +491,12 @@ export class ProceduralWorldGenerator {
   renderFrame(
     camSync: WorldCameraSyncState,
     signalLookup?: (nodeId: string, axis: 'ew' | 'ns') => SignalColor,
-    vehicles?: VehicleRenderState[]
+    vehicles?: VehicleRenderState[],
+    characters?: CharacterRenderState[],
+    bloodEvents?: BloodBurstEvent[],
+    rainIntensity?: number,
+    activeFires?: FireInstance[],
+    waterJets?: WaterJetVisual[]
   ): ProceduralWorldPerformanceStats {
     if (!this.renderer || !this.scene || !this.camera || !this.chunkMgr) {
       return this.lastStats;
@@ -484,7 +505,7 @@ export class ProceduralWorldGenerator {
     const elapsedSec = (Date.now() - this.startTimeMs) * 0.001;
     proceduralMaterialLibrary.updateTime(elapsedSec);
 
-    const pitchDeg = camSync.pitchDeg ?? 70;
+    const pitchDeg = camSync.pitchDeg ?? 57;
     const yawDeg = camSync.yawDeg ?? 0;
     const pitchRad = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(pitchDeg, 22, 88));
     const yawRad = THREE.MathUtils.degToRad(yawDeg);
@@ -590,6 +611,20 @@ export class ProceduralWorldGenerator {
       viewWorldH,
       camSync.zoom
     );
+    if (bloodEvents && bloodEvents.length > 0) {
+      this.characterRenderer3D?.spawnBloodBursts(bloodEvents);
+    }
+    this.characterRenderer3D?.sync(
+      envDt,
+      characters ?? [],
+      camSync.centerX,
+      camSync.centerY,
+      viewWorldW,
+      viewWorldH,
+      camSync.zoom,
+      rainIntensity ?? env?.weather.rainIntensity ?? 0
+    );
+    this.emergencyVfx3D?.update(envDt, activeFires ?? [], waterJets ?? []);
     this.renderer.render(this.scene, this.camera);
     stats.drawCalls = this.renderer.info.render.calls;
     stats.isSoftwareWebGL = this.isSoftwareGl;
@@ -614,6 +649,10 @@ export class ProceduralWorldGenerator {
     this.rainSys = null;
     this.vehicleRenderer3D?.dispose();
     this.vehicleRenderer3D = null;
+    this.characterRenderer3D?.dispose();
+    this.characterRenderer3D = null;
+    this.emergencyVfx3D?.dispose();
+    this.emergencyVfx3D = null;
     if (this.shadowGround) {
       this.shadowGround.geometry.dispose();
       (this.shadowGround.material as THREE.Material).dispose();
@@ -641,6 +680,7 @@ export class ProceduralWorldGenerator {
     proceduralMaterialLibrary.disposeAll();
     proceduralTextureGenerator.disposeAll();
     vehicleModelFactory.disposeAll();
+    humanModelBuilder.disposeAll();
   }
 }
 

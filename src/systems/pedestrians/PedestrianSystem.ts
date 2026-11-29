@@ -8,9 +8,17 @@ import { getDistrictAt } from '../../world/maps/CityGenerator';
 import type { RegionManager } from '../../world/RegionManager';
 import type { TrafficLightSystem } from '../traffic/TrafficLightSystem';
 import { worldEnvironment } from '../WorldEnvironment/WorldEnvironmentManager';
+import { CIVILIAN_ARCHETYPE_IDS } from '../characters/CharacterCatalog';
 import { PedestrianGraph } from './PedestrianGraph';
 
-const VARIANTS = ['ped_0', 'ped_1', 'ped_2', 'ped_3'];
+const AMBIENT_POOL: string[] = [
+  ...CIVILIAN_ARCHETYPE_IDS,
+  'prof_urban_worker',
+  'prof_urban_worker',
+  'prof_police_patrol',
+  'prof_paramedic',
+  'prof_firefighter',
+];
 
 export class PedestrianSystem {
   private scene: Phaser.Scene;
@@ -88,7 +96,7 @@ export class PedestrianSystem {
   notifyAccidentNear(x: number, y: number, radius = 240): void {
     const rSq = radius * radius;
     for (const p of this.pedestrians) {
-      if (!p.alive) continue;
+      if (!p.alive || p.isIncapacitated) continue;
       const dx = p.x - x;
       const dy = p.y - y;
       const dSq = dx * dx + dy * dy;
@@ -100,6 +108,34 @@ export class PedestrianSystem {
     }
   }
 
+  notifyHornNear(x: number, y: number, radius = 155): void {
+    const rSq = radius * radius;
+    for (const p of this.pedestrians) {
+      if (!p.alive || p.isIncapacitated) continue;
+      const dx = p.x - x;
+      const dy = p.y - y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq <= rSq) {
+        if (dSq < rSq * 0.35 && (p.state === 'Crossing' || Math.random() < 0.4)) {
+          p.scareFrom(x, y, 1.8);
+        } else if (p.subAnimTimer <= 0 && p.fleeTimer <= 0) {
+          p.triggerCrouchReact(x, y, 1.0);
+        }
+      }
+    }
+  }
+
+  removePedestrianById(id: string): boolean {
+    const idx = this.pedestrians.findIndex((p) => p.id === id);
+    if (idx < 0) return false;
+    const p = this.pedestrians[idx];
+    this.deadTimers.delete(p.id);
+    this.stuckTrackers.delete(p.id);
+    p.destroy();
+    this.pedestrians.splice(idx, 1);
+    return true;
+  }
+
   update(
     dt: number,
     focusX: number,
@@ -107,7 +143,8 @@ export class PedestrianSystem {
     playerX: number,
     playerY: number,
     vehicles: VehicleEntity[],
-    policeCruisers: VehicleEntity[]
+    policeCruisers: VehicleEntity[],
+    avoidZones: Array<{ x: number; y: number; radius: number }> = []
   ): void {
     // 1. Spawn pedestrians on active sidewalk corners (scaled by weather & night crowd factor)
     const npcWeather = worldEnvironment.getNpcWeatherBehavior();
@@ -128,16 +165,24 @@ export class PedestrianSystem {
 
     const allVehicles = [...vehicles, ...policeCruisers];
 
-    // 3. Update pedestrian AI with LOD
+    const wallLookup = (qx: number, qy: number, qr: number) =>
+      this.regionManager.queryNearbySolidBuildings(qx, qy, qr);
+
+    // 3. Update pedestrian AI & ragdoll/knockback physics with LOD
     for (let i = this.pedestrians.length - 1; i >= 0; i--) {
       const p = this.pedestrians[i];
       const distFocus = Math.hypot(p.x - focusX, p.y - focusY);
+
+      // Step physics (gravity, ground clamp, ragdoll, getting_up) even when knocked down or dead
+      p.stepPhysics(dt, this.map.width, this.map.height, wallLookup);
 
       if (!p.alive) {
         this.stuckTrackers.delete(p.id);
         const t = (this.deadTimers.get(p.id) ?? 0) + dt;
         this.deadTimers.set(p.id, t);
-        if (t > 12 || distFocus > 1100) {
+        const maxDeadTime = p.protectedByEmergency ? 65 : 15;
+        const maxDeadDist = p.protectedByEmergency ? 2400 : 1100;
+        if (t > maxDeadTime || distFocus > maxDeadDist) {
           this.deadTimers.delete(p.id);
           p.destroy();
           this.pedestrians.splice(i, 1);
@@ -145,17 +190,30 @@ export class PedestrianSystem {
         continue;
       }
 
-      if (distFocus > (p.placedId ? 2400 : 1150)) {
+      if (distFocus > (p.placedId || p.protectedByEmergency ? 2400 : 1150)) {
         this.stuckTrackers.delete(p.id);
         p.destroy();
         this.pedestrians.splice(i, 1);
         continue;
       }
 
+      if (p.isIncapacitated) {
+        continue;
+      }
+
+      if (p.arrested) {
+        p.applyMotion(dt, 0, 0, this.map.width, this.map.height, p.lookAngle);
+        continue;
+      }
+
+      if (p.protectedByEmergency && p.emergencyRole !== 'civilian') {
+        continue;
+      }
+
       const nearbyWalls = this.regionManager.queryNearbySolidBuildings(p.x, p.y, 32);
 
       if (distFocus < 760) {
-        this.updateNearPedestrian(dt, p, playerX, playerY, allVehicles, nearbyWalls);
+        this.updateNearPedestrian(dt, p, playerX, playerY, allVehicles, nearbyWalls, avoidZones);
       } else if (!p.fixedGuard) {
         this.updateDistantPedestrian(dt, p);
       }
@@ -202,10 +260,20 @@ export class PedestrianSystem {
     playerX: number,
     playerY: number,
     vehicles: VehicleEntity[],
-    nearbyWalls: Array<{ x: number; y: number; w: number; h: number }>
+    nearbyWalls: Array<{ x: number; y: number; w: number; h: number }>,
+    avoidZones: Array<{ x: number; y: number; radius: number }>
   ): void {
     this.ensureRoute(p);
     if (p.chatCooldown > 0) p.chatCooldown -= dt;
+
+    for (let z = 0; z < avoidZones.length; z++) {
+      const zone = avoidZones[z];
+      const dz = Math.hypot(p.x - zone.x, p.y - zone.y);
+      if (dz < zone.radius) {
+        p.scareFrom(zone.x, zone.y, 2.2);
+        break;
+      }
+    }
 
     // 1. Panic / Fleeing takes top priority
     if (p.fleeTimer > 0) {
@@ -226,7 +294,7 @@ export class PedestrianSystem {
       return;
     }
 
-    // 2. Reacting to nearby police sirens or reckless speeding cars
+    // 2. Reacting to nearby police sirens, police presence, or reckless speeding cars
     for (let v = 0; v < vehicles.length; v++) {
       const veh = vehicles[v];
       const dv = Math.hypot(veh.x - p.x, veh.y - p.y);
@@ -234,9 +302,16 @@ export class PedestrianSystem {
         p.scareFrom(veh.x, veh.y, 2.8);
         return;
       }
-      if (veh.sirenActive && dv < 175 && p.reactTimer <= 0) {
-        p.reactToEvent(veh.x, veh.y, 1.4);
+      if (veh.sirenActive && dv < 185 && p.reactTimer <= 0) {
+        p.reactToEvent(veh.x, veh.y, 1.5);
       }
+    }
+
+    if (p.subAnimTimer > 0) {
+      p.subAnimTimer -= dt;
+      p.applyMotion(dt, 0, 0, this.map.width, this.map.height, p.lookAngle);
+      if (p.subAnimTimer <= 0) p.state = 'Walking';
+      return;
     }
 
     if (p.reactTimer > 0) {
@@ -339,34 +414,43 @@ export class PedestrianSystem {
       return;
     }
 
-    // 6. Social Chatting check with another nearby pedestrian on sidewalk (skipped in rain/storm)
+    // 6. Social Chatting or Waving check with another nearby pedestrian on sidewalk (skipped in rain/storm)
     if (
       !isCrosswalk &&
       !worldEnvironment.getNpcWeatherBehavior().skipIdlePauses &&
       p.personality === 'social' &&
       p.chatCooldown <= 0
     ) {
-      const neighbors = this.pedGrid.queryRadius(p.x, p.y, 34);
+      const neighbors = this.pedGrid.queryRadius(p.x, p.y, 44);
       for (const other of neighbors) {
         if (
           other.id !== p.id &&
           other.alive &&
+          !other.isIncapacitated &&
           other.state === 'Walking' &&
           other.chatCooldown <= 0 &&
-          other.fleeTimer <= 0 &&
-          Math.random() < 0.04
+          other.fleeTimer <= 0
         ) {
-          const dur = 2.8 + Math.random() * 2.4;
-          p.state = 'Chatting';
-          p.pauseTimer = dur;
-          p.chatCooldown = 14;
-          p.lookAngle = Math.atan2(other.y - p.y, other.x - p.x);
+          const distPeer = Math.hypot(other.x - p.x, other.y - p.y);
+          if (distPeer <= 32 && Math.random() < 0.045) {
+            const dur = 2.8 + Math.random() * 2.4;
+            p.state = 'Chatting';
+            p.pauseTimer = dur;
+            p.chatCooldown = 14;
+            p.lookAngle = Math.atan2(other.y - p.y, other.x - p.x);
 
-          other.state = 'Chatting';
-          other.pauseTimer = dur;
-          other.chatCooldown = 14;
-          other.lookAngle = Math.atan2(p.y - other.y, p.x - other.x);
-          return;
+            other.state = 'Chatting';
+            other.pauseTimer = dur;
+            other.chatCooldown = 14;
+            other.lookAngle = Math.atan2(p.y - other.y, p.x - other.x);
+            return;
+          } else if (distPeer > 32 && Math.random() < 0.018) {
+            p.triggerWave(other.x, other.y, 1.25);
+            p.chatCooldown = 10;
+            other.triggerWave(p.x, p.y, 1.25);
+            other.chatCooldown = 10;
+            return;
+          }
         }
       }
     }
@@ -547,7 +631,7 @@ export class PedestrianSystem {
 
     if (Math.hypot(sx - focusX, sy - focusY) < 230) return;
 
-    const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
+    const variant = AMBIENT_POOL[Math.floor(Math.random() * AMBIENT_POOL.length)];
     const ped = new PedestrianEntity(this.scene, `ped_${this.nextId++}`, variant, sx, sy);
     if (nextNode) {
       this.assignNewRoute(ped, nextNode.id);

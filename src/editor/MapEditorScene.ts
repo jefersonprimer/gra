@@ -1680,6 +1680,7 @@ export class MapEditorScene extends Phaser.Scene {
     } else if (preset.group === 'marker') {
       if (preset.markerKind === 'player_start') this.map.playerStartPos = { x, y };
       else if (preset.markerKind === 'hospital') this.map.hospitalPos = { x, y };
+      else if (preset.markerKind === 'fire_station') this.map.fireStationPos = { x, y };
       else this.map.policeStationPos = { x, y };
     }
   }
@@ -1808,6 +1809,7 @@ export class MapEditorScene extends Phaser.Scene {
       const y = this.snapValue(clampedY, 26);
       if (p.markerKind === 'player_start') this.map.playerStartPos = { x, y };
       else if (p.markerKind === 'hospital') this.map.hospitalPos = { x, y };
+      else if (p.markerKind === 'fire_station') this.map.fireStationPos = { x, y };
       else this.map.policeStationPos = { x, y };
     } else if (p.kind === 'custom') {
       const x = this.snapValue(clampedX, 26);
@@ -2932,6 +2934,9 @@ export class MapEditorScene extends Phaser.Scene {
       drawMarker(this.map.playerStartPos.x, this.map.playerStartPos.y, 0xf59e0b, 'SPAWN');
       drawMarker(this.map.hospitalPos.x, this.map.hospitalPos.y, 0xef4444, 'HOSPITAL');
       drawMarker(this.map.policeStationPos.x, this.map.policeStationPos.y, 0x3b82f6, 'DELEGACIA');
+      if (this.map.fireStationPos) {
+        drawMarker(this.map.fireStationPos.x, this.map.fireStationPos.y, 0xf97316, 'BOMBEIROS');
+      }
     } else {
       for (const sp of this.customSpritePool.values()) {
         sp.setVisible(false);

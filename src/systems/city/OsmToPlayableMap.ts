@@ -836,6 +836,14 @@ export function convertImportedCityToPlayableMap(
         )
       : findNearestRoadNodePos(width * 0.55, height * 0.55, roadNodes);
 
+  const firePoi = poisList.find((p) => {
+    const lower = (p.name ?? '').toLowerCase();
+    return p.category === 'public_service' && (lower.includes('bombeiro') || lower.includes('fire'));
+  }) ?? poisList.find((p) => (p.name ?? '').toLowerCase().includes('bombeiro'));
+  const fireStationPos = firePoi
+    ? findNearestRoadNodePos(firePoi.x, firePoi.y, roadNodes)
+    : findNearestRoadNodePos(width * 0.64, height * 0.42, roadNodes);
+
   // Add editable pickups near landmarks, banks, hospitals, pharmacies & police
   const pickups: PickupSpawn[] = [];
   const addPickup = (
@@ -986,6 +994,7 @@ export function convertImportedCityToPlayableMap(
     parkedSpots,
     hospitalPos,
     policeStationPos,
+    fireStationPos,
     playerStartPos,
     osmVectorBase: scaled,
     osmLayerVisibility: {

@@ -45,9 +45,9 @@ export function buildProceduralHouse(
   const bodyX = garageW > 0 ? -garageW * 0.28 : 0;
   const bodyZ = b.hasYard ? -marginD * 0.28 : 0;
 
-  // Real-world metric scale: 1 floor = 28.5 units (~2.7m floor-to-floor), plinth = 2.5u
-  const floorH = 28.5;
-  const plinthH = 2.6;
+  // Real-world metric scale aligned with ~22.9u characters: 1 floor = 35u (~2.7m), plinth = 2.8u
+  const floorH = 35.0;
+  const plinthH = 2.8;
   const totalWallH = floors * floorH;
   const roofH =
     b.roofStyle === 'flat_slab'
@@ -144,11 +144,11 @@ export function buildProceduralHouse(
     }
   }
 
-  // 3. Doors & windows at realistic human scale (doorH = 22.5u ≈ 2.10m)
+  // 3. Doors & windows at realistic human scale (doorH = 27.5u vs ~22.9u human)
   const winCountFront = Math.max(1, Math.min(3, Math.floor(bodyW / 18)));
   const winCountSide = Math.max(1, Math.min(3, Math.floor(bodyD / 18)));
-  const doorW = Math.min(11.5, Math.max(8.5, bodyW * 0.24));
-  const doorH = 22.5;
+  const doorW = Math.min(12.5, Math.max(9.5, bodyW * 0.25));
+  const doorH = 27.5;
   const frontZ = bodyD * 0.5 + (hasWing ? 2.4 : 0);
 
   // Front veranda / alpendre with columns on traditional & medium/yard houses
@@ -314,7 +314,7 @@ export function buildProceduralHouse(
 
   if (lod === 'near') {
     if (b.seed % 2 === 0 && bodyW > 24) {
-      addAcCondenserUnits(bodyGroup, bodyW * 0.5 + 2.2, plinthH + 14, 0, 1);
+      addAcCondenserUnits(bodyGroup, bodyW * 0.5 + 2.2, plinthH + 17.5, 0, 1);
     }
     if (b.seed % 4 === 1) {
       addRooftopAntenna(bodyGroup, -bodyW * 0.28, roofBaseY + roofH * 0.65, -bodyD * 0.22, 14, false);
@@ -324,7 +324,7 @@ export function buildProceduralHouse(
   // 5. Attached Garage (garagem lateral coberta)
   if (garageW > 0) {
     const gD = Math.max(18, bodyD * 0.82);
-    const gH = 25.5; // clearance for SUV/pickup
+    const gH = 29.5; // clearance for SUV/pickup
     const gx = bodyX + bodyW * 0.5 + garageW * 0.45;
     const gz = bodyZ + bodyD * 0.08;
     addPartBox(group, garageW, gH, gD, gx, plinthH + gH * 0.5, gz, wallMat);
@@ -343,7 +343,7 @@ export function buildProceduralHouse(
     // Slatted garage roller/tilt door (portão basculante)
     const rollerMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0x475569);
     const doorSurfW = garageW * 0.8;
-    const doorSurfH = 21.0;
+    const doorSurfH = 24.5;
     addPartBox(group, doorSurfW, doorSurfH, 1.4, gx, plinthH + doorSurfH * 0.5, gz + gD * 0.5 + 0.35, rollerMat, {
       castShadow: false,
     });

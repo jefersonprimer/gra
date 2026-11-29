@@ -25,8 +25,8 @@ export function buildProceduralHighrise(
   const w = Math.max(28, b.w);
   const d = Math.max(28, b.d);
   const floors = Math.max(3, Math.min(15, b.floors));
-  const groundH = 38.0;
-  const upperFloorH = 28.0;
+  const groundH = 44.0;
+  const upperFloorH = 33.0;
   const upperFloors = floors - 1;
   const towerH = upperFloors * upperFloorH;
 
@@ -52,7 +52,7 @@ export function buildProceduralHighrise(
   // 1. Ground-floor podium / commercial base (térreo comercial / hall)
   addPartBox(group, w, groundH, d, 0, groundH * 0.5, 0, podiumMat);
   addPartBox(group, w + 3.2, 2.8, d + 3.2, 0, groundH + 0.6, 0, accentMat, { castShadow: false });
-  addEntranceDoor(group, 0, d * 0.5, Math.min(18, w * 0.34), 25.0, b.accentColor, true, true, {
+  addEntranceDoor(group, 0, d * 0.5, Math.min(18, w * 0.34), 28.0, b.accentColor, true, true, {
     lod,
   });
 

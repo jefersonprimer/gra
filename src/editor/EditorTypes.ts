@@ -43,7 +43,7 @@ export type EditorObjectKind =
   | { group: 'gas_pump'; label: string }
   | { group: 'pickup'; kind: 'health' | 'armor' | 'cash' | 'weapon'; weaponId?: WeaponId; amount: number; label: string }
   | { group: 'parked_car'; specId: string; label: string }
-  | { group: 'marker'; markerKind: 'player_start' | 'hospital' | 'police_station'; label: string };
+  | { group: 'marker'; markerKind: 'player_start' | 'hospital' | 'police_station' | 'fire_station'; label: string };
 
 export interface EditorLayerState {
   id: EditorLayerId;
@@ -223,4 +223,5 @@ export const EDITOR_OBJECT_PRESETS: EditorObjectKind[] = [
   { group: 'marker', markerKind: 'player_start', label: 'Spawn Jogador' },
   { group: 'marker', markerKind: 'hospital', label: 'Ponto Hospital' },
   { group: 'marker', markerKind: 'police_station', label: 'Ponto Delegacia' },
+  { group: 'marker', markerKind: 'fire_station', label: 'Ponto Bombeiros' },
 ];

@@ -164,6 +164,10 @@ export class PoliceSystem {
     return this.roadblocks;
   }
 
+  isPlayerSurrendering(): boolean {
+    return this.playerSurrendering;
+  }
+
   getEvadeRatio(): number {
     if (this.dispatch.wantedLevel === 0) return 0;
     return this.dispatch.getSearchRemainingRatio();
@@ -668,7 +672,16 @@ export class PoliceSystem {
           c.vy *= 0.2;
           const offX = c.x + Math.cos(c.angle + Math.PI / 2) * 24;
           const offY = c.y + Math.sin(c.angle + Math.PI / 2) * 24;
-          const cop = new PoliceEntity(this.scene, `cop_${this.nextId++}`, 'police', offX, offY, 65);
+          const useTac = this.dispatch.wantedLevel >= 3;
+          const cop = new PoliceEntity(
+            this.scene,
+            `cop_${this.nextId++}`,
+            'police',
+            offX,
+            offY,
+            useTac ? 85 : 65,
+            useTac ? 'prof_police_tactical' : 'prof_police_patrol'
+          );
           cop.state = 'foot_pursuit';
           this.officers.push(cop);
         }
@@ -684,7 +697,10 @@ export class PoliceSystem {
       const dist = Math.hypot(cop.x - playerX, cop.y - playerY);
 
       if (!cop.alive || dist > 1200 || this.dispatch.wantedLevel === 0) {
-        if (!cop.alive && dist < 900) continue;
+        if (!cop.alive && dist < 900) {
+          cop.stepPhysics(dt, this.map.width, this.map.height, this.wallQuery);
+          continue;
+        }
         cop.destroy();
         this.officers.splice(i, 1);
         continue;
@@ -1023,7 +1039,16 @@ export class PoliceSystem {
     // Spawn 1 roadblock officer behind the cruiser
     const guardX = Phaser.Math.Clamp(node.x + Math.cos(roadAngle) * 32, 30, this.map.width - 30);
     const guardY = Phaser.Math.Clamp(node.y + Math.sin(roadAngle) * 32, 30, this.map.height - 30);
-    const guard = new PoliceEntity(this.scene, `cop_${this.nextId++}`, 'police', guardX, guardY, 70);
+    const useTacGuard = this.dispatch.wantedLevel >= 3;
+    const guard = new PoliceEntity(
+      this.scene,
+      `cop_${this.nextId++}`,
+      'police',
+      guardX,
+      guardY,
+      useTacGuard ? 90 : 70,
+      useTacGuard ? 'prof_police_tactical' : 'prof_police_patrol'
+    );
     guard.state = 'roadblock_guard';
     guard.roadblockAnchor = { x: guardX, y: guardY };
     guard.angle = roadAngle + Math.PI;
@@ -1779,7 +1804,19 @@ export class PoliceSystem {
       }
     }
     if (!found) return;
-    this.officers.push(new PoliceEntity(this.scene, `cop_${this.nextId++}`, 'police', ox, oy, 65));
+    const useTacSpawn =
+      this.dispatch.wantedLevel >= 4 || (this.dispatch.wantedLevel >= 3 && Math.random() < 0.6);
+    this.officers.push(
+      new PoliceEntity(
+        this.scene,
+        `cop_${this.nextId++}`,
+        'police',
+        ox,
+        oy,
+        useTacSpawn ? 85 : 65,
+        useTacSpawn ? 'prof_police_tactical' : 'prof_police_patrol'
+      )
+    );
   }
 
   clearAll(): void {

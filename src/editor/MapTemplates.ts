@@ -89,6 +89,7 @@ export function createEmptyGridMap(
     playerStartPos: { x: Math.round(width * 0.5), y: Math.round(height * 0.5) },
     hospitalPos: { x: Math.round(width * 0.25), y: Math.round(height * 0.25) },
     policeStationPos: { x: Math.round(width * 0.75), y: Math.round(height * 0.25) },
+    fireStationPos: { x: Math.round(width * 0.75), y: Math.round(height * 0.72) },
   };
 }
 
@@ -215,6 +216,7 @@ export function createStarterCityMap(name = 'Costa Dourada (Starter)'): CityMapD
   map.playerStartPos = { x: 17 * ts + 26, y: 20 * ts + 26 };
   map.policeStationPos = { x: 32 * ts + 26, y: 24 * ts };
   map.hospitalPos = { x: 8 * ts, y: 20 * ts };
+  map.fireStationPos = { x: 32 * ts + 26, y: 34 * ts };
 
   map.parkedSpots.push({
     x: 35 * ts,

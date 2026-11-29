@@ -1,3 +1,4 @@
+import type { EmergencyHudSnapshot, PlayerDownedStatus } from '../../systems/emergency/EmergencyTypes';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import type { PoliceHudSnapshot } from '../../systems/police/CrimeTypes';
 import type { EnvironmentHudSnapshot } from '../../systems/WorldEnvironment/EnvironmentTypes';
@@ -61,6 +62,11 @@ export interface MinimapEntityDot {
   kind:
     | 'player'
     | 'police'
+    | 'ambulance'
+    | 'fire_truck'
+    | 'incident_medical'
+    | 'incident_fire'
+    | 'incident_police'
     | 'roadblock'
     | 'last_known'
     | 'objective'
@@ -118,6 +124,8 @@ export interface HudSnapshot {
   gps?: GpsHudSnapshot;
   police?: PoliceHudSnapshot;
   environment?: EnvironmentHudSnapshot;
+  emergency?: EmergencyHudSnapshot;
+  playerDowned?: PlayerDownedStatus | null;
 }
 
 export interface MissionResultPayload {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Map, Volume2, VolumeX } from 'lucide-react';
+import { Check, Map, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import type { HudSnapshot } from '../../engine/core/Types';
+import { AudioSettingsPanel } from './AudioSettingsPanel';
 
 interface PauseMenuProps {
   hud: HudSnapshot;
@@ -28,6 +29,7 @@ export function PauseMenu({
   onReturnToEditor,
 }: PauseMenuProps) {
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [showAudioSettings, setShowAudioSettings] = useState(false);
 
   const handleSave = () => {
     onSave();
@@ -57,49 +59,58 @@ export function PauseMenu({
         </div>
 
         {/* Actions Grid */}
-        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
           <button
             type="button"
             onClick={onOpenMap}
-            className="flex items-center justify-center gap-2 rounded border border-fuchsia-500/60 bg-fuchsia-500/10 px-4 py-2.5 text-sm font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-2 rounded border border-fuchsia-500/60 bg-fuchsia-500/10 px-3 py-2.5 text-sm font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 transition-colors cursor-pointer"
           >
-            <Map className="h-4 w-4" />
-            Mapa &amp; GPS (M)
+            <Map className="h-4 w-4 shrink-0" />
+            <span>Mapa (M)</span>
           </button>
 
           <button
             type="button"
             onClick={handleSave}
-            className="flex items-center justify-center gap-2 rounded border border-slate-700 bg-[#161c28] px-4 py-2.5 text-sm font-medium hover:border-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-2 rounded border border-slate-700 bg-[#161c28] px-3 py-2.5 text-sm font-medium hover:border-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
           >
-            {savedFeedback && <Check className="h-4 w-4 text-emerald-400" />}
-            {savedFeedback ? 'Progresso Salvo' : 'Salvar Progresso'}
+            {savedFeedback && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
+            <span>{savedFeedback ? 'Salvo' : 'Salvar'}</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleMute}
-            className="flex items-center justify-center gap-2 rounded border border-slate-700 bg-[#161c28] px-4 py-2.5 text-sm font-medium hover:border-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-2 rounded border border-slate-700 bg-[#161c28] px-3 py-2.5 text-sm font-medium hover:border-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
           >
-            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            {muted ? 'Áudio: Mudo' : 'Áudio: Ativo'}
+            {muted ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0" />}
+            <span>{muted ? 'Mudo' : 'Som Ativo'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowAudioSettings(true)}
+            className="flex items-center justify-center gap-2 rounded border border-cyan-500/45 bg-[#121a28] px-3 py-2.5 text-sm font-medium text-cyan-200 hover:border-cyan-400 hover:bg-cyan-500/15 transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="h-4 w-4 shrink-0" />
+            <span>Mixagem</span>
           </button>
 
           {hud.isPlaytest && onReturnToEditor ? (
             <button
               type="button"
               onClick={onReturnToEditor}
-              className="rounded border border-amber-400/70 bg-amber-400/15 px-4 py-2.5 text-sm font-semibold text-amber-300 hover:bg-amber-400/25 transition-colors cursor-pointer"
+              className="rounded border border-amber-400/70 bg-amber-400/15 px-3 py-2.5 text-sm font-semibold text-amber-300 hover:bg-amber-400/25 transition-colors cursor-pointer"
             >
-              Voltar ao Editor
+              Ao Editor
             </button>
           ) : (
             <button
               type="button"
               onClick={onReturnToTitle}
-              className="rounded border border-slate-700 bg-[#161c28] px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-red-400 hover:text-red-300 transition-colors cursor-pointer"
+              className="rounded border border-slate-700 bg-[#161c28] px-3 py-2.5 text-sm font-medium text-slate-300 hover:border-red-400 hover:text-red-300 transition-colors cursor-pointer"
             >
-              Menu Principal
+              Menu Inicial
             </button>
           )}
         </div>
@@ -158,13 +169,17 @@ export function PauseMenu({
         {/* Controls Reference */}
         <div className="mt-5 pt-4 border-t border-slate-800 text-xs text-slate-400 grid grid-cols-2 sm:grid-cols-3 gap-y-1.5 gap-x-4 font-mono-tabular">
           <span>WASD / Setas: Mover / Dirigir</span>
-          <span>E: Entrar ou sair de veículo</span>
+          <span>E: Entrar em veículo / interior</span>
           <span>Mouse + Clique: Mirar e atirar</span>
           <span>Q / Scroll: Trocar arma</span>
           <span>R: Render-se · F: Assaltar / Buzina</span>
           <span>M: Mapa &amp; GPS · Espaço: Drift · ESC: Pausar</span>
         </div>
       </div>
+
+      {showAudioSettings && (
+        <AudioSettingsPanel onClose={() => setShowAudioSettings(false)} />
+      )}
     </div>
   );
 }

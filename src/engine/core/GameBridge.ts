@@ -4,6 +4,8 @@ import { MapEditorScene } from '../../editor/MapEditorScene';
 import { CityScene } from '../../games/city/CityScene';
 import { Gta1Scene } from '../../games/gta1/Gta1Scene';
 import type { ImportedCityBundle, OsmLayerId } from '../../systems/city/CityTypes';
+import type { EmergencyHudSnapshot } from '../../systems/emergency/EmergencyTypes';
+import type { SpontaneousIncidentKind } from '../../systems/emergency/SpontaneousIncidentSystem';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import type { RoadGenerationConfig, RoadProceduralOverride } from '../../systems/roads/RoadConfig';
 import { proceduralWorldGenerator } from '../../systems/ProceduralWorldGenerator/ProceduralWorldGenerator';
@@ -557,6 +559,24 @@ class GameBridgeService {
 
   editorListBairros(): string[] {
     return this.editorScene?.listBairros() ?? [];
+  }
+
+  // ===== Emergency Dispatch Bridge =====
+
+  getEmergencySnapshot(): EmergencyHudSnapshot | undefined {
+    return this.gameScene?.getEmergencySnapshot();
+  }
+
+  triggerSpontaneousEmergency(kind: SpontaneousIncidentKind): boolean {
+    return this.gameScene?.triggerSpontaneousEmergency(kind) ?? false;
+  }
+
+  setSpontaneousEmergenciesEnabled(enabled: boolean): void {
+    this.gameScene?.setSpontaneousEmergenciesEnabled(enabled);
+  }
+
+  skipEmergencyHospitalWait(): void {
+    this.gameScene?.skipEmergencyHospitalWait();
   }
 }
 
