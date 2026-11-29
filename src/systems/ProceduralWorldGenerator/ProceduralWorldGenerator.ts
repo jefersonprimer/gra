@@ -1,0 +1,453 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { detectSoftwareWebGL } from '../../editor/GlbTopDownConverter';
+import type { CityMapData } from '../../world/districts/DistrictTypes';
+import type { SignalColor } from '../traffic/TrafficLightSystem';
+import { sharedArchGeos } from './BuildingParts';
+import { proceduralGrassGenerator } from './GrassGenerator';
+import { proceduralMaterialLibrary } from './MaterialLibrary';
+import { proceduralCollisionManager } from './ProceduralCollisionManager';
+import {
+  DEFAULT_PROCEDURAL_OPTIONS,
+  type ProceduralBuildingPlacement,
+  type ProceduralUrbanObjectPlacement,
+  type ProceduralVegetationPlacement,
+  type ProceduralWorldData,
+  type ProceduralWorldGenerationOptions,
+  type ProceduralWorldPerformanceStats,
+  type ProceduralWorldPreview,
+} from './ProceduralWorldTypes';
+import { proceduralRoadObjectGenerator } from './RoadObjectGenerator';
+import { proceduralTextureGenerator } from './TextureGenerator';
+import { proceduralTrafficObjectGenerator } from './TrafficObjectGenerator';
+import { proceduralTreeGenerator } from './TreeGenerator';
+import { proceduralWorldDistribution } from './WorldDistribution';
+import { WorldChunkManager } from './WorldChunkManager';
+
+export interface WorldCameraSyncState {
+  centerX: number;
+  centerY: number;
+  viewWidth: number;
+  viewHeight: number;
+  zoom: number;
+  pitchDeg?: number;
+  yawDeg?: number;
+}
+
+/**
+ * Facade & 2.5D/3D WebGL renderer for the Procedural World Generator system.
+ * Coordinates generation, preview diffs, selective region regeneration,
+ * Three.js lighting/shadow pipeline, chunk streaming, and collisions.
+ */
+export class ProceduralWorldGenerator {
+  private renderer: THREE.WebGLRenderer | null = null;
+  private scene: THREE.Scene | null = null;
+  private camera: THREE.OrthographicCamera | null = null;
+  private pmremTarget: THREE.WebGLRenderTarget | null = null;
+  private worldGroup: THREE.Group | null = null;
+  private shadowGround: THREE.Mesh | null = null;
+  private dirLight: THREE.DirectionalLight | null = null;
+  private chunkMgr: WorldChunkManager | null = null;
+  private isSoftwareGl = false;
+  private startTimeMs = Date.now();
+  private lastStats: ProceduralWorldPerformanceStats = {
+    activeChunks: 0,
+    totalChunks: 0,
+    visibleBuildings: 0,
+    instancedMeshes: 0,
+    totalInstances: 0,
+    drawCalls: 0,
+    lastBuildMs: 0,
+    isSoftwareWebGL: false,
+  };
+
+  /**
+   * Generates or regenerates procedural world data for the given map and scope,
+   * preserving locked & manual edits and syncing collisions/access points.
+   */
+  generateForMap(
+    map: CityMapData,
+    partialOpts?: Partial<ProceduralWorldGenerationOptions>
+  ): ProceduralWorldData {
+    const data = proceduralWorldDistribution.generateWorld(map, partialOpts, map.proceduralWorld);
+    map.proceduralWorld = data;
+    proceduralCollisionManager.syncCollisionsIntoMap(map, data);
+    if (this.chunkMgr) {
+      this.chunkMgr.loadData(data, map.regionSize || 800);
+    }
+    return data;
+  }
+
+  /**
+   * Computes a non-destructive preview before applying procedural generation to the map.
+   */
+  previewGeneration(
+    map: CityMapData,
+    partialOpts?: Partial<ProceduralWorldGenerationOptions>
+  ): ProceduralWorldPreview {
+    const opts: ProceduralWorldGenerationOptions = {
+      ...DEFAULT_PROCEDURAL_OPTIONS,
+      ...(map.proceduralWorld?.options ?? {}),
+      ...partialOpts,
+    };
+    const existing = map.proceduralWorld;
+    const regionSize = map.regionSize || 800;
+
+    let scopeLabel = 'Todo o Mapa';
+    let regionBounds = { minX: 0, minY: 0, maxX: map.width, maxY: map.height };
+    if (opts.targetScope === 'region') {
+      const rx = opts.targetRegionX ?? 0;
+      const ry = opts.targetRegionY ?? 0;
+      scopeLabel = `Região (${rx}, ${ry})`;
+      regionBounds = {
+        minX: rx * regionSize,
+        minY: ry * regionSize,
+        maxX: Math.min(map.width, (rx + 1) * regionSize),
+        maxY: Math.min(map.height, (ry + 1) * regionSize),
+      };
+    } else if (opts.targetScope === 'bairro') {
+      scopeLabel = `Bairro: ${opts.targetBairro ?? 'Centro'}`;
+    }
+
+    const previewData = proceduralWorldDistribution.generateWorld(map, opts, existing);
+    const oldBIds = new Set((existing?.buildings ?? []).map((b) => b.id));
+    const newBIds = new Set(previewData.buildings.map((b) => b.id));
+
+    let preserved = 0;
+    let toReplace = 0;
+    for (const b of existing?.buildings ?? []) {
+      if (newBIds.has(b.id)) preserved++;
+      else toReplace++;
+    }
+    let toAdd = 0;
+    for (const b of previewData.buildings) {
+      if (!oldBIds.has(b.id)) toAdd++;
+    }
+
+    const oldVIds = new Set((existing?.vegetation ?? []).map((v) => v.id));
+    const oldUIds = new Set((existing?.urbanObjects ?? []).map((u) => u.id));
+    const vegAdded = previewData.vegetation.filter((v) => !oldVIds.has(v.id)).length;
+    const urbanAdded = previewData.urbanObjects.filter((u) => !oldUIds.has(u.id)).length;
+
+    const sampleBuildings = previewData.buildings
+      .filter((b) => !oldBIds.has(b.id))
+      .slice(0, 120);
+
+    return {
+      scopeLabel,
+      regionBounds,
+      buildingsToReplace: toReplace,
+      buildingsToAdd: toAdd,
+      buildingsPreserved: preserved,
+      vegetationToAdd: vegAdded,
+      urbanObjectsToAdd: urbanAdded,
+      accessPointsCount: previewData.accessPoints.length,
+      sampleBuildings,
+      data: previewData,
+    };
+  }
+
+  /**
+   * Commits a previously computed preview directly onto the map & loads chunks.
+   */
+  commitPreview(map: CityMapData, preview: ProceduralWorldPreview): ProceduralWorldData {
+    map.proceduralWorld = preview.data;
+    proceduralCollisionManager.syncCollisionsIntoMap(map, preview.data);
+    if (this.chunkMgr) {
+      this.chunkMgr.loadData(preview.data, map.regionSize || 800);
+    }
+    return preview.data;
+  }
+
+  /**
+   * Ensures a map has procedural world data (used automatically when launching gameplay/editor).
+   */
+  ensureGenerated(map: CityMapData): ProceduralWorldData {
+    if (map.proceduralWorld && (map.proceduralWorld.buildings.length > 0 || map.proceduralWorld.vegetation.length > 0)) {
+      proceduralCollisionManager.syncCollisionsIntoMap(map, map.proceduralWorld);
+      if (this.chunkMgr) {
+        this.chunkMgr.loadData(map.proceduralWorld, map.regionSize || 800);
+      }
+      return map.proceduralWorld;
+    }
+    return this.generateForMap(map, { targetScope: 'full_map' });
+  }
+
+  // ===== Manual Editing & Locking Helpers =====
+
+  setBuildingLocked(map: CityMapData, buildingId: string, locked: boolean): void {
+    const b = map.proceduralWorld?.buildings.find((x) => x.id === buildingId);
+    if (b) b.locked = locked;
+  }
+
+  updateBuilding(
+    map: CityMapData,
+    buildingId: string,
+    patch: Partial<ProceduralBuildingPlacement>
+  ): ProceduralBuildingPlacement | null {
+    const b = map.proceduralWorld?.buildings.find((x) => x.id === buildingId);
+    if (!b) return null;
+    Object.assign(b, patch);
+    b.regionX = Math.floor(b.x / (map.regionSize || 800));
+    b.regionY = Math.floor(b.y / (map.regionSize || 800));
+    b.heightPx = b.floors * 11 + (b.roofStyle === 'flat_slab' ? 4 : 8);
+    if (map.proceduralWorld) {
+      map.proceduralWorld.accessPoints = proceduralWorldDistribution.buildInteractiveAccessPoints(
+        map.proceduralWorld.buildings
+      );
+      proceduralCollisionManager.syncCollisionsIntoMap(map, map.proceduralWorld);
+      this.chunkMgr?.loadData(map.proceduralWorld, map.regionSize || 800);
+    }
+    return b;
+  }
+
+  removePlacement(map: CityMapData, id: string): boolean {
+    if (!map.proceduralWorld) return false;
+    const before =
+      map.proceduralWorld.buildings.length +
+      map.proceduralWorld.vegetation.length +
+      map.proceduralWorld.urbanObjects.length;
+    map.proceduralWorld.buildings = map.proceduralWorld.buildings.filter((x) => x.id !== id);
+    map.proceduralWorld.vegetation = map.proceduralWorld.vegetation.filter((x) => x.id !== id);
+    map.proceduralWorld.urbanObjects = map.proceduralWorld.urbanObjects.filter((x) => x.id !== id);
+    const after =
+      map.proceduralWorld.buildings.length +
+      map.proceduralWorld.vegetation.length +
+      map.proceduralWorld.urbanObjects.length;
+    if (before !== after) {
+      map.proceduralWorld.accessPoints = proceduralWorldDistribution.buildInteractiveAccessPoints(
+        map.proceduralWorld.buildings
+      );
+      proceduralCollisionManager.syncCollisionsIntoMap(map, map.proceduralWorld);
+      this.chunkMgr?.loadData(map.proceduralWorld, map.regionSize || 800);
+      return true;
+    }
+    return false;
+  }
+
+  addManualBuilding(map: CityMapData, b: ProceduralBuildingPlacement): void {
+    if (!map.proceduralWorld) {
+      map.proceduralWorld = proceduralWorldDistribution.generateWorld(map, {
+        enableBuildings: false,
+        enableVegetation: false,
+        enableUrbanObjects: false,
+      });
+    }
+    b.manual = true;
+    b.locked = true;
+    map.proceduralWorld.buildings.push(b);
+    map.proceduralWorld.accessPoints = proceduralWorldDistribution.buildInteractiveAccessPoints(
+      map.proceduralWorld.buildings
+    );
+    proceduralCollisionManager.syncCollisionsIntoMap(map, map.proceduralWorld);
+    this.chunkMgr?.loadData(map.proceduralWorld, map.regionSize || 800);
+  }
+
+  addManualVegetation(map: CityMapData, v: ProceduralVegetationPlacement): void {
+    if (!map.proceduralWorld) {
+      map.proceduralWorld = proceduralWorldDistribution.generateWorld(map, {
+        enableBuildings: false,
+        enableVegetation: false,
+        enableUrbanObjects: false,
+      });
+    }
+    v.manual = true;
+    v.locked = true;
+    map.proceduralWorld.vegetation.push(v);
+    proceduralCollisionManager.syncCollisionsIntoMap(map, map.proceduralWorld);
+    this.chunkMgr?.loadData(map.proceduralWorld, map.regionSize || 800);
+  }
+
+  addManualUrbanObject(map: CityMapData, u: ProceduralUrbanObjectPlacement): void {
+    if (!map.proceduralWorld) {
+      map.proceduralWorld = proceduralWorldDistribution.generateWorld(map, {
+        enableBuildings: false,
+        enableVegetation: false,
+        enableUrbanObjects: false,
+      });
+    }
+    u.manual = true;
+    u.locked = true;
+    map.proceduralWorld.urbanObjects.push(u);
+    proceduralCollisionManager.syncCollisionsIntoMap(map, map.proceduralWorld);
+    this.chunkMgr?.loadData(map.proceduralWorld, map.regionSize || 800);
+  }
+
+  // ===== Three.js 2.5D Viewport Lifecycle =====
+
+  mountViewport(canvas: HTMLCanvasElement, width: number, height: number): boolean {
+    this.unmountViewport();
+    try {
+      this.isSoftwareGl = detectSoftwareWebGL();
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: !this.isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+      renderer.setClearColor(0x000000, 0);
+      renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(Math.max(1, width), Math.max(1, height), false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = !this.isSoftwareGl;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      if (!this.isSoftwareGl) {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        this.pmremTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+        scene.environment = this.pmremTarget.texture;
+        pmrem.dispose();
+      }
+
+      // Brazilian daylight lighting rig (warm sun + cool sky fill)
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.85);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.55);
+      dirLight.position.set(220, 420, 180);
+      dirLight.castShadow = !this.isSoftwareGl;
+      if (dirLight.castShadow) {
+        dirLight.shadow.mapSize.set(2048, 2048);
+        dirLight.shadow.camera.near = 20;
+        dirLight.shadow.camera.far = 1400;
+        const d = 580;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        dirLight.shadow.bias = -0.0005;
+      }
+      scene.add(dirLight);
+      scene.add(dirLight.target);
+
+      // Ground shadow catcher plane (transparent except where 3D buildings/trees cast shadows!)
+      const shadowGeo = new THREE.PlaneGeometry(2400, 2400);
+      shadowGeo.rotateX(-Math.PI / 2);
+      const shadowMat = new THREE.ShadowMaterial({ opacity: 0.26 });
+      const shadowGround = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowGround.position.y = 0.08;
+      shadowGround.receiveShadow = true;
+      scene.add(shadowGround);
+
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      const camera = new THREE.OrthographicCamera(-400, 400, 300, -300, 1, 3200);
+
+      this.renderer = renderer;
+      this.scene = scene;
+      this.camera = camera;
+      this.dirLight = dirLight;
+      this.shadowGround = shadowGround;
+      this.worldGroup = worldGroup;
+      this.chunkMgr = new WorldChunkManager(worldGroup, !this.isSoftwareGl);
+      this.startTimeMs = Date.now();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  resizeViewport(width: number, height: number): void {
+    if (!this.renderer) return;
+    this.renderer.setSize(Math.max(1, width), Math.max(1, height), false);
+  }
+
+  syncMapToViewport(map: CityMapData): void {
+    const data = this.ensureGenerated(map);
+    this.chunkMgr?.loadData(data, map.regionSize || 800);
+  }
+
+  renderFrame(
+    camSync: WorldCameraSyncState,
+    signalLookup?: (nodeId: string, axis: 'ew' | 'ns') => SignalColor
+  ): ProceduralWorldPerformanceStats {
+    if (!this.renderer || !this.scene || !this.camera || !this.chunkMgr) {
+      return this.lastStats;
+    }
+
+    const elapsedSec = (Date.now() - this.startTimeMs) * 0.001;
+    proceduralMaterialLibrary.updateTime(elapsedSec);
+
+    const pitchDeg = camSync.pitchDeg ?? 70;
+    const yawDeg = camSync.yawDeg ?? 0;
+    const pitchRad = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(pitchDeg, 22, 88));
+    const yawRad = THREE.MathUtils.degToRad(yawDeg);
+    const sinP = Math.sin(pitchRad);
+
+    const halfW = (camSync.viewWidth / Math.max(0.15, camSync.zoom)) * 0.5;
+    const halfH = (camSync.viewHeight / Math.max(0.15, camSync.zoom)) * 0.5 * sinP;
+
+    this.camera.left = -halfW;
+    this.camera.right = halfW;
+    this.camera.top = halfH;
+    this.camera.bottom = -halfH;
+    this.camera.updateProjectionMatrix();
+
+    const dist = 950;
+    const horizDist = dist * Math.cos(pitchRad);
+    const camX = camSync.centerX + Math.sin(yawRad) * horizDist;
+    const camZ = camSync.centerY + Math.cos(yawRad) * horizDist;
+    this.camera.position.set(camX, dist * sinP, camZ);
+    this.camera.lookAt(camSync.centerX, 0, camSync.centerY);
+
+    if (this.dirLight) {
+      this.dirLight.position.set(camSync.centerX + 220, 420, camSync.centerY + 180);
+      this.dirLight.target.position.set(camSync.centerX, 0, camSync.centerY);
+    }
+    if (this.shadowGround) {
+      this.shadowGround.position.set(camSync.centerX, 0.08, camSync.centerY);
+    }
+
+    const stats = this.chunkMgr.updateVisibility(
+      this.camera,
+      camSync.centerX,
+      camSync.centerY,
+      camSync.zoom,
+      signalLookup
+    );
+    this.renderer.render(this.scene, this.camera);
+    stats.drawCalls = this.renderer.info.render.calls;
+    stats.isSoftwareWebGL = this.isSoftwareGl;
+    this.lastStats = stats;
+    return stats;
+  }
+
+  getLastStats(): ProceduralWorldPerformanceStats {
+    return this.lastStats;
+  }
+
+  unmountViewport(): void {
+    this.chunkMgr?.clearAllChunks();
+    this.chunkMgr = null;
+    if (this.shadowGround) {
+      this.shadowGround.geometry.dispose();
+      (this.shadowGround.material as THREE.Material).dispose();
+      this.shadowGround = null;
+    }
+    this.pmremTarget?.dispose();
+    this.pmremTarget = null;
+    this.renderer?.dispose();
+    this.renderer = null;
+    this.scene = null;
+    this.camera = null;
+    this.dirLight = null;
+    this.worldGroup = null;
+  }
+
+  disposeSharedResources(): void {
+    this.unmountViewport();
+    sharedArchGeos.dispose();
+    proceduralTreeGenerator.disposeAll();
+    proceduralGrassGenerator.disposeAll();
+    proceduralRoadObjectGenerator.disposeAll();
+    proceduralTrafficObjectGenerator.disposeAll();
+    proceduralMaterialLibrary.disposeAll();
+    proceduralTextureGenerator.disposeAll();
+  }
+}
+
+export const proceduralWorldGenerator = new ProceduralWorldGenerator();

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MinimapEntityDot, Vec2 } from '../../engine/core/Types';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import { renderGpsOnMinimap } from '../../systems/gps/MinimapRouteRenderer';
+import type { PoliceHudSnapshot } from '../../systems/police/CrimeTypes';
 
 interface MinimapCanvasProps {
   playerPos: Vec2;
@@ -9,6 +10,7 @@ interface MinimapCanvasProps {
   dots: MinimapEntityDot[];
   objectiveDirectionAngle: number | null;
   gps?: GpsHudSnapshot;
+  police?: PoliceHudSnapshot;
   mapWidth?: number;
   mapHeight?: number;
   roadCenters?: number[];
@@ -25,6 +27,7 @@ export function MinimapCanvas({
   dots,
   objectiveDirectionAngle,
   gps,
+  police,
   mapWidth = DEFAULT_WORLD_SIZE,
   mapHeight = DEFAULT_WORLD_SIZE,
   roadCenters,
@@ -105,6 +108,25 @@ export function MinimapCanvas({
       }
     }
 
+    // Police Search Area circle when visual contact is lost
+    if (police && police.wantedLevel > 0 && police.phase === 'SEARCH' && police.searchZone) {
+      const sz = police.searchZone;
+      const sx = toMiniX(sz.center.x);
+      const sy = toMiniY(sz.center.y);
+      const sr = sz.radius * scale;
+      ctx.save();
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     // GPS Route & Waypoint Pin (drawn above roads, below entities & player arrow)
     renderGpsOnMinimap(ctx, gps, playerPos, size, scale);
 
@@ -121,7 +143,31 @@ export function MinimapCanvas({
 
       if (d.kind === 'police') {
         ctx.fillStyle = '#3b82f6';
-        ctx.fillRect(mx - 2.5, my - 2.5, 5, 5);
+        ctx.fillRect(mx - 3, my - 2.5, 3, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(mx, my - 2.5, 3, 5);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 0.7;
+        ctx.strokeRect(mx - 3, my - 2.5, 6, 5);
+      } else if (d.kind === 'roadblock') {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mx - 3.5, my - 3.5);
+        ctx.lineTo(mx + 3.5, my + 3.5);
+        ctx.moveTo(mx + 3.5, my - 3.5);
+        ctx.lineTo(mx - 3.5, my + 3.5);
+        ctx.stroke();
+      } else if (d.kind === 'last_known') {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(mx, my, 2, 0, Math.PI * 2);
+        ctx.fill();
       } else if (d.kind === 'mission_start') {
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
@@ -170,7 +216,7 @@ export function MinimapCanvas({
     ctx.fill();
 
     ctx.restore();
-  }, [playerPos, playerAngle, dots, objectiveDirectionAngle, gps, mapWidth, mapHeight, roadCenters, mapRoadLines]);
+  }, [playerPos, playerAngle, dots, objectiveDirectionAngle, gps, police, mapWidth, mapHeight, roadCenters, mapRoadLines]);
 
   return (
     <canvas

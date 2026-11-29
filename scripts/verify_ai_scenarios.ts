@@ -82,13 +82,53 @@ function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(`FAILED: ${msg}`);
 }
 
+async function createSyntheticGridFixture() {
+  const { getDefaultDistricts } = await import('../src/editor/MapTemplates');
+  const roadCenters = [200, 600, 1000, 1400, 1800, 2200, 2600, 3000];
+  const roadNodes: import('../src/world/districts/DistrictTypes').RoadNode[] = [];
+  for (let r = 0; r < roadCenters.length; r++) {
+    for (let c = 0; c < roadCenters.length; c++) {
+      roadNodes.push({
+        id: `n_${c}_${r}`,
+        x: roadCenters[c],
+        y: roadCenters[r],
+        col: c,
+        row: r,
+      });
+    }
+  }
+  const map: import('../src/world/districts/DistrictTypes').CityMapData = {
+    width: 3200,
+    height: 3200,
+    regionSize: 800,
+    regionsCols: 4,
+    regionsRows: 4,
+    roadCenters,
+    roadWidth: 104,
+    sidewalkWidth: 26,
+    districts: getDefaultDistricts(),
+    buildings: [],
+    gasPumps: [],
+    pickups: [],
+    roadNodes,
+    sidewalks: [],
+    parkedSpots: [
+      { x: 912, y: 1560, angle: Math.PI / 2, preferredTypes: ['sedan_classic'], regionX: 1, regionY: 1 },
+      { x: 1488, y: 1240, angle: -Math.PI / 2, preferredTypes: ['sports_gt'], regionX: 1, regionY: 1 },
+    ],
+    hospitalPos: { x: 1000, y: 1800 },
+    policeStationPos: { x: 2200, y: 1000 },
+    playerStartPos: { x: 1120, y: 1400 },
+  };
+  return map;
+}
+
 async function runAllScenarios() {
-  const { generateLibertyBayCity } = await import('../src/world/maps/CityGenerator');
   const { RoadGraph } = await import('../src/systems/traffic/RoadGraph');
   const { TrafficLightSystem } = await import('../src/systems/traffic/TrafficLightSystem');
   const { TrafficSystem } = await import('../src/systems/traffic/TrafficSystem');
   const { PedestrianSystem } = await import('../src/systems/pedestrians/PedestrianSystem');
-  const map = generateLibertyBayCity();
+  const map = await createSyntheticGridFixture();
   const roadGraph = new RoadGraph(map);
 
   // CENÁRIO A: Multiple vehicles on avenue maintain varied speeds & safe gaps without stalling

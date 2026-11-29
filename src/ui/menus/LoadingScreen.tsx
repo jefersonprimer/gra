@@ -11,7 +11,7 @@ export function LoadingScreen({ progress, label }: LoadingScreenProps) {
           <h1 className="font-display text-4xl font-extrabold tracking-wide text-amber-400">
             GTA CLASSIC
           </h1>
-          <p className="mt-1 text-sm text-slate-400">Liberty Bay 97</p>
+          <p className="mt-1 text-sm text-slate-400">Frederico Westphalen · RS</p>
         </div>
 
         <div className="h-2 w-full overflow-hidden rounded bg-slate-800">

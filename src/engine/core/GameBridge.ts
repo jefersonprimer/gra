@@ -6,6 +6,12 @@ import { Gta1Scene } from '../../games/gta1/Gta1Scene';
 import type { ImportedCityBundle, OsmLayerId } from '../../systems/city/CityTypes';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import type { RoadGenerationConfig, RoadProceduralOverride } from '../../systems/roads/RoadConfig';
+import { proceduralWorldGenerator } from '../../systems/ProceduralWorldGenerator/ProceduralWorldGenerator';
+import type {
+  ProceduralBuildingPlacement,
+  ProceduralWorldGenerationOptions,
+  ProceduralWorldPreview,
+} from '../../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
 import type { CityMapData, EditorLayerId, TileTerrainType, ZoneKind } from '../../world/districts/DistrictTypes';
 import { eventBus } from './EventBus';
 import type { AppMode } from './Types';
@@ -16,9 +22,13 @@ class GameBridgeService {
   private editorScene: MapEditorScene | null = null;
   private cityScene: CityScene | null = null;
   private appMode: AppMode = 'GAME';
+  private threeCanvas: HTMLCanvasElement | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   mount(container: HTMLElement): void {
     if (this.game) return;
+    container.style.position = 'relative';
+
     const gameScene = new Gta1Scene();
     const editorScene = new MapEditorScene();
     const cityScene = new CityScene();
@@ -42,15 +52,54 @@ class GameBridgeService {
       },
       scene: [gameScene, editorScene, cityScene],
     });
+
+    // Mount synchronized 2.5D Three.js WebGL overlay canvas
+    const threeCanvas = document.createElement('canvas');
+    threeCanvas.style.position = 'absolute';
+    threeCanvas.style.inset = '0';
+    threeCanvas.style.width = '100%';
+    threeCanvas.style.height = '100%';
+    threeCanvas.style.pointerEvents = 'none';
+    threeCanvas.style.zIndex = '2';
+    container.appendChild(threeCanvas);
+    this.threeCanvas = threeCanvas;
+
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    proceduralWorldGenerator.mountViewport(threeCanvas, w, h);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const cw = Math.max(1, Math.round(entry.contentRect.width));
+          const ch = Math.max(1, Math.round(entry.contentRect.height));
+          proceduralWorldGenerator.resizeViewport(cw, ch);
+        }
+      });
+      this.resizeObserver.observe(container);
+    }
   }
 
   destroy(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    proceduralWorldGenerator.disposeSharedResources();
+    if (this.threeCanvas) {
+      this.threeCanvas.remove();
+      this.threeCanvas = null;
+    }
     if (this.game) {
       this.game.destroy(true);
       this.game = null;
       this.gameScene = null;
       this.editorScene = null;
       this.cityScene = null;
+    }
+  }
+
+  setProceduralViewportVisible(visible: boolean): void {
+    if (this.threeCanvas) {
+      this.threeCanvas.style.display = visible ? 'block' : 'none';
     }
   }
 
@@ -139,6 +188,7 @@ class GameBridgeService {
       this.cityScene.onWake();
     }
 
+    this.setProceduralViewportVisible(false);
     this.appMode = 'CITY_VIEWER';
     eventBus.emit('app_mode_changed', 'CITY_VIEWER');
     eventBus.emit('game_state_changed', 'CITY_VIEWER');
@@ -156,6 +206,7 @@ class GameBridgeService {
     this.gameScene.onWake();
     this.gameScene.returnToTitle();
 
+    this.setProceduralViewportVisible(true);
     this.appMode = 'GAME';
     eventBus.emit('app_mode_changed', 'GAME');
   }
@@ -454,6 +505,58 @@ class GameBridgeService {
 
   editorRegenerateSelectedOsmRoad(): void {
     this.editorScene?.regenerateSelectedOsmRoadTexture();
+  }
+
+  // ===== Procedural World Generator Editor Bridge =====
+
+  editorPreviewProceduralWorld(
+    opts: Partial<ProceduralWorldGenerationOptions>
+  ): ProceduralWorldPreview | null {
+    return this.editorScene?.previewProceduralWorld(opts) ?? null;
+  }
+
+  editorCommitProceduralPreview(): void {
+    this.editorScene?.commitProceduralPreview();
+  }
+
+  editorCancelProceduralPreview(): void {
+    this.editorScene?.cancelProceduralPreview();
+  }
+
+  editorGenerateProceduralWorld(opts: Partial<ProceduralWorldGenerationOptions>): void {
+    this.editorScene?.generateProceduralWorld(opts);
+  }
+
+  editorUpdateProceduralBuilding(
+    id: string,
+    patch: Partial<ProceduralBuildingPlacement>
+  ): void {
+    this.editorScene?.updateProceduralBuilding(id, patch);
+  }
+
+  editorToggleProceduralLock(id: string): void {
+    this.editorScene?.toggleProceduralPlacementLock(id);
+  }
+
+  editorDeleteProceduralPlacement(id: string): void {
+    this.editorScene?.deleteProceduralPlacement(id);
+  }
+
+  editorSetProceduralView(enabled: boolean, pitchDeg?: number, yawDeg?: number): void {
+    this.editorScene?.setProceduralViewSettings(enabled, pitchDeg, yawDeg);
+    this.setProceduralViewportVisible(enabled);
+  }
+
+  editorSetProceduralPlacePreset(preset: {
+    category: 'building' | 'vegetation' | 'urban';
+    kindId: string;
+    label: string;
+  } | null): void {
+    this.editorScene?.setProceduralPlacePreset(preset);
+  }
+
+  editorListBairros(): string[] {
+    return this.editorScene?.listBairros() ?? [];
   }
 }
 

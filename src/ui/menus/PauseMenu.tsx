@@ -105,53 +105,55 @@ export function PauseMenu({
         </div>
 
         {/* Modular Missions Dispatcher */}
-        <div className="mt-6">
-          <div className="flex items-center justify-between mb-2.5">
-            <h3 className="text-sm font-semibold text-slate-200">Contratos & Missões da Cidade</h3>
-            {hud.missionTitle && (
-              <button
-                type="button"
-                onClick={onAbortMission}
-                className="text-xs text-red-400 hover:text-red-300 underline cursor-pointer"
-              >
-                Cancelar missão atual ({hud.missionTitle})
-              </button>
-            )}
-          </div>
+        {hud.availableMissions.length > 0 && (
+          <div className="mt-6">
+            <div className="flex items-center justify-between mb-2.5">
+              <h3 className="text-sm font-semibold text-slate-200">Contratos &amp; Missões da Cidade</h3>
+              {hud.missionTitle && (
+                <button
+                  type="button"
+                  onClick={onAbortMission}
+                  className="text-xs text-red-400 hover:text-red-300 underline cursor-pointer"
+                >
+                  Cancelar missão atual ({hud.missionTitle})
+                </button>
+              )}
+            </div>
 
-          <div className="divide-y divide-slate-800 rounded border border-slate-800 bg-[#0c1017]">
-            {hud.availableMissions.map((m) => (
-              <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-100">
-                    <span className="truncate">{m.title}</span>
-                    <span className="text-xs text-slate-400">· {m.typeLabel}</span>
-                    {m.completed && (
-                      <span className="text-xs text-emerald-400 font-medium">· Concluída</span>
-                    )}
+            <div className="divide-y divide-slate-800 rounded border border-slate-800 bg-[#0c1017]">
+              {hud.availableMissions.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-100">
+                      <span className="truncate">{m.title}</span>
+                      <span className="text-xs text-slate-400">· {m.typeLabel}</span>
+                      {m.completed && (
+                        <span className="text-xs text-emerald-400 font-medium">· Concluída</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-mono-tabular text-xs font-semibold text-emerald-400">
+                      +${m.reward.toLocaleString('pt-BR')}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={hud.missionTitle !== null}
+                      onClick={() => onStartMission(m.id)}
+                      className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
+                        hud.missionTitle !== null
+                          ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                          : 'bg-amber-400 text-slate-950 hover:bg-amber-300 cursor-pointer'
+                      }`}
+                    >
+                      Iniciar
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono-tabular text-xs font-semibold text-emerald-400">
-                    +${m.reward.toLocaleString('pt-BR')}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={hud.missionTitle !== null}
-                    onClick={() => onStartMission(m.id)}
-                    className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
-                      hud.missionTitle !== null
-                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                        : 'bg-amber-400 text-slate-950 hover:bg-amber-300 cursor-pointer'
-                    }`}
-                  >
-                    Iniciar
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Controls Reference */}
         <div className="mt-5 pt-4 border-t border-slate-800 text-xs text-slate-400 grid grid-cols-2 sm:grid-cols-3 gap-y-1.5 gap-x-4 font-mono-tabular">
@@ -159,8 +161,8 @@ export function PauseMenu({
           <span>E: Entrar ou sair de veículo</span>
           <span>Mouse + Clique: Mirar e atirar</span>
           <span>Q / Scroll: Trocar arma</span>
-          <span>Espaço: Freio de mão (drift)</span>
-          <span>M: Mapa &amp; GPS · H / F: Buzina · ESC: Pausar</span>
+          <span>R: Render-se · F: Assaltar / Buzina</span>
+          <span>M: Mapa &amp; GPS · Espaço: Drift · ESC: Pausar</span>
         </div>
       </div>
     </div>

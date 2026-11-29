@@ -1,6 +1,7 @@
 import type { EditorSnapshot } from '../../editor/EditorTypes';
 import type { CityViewerSnapshot } from '../../games/city/CityScene';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
+import type { ProceduralWorldPerformanceStats } from '../../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
 import type {
   AppMode,
   GameOverPayload,
@@ -25,6 +26,7 @@ export interface EngineEvents {
   city_viewer_state_changed: CityViewerSnapshot;
   world_map_open_changed: boolean;
   gps_state_changed: GpsHudSnapshot;
+  procedural_world_stats: ProceduralWorldPerformanceStats;
 }
 
 type Listener<T> = (payload: T) => void;

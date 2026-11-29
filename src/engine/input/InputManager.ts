@@ -13,6 +13,8 @@ export interface InputSnapshot {
   weaponNextJustPressed: boolean;
   weaponPrevJustPressed: boolean;
   mapJustPressed: boolean;
+  surrenderJustPressed: boolean;
+  robInteractJustPressed: boolean;
   hornHeld: boolean;
   mouseScreenX: number;
   mouseScreenY: number;
@@ -150,6 +152,8 @@ export class InputManager {
       weaponNextJustPressed: this.justPressedKeys.has('KeyQ') || this.wheelDelta > 0,
       weaponPrevJustPressed: this.justPressedKeys.has('Tab') || this.wheelDelta < 0,
       mapJustPressed: this.justPressedKeys.has('KeyM'),
+      surrenderJustPressed: this.justPressedKeys.has('KeyR'),
+      robInteractJustPressed: this.justPressedKeys.has('KeyF'),
       hornHeld: this.heldKeys.has('KeyH') || this.heldKeys.has('KeyF'),
       mouseScreenX: this.mouseX,
       mouseScreenY: this.mouseY,

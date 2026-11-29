@@ -50,6 +50,19 @@ import {
   createEmptyGridMap,
   createStarterCityMap,
 } from './MapTemplates';
+import { proceduralWorldGenerator } from '../systems/ProceduralWorldGenerator/ProceduralWorldGenerator';
+import { proceduralWorldDistribution } from '../systems/ProceduralWorldGenerator/WorldDistribution';
+import {
+  COLOR_PRESET_PALETTES,
+  type BuildingArchetype,
+  type BuildingCategory,
+  type ProceduralBuildingPlacement,
+  type ProceduralWorldGenerationOptions,
+  type ProceduralWorldPreview,
+  type TreeSpecies,
+  type UrbanObjectKind,
+  type VegetationKind,
+} from '../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
 
 const TERRAIN_COLORS: Record<TileTerrainType, string> = {
   empty: '#181c23',
@@ -157,6 +170,18 @@ export class MapEditorScene extends Phaser.Scene {
   private dragLeaveHandler: ((e: DragEvent) => void) | null = null;
   private dropHandler: ((e: DragEvent) => void) | null = null;
 
+  // Procedural World 3D Editor state
+  private proceduralViewEnabled = true;
+  private proceduralPitchDeg = 70;
+  private proceduralYawDeg = 0;
+  private proceduralActiveRegion: { rx: number; ry: number } = { rx: 0, ry: 0 };
+  private proceduralPreview: ProceduralWorldPreview | null = null;
+  private proceduralPlacePreset: {
+    category: 'building' | 'vegetation' | 'urban';
+    kindId: string;
+    label: string;
+  } | null = null;
+
   constructor() {
     super({ key: 'MapEditorScene' });
   }
@@ -169,6 +194,7 @@ export class MapEditorScene extends Phaser.Scene {
 
     registerCustomMapTextures(this, assetLibraryStorage.listCustomAssets());
     registerCustomMapTextures(this, this.map.customAssets);
+    proceduralWorldGenerator.syncMapToViewport(this.map);
     this.markAllChunksDirty();
     this.attachInputListeners();
     this.emitSnapshot();
@@ -186,6 +212,7 @@ export class MapEditorScene extends Phaser.Scene {
     this.attachInputListeners();
     registerCustomMapTextures(this, assetLibraryStorage.listCustomAssets());
     registerCustomMapTextures(this, this.map.customAssets);
+    proceduralWorldGenerator.syncMapToViewport(this.map);
     this.markAllChunksDirty();
     this.updateCanvasCursor();
     this.emitSnapshot();
@@ -259,8 +286,10 @@ export class MapEditorScene extends Phaser.Scene {
     if (!this.map.trafficSignals) this.map.trafficSignals = [];
     if (!this.map.pedNodes) this.map.pedNodes = [];
     if (!this.map.pedEdges) this.map.pedEdges = [];
+    this.proceduralPreview = null;
     registerCustomMapTextures(this, assetLibraryStorage.listCustomAssets());
     registerCustomMapTextures(this, this.map.customAssets);
+    proceduralWorldGenerator.syncMapToViewport(this.map);
     this.markAllChunksDirty();
     this.fitMapInView();
     this.emitSnapshot();
@@ -439,6 +468,126 @@ export class MapEditorScene extends Phaser.Scene {
     this.updateSelectedOsmRoad({ seedOffset: (curSeed + 104729) >>> 0 });
   }
 
+  // ===== Procedural World Generator Editor API =====
+
+  listBairros(): string[] {
+    return proceduralWorldDistribution.extractBairros(this.map).map((b) => b.name);
+  }
+
+  setProceduralViewSettings(enabled: boolean, pitchDeg?: number, yawDeg?: number): void {
+    this.proceduralViewEnabled = enabled;
+    if (typeof pitchDeg === 'number') this.proceduralPitchDeg = pitchDeg;
+    if (typeof yawDeg === 'number') this.proceduralYawDeg = yawDeg;
+    this.emitSnapshot();
+  }
+
+  setProceduralPlacePreset(
+    preset: { category: 'building' | 'vegetation' | 'urban'; kindId: string; label: string } | null
+  ): void {
+    this.proceduralPlacePreset = preset;
+    if (preset) {
+      this.activeTool = 'place_procedural';
+      this.activeLayer = preset.category === 'building' ? 'buildings' : 'objects';
+      this.updateCanvasCursor();
+    }
+    this.emitSnapshot();
+  }
+
+  previewProceduralWorld(
+    opts: Partial<ProceduralWorldGenerationOptions>
+  ): ProceduralWorldPreview {
+    const merged: Partial<ProceduralWorldGenerationOptions> = {
+      ...opts,
+      targetRegionX: opts.targetRegionX ?? this.proceduralActiveRegion.rx,
+      targetRegionY: opts.targetRegionY ?? this.proceduralActiveRegion.ry,
+    };
+    const preview = proceduralWorldGenerator.previewGeneration(this.map, merged);
+    this.proceduralPreview = preview;
+    this.emitSnapshot();
+    return preview;
+  }
+
+  commitProceduralPreview(): void {
+    if (!this.proceduralPreview) return;
+    this.pushUndo();
+    proceduralWorldGenerator.commitPreview(this.map, this.proceduralPreview);
+    const label = this.proceduralPreview.scopeLabel;
+    this.proceduralPreview = null;
+    this.markAllChunksDirty();
+    this.emitSnapshot();
+    eventBus.emit('toast_message', {
+      text: `Mundo procedural gerado em "${label}".`,
+      tone: 'success',
+    });
+  }
+
+  cancelProceduralPreview(): void {
+    this.proceduralPreview = null;
+    this.emitSnapshot();
+  }
+
+  generateProceduralWorld(opts: Partial<ProceduralWorldGenerationOptions>): void {
+    this.pushUndo();
+    const merged: Partial<ProceduralWorldGenerationOptions> = {
+      ...opts,
+      targetRegionX: opts.targetRegionX ?? this.proceduralActiveRegion.rx,
+      targetRegionY: opts.targetRegionY ?? this.proceduralActiveRegion.ry,
+    };
+    proceduralWorldGenerator.generateForMap(this.map, merged);
+    this.proceduralPreview = null;
+    this.markAllChunksDirty();
+    this.emitSnapshot();
+    eventBus.emit('toast_message', {
+      text: 'Geração procedural 3D concluída (itens travados preservados).',
+      tone: 'success',
+    });
+  }
+
+  updateProceduralBuilding(
+    id: string,
+    patch: Partial<ProceduralBuildingPlacement>
+  ): void {
+    this.pushUndo();
+    const updated = proceduralWorldGenerator.updateBuilding(this.map, id, patch);
+    if (updated) {
+      this.selectEntity('procedural_building', updated.id);
+      this.emitSnapshot();
+    }
+  }
+
+  toggleProceduralPlacementLock(id: string): void {
+    if (!this.map.proceduralWorld) return;
+    this.pushUndo();
+    const b = this.map.proceduralWorld.buildings.find((x) => x.id === id);
+    if (b) {
+      b.locked = !b.locked;
+      this.selectEntity('procedural_building', b.id);
+      this.emitSnapshot();
+      return;
+    }
+    const v = this.map.proceduralWorld.vegetation.find((x) => x.id === id);
+    if (v) {
+      v.locked = !v.locked;
+      this.selectEntity('procedural_vegetation', v.id);
+      this.emitSnapshot();
+      return;
+    }
+    const u = this.map.proceduralWorld.urbanObjects.find((x) => x.id === id);
+    if (u) {
+      u.locked = !u.locked;
+      this.selectEntity('procedural_urban', u.id);
+      this.emitSnapshot();
+    }
+  }
+
+  deleteProceduralPlacement(id: string): void {
+    this.pushUndo();
+    if (proceduralWorldGenerator.removePlacement(this.map, id)) {
+      this.selection = null;
+      this.emitSnapshot();
+    }
+  }
+
   private refreshSelectedOsmRoadFromNetwork(): void {
     if (this.selection?.kind !== 'osm_road' || !this.map.osmVectorBase) return;
     const net = proceduralRoadGenerator.getOrCreateNetwork(
@@ -609,6 +758,7 @@ export class MapEditorScene extends Phaser.Scene {
     this.map = JSON.parse(snap) as CityMapData;
     registerCustomMapTextures(this, this.map.customAssets);
     proceduralRoadGenerator.invalidateCache();
+    proceduralWorldGenerator.syncMapToViewport(this.map);
     this.selection = null;
     this.selectedOsmRoad = null;
     this.pendingConnectNodeId = null;
@@ -623,6 +773,7 @@ export class MapEditorScene extends Phaser.Scene {
     this.map = JSON.parse(snap) as CityMapData;
     registerCustomMapTextures(this, this.map.customAssets);
     proceduralRoadGenerator.invalidateCache();
+    proceduralWorldGenerator.syncMapToViewport(this.map);
     this.selection = null;
     this.selectedOsmRoad = null;
     this.pendingConnectNodeId = null;
@@ -757,6 +908,12 @@ export class MapEditorScene extends Phaser.Scene {
       );
     } else if (sel.kind === 'ped_edge') {
       this.map.pedEdges = (this.map.pedEdges ?? []).filter((e) => e.id !== sel.id);
+    } else if (
+      sel.kind === 'procedural_building' ||
+      sel.kind === 'procedural_vegetation' ||
+      sel.kind === 'procedural_urban'
+    ) {
+      proceduralWorldGenerator.removePlacement(this.map, sel.id);
     }
     this.selection = null;
     this.emitSnapshot();
@@ -852,6 +1009,30 @@ export class MapEditorScene extends Phaser.Scene {
         if (typeof patch.rotation === 'number') obj.rotation = patch.rotation;
         this.selectEntity('custom_object', obj.id);
       }
+    } else if (sel.kind === 'procedural_building') {
+      const pb = this.map.proceduralWorld?.buildings.find((x) => x.id === sel.id);
+      if (pb) {
+        proceduralWorldGenerator.updateBuilding(this.map, pb.id, patch as Partial<ProceduralBuildingPlacement>);
+        this.selectEntity('procedural_building', pb.id);
+      }
+    } else if (sel.kind === 'procedural_vegetation') {
+      const pv = this.map.proceduralWorld?.vegetation.find((x) => x.id === sel.id);
+      if (pv) {
+        if (typeof patch.scale === 'number') pv.scale = Math.max(0.4, Math.min(2.5, patch.scale));
+        if (typeof patch.rotation === 'number') pv.rotation = patch.rotation;
+        if (typeof patch.locked === 'boolean') pv.locked = patch.locked;
+        proceduralWorldGenerator.syncMapToViewport(this.map);
+        this.selectEntity('procedural_vegetation', pv.id);
+      }
+    } else if (sel.kind === 'procedural_urban') {
+      const pu = this.map.proceduralWorld?.urbanObjects.find((x) => x.id === sel.id);
+      if (pu) {
+        if (typeof patch.rotation === 'number') pu.rotation = patch.rotation;
+        if (typeof patch.scale === 'number') pu.scale = Math.max(0.5, Math.min(2.2, patch.scale));
+        if (typeof patch.locked === 'boolean') pu.locked = patch.locked;
+        proceduralWorldGenerator.syncMapToViewport(this.map);
+        this.selectEntity('procedural_urban', pu.id);
+      }
     }
     this.emitSnapshot();
   }
@@ -874,6 +1055,18 @@ export class MapEditorScene extends Phaser.Scene {
 
     this.updateVisibleChunks();
     this.renderEditorOverlays();
+
+    if (this.proceduralViewEnabled) {
+      proceduralWorldGenerator.renderFrame({
+        centerX: cam.scrollX + cam.width * 0.5,
+        centerY: cam.scrollY + cam.height * 0.5,
+        viewWidth: cam.width,
+        viewHeight: cam.height,
+        zoom: cam.zoom,
+        pitchDeg: this.proceduralPitchDeg,
+        yawDeg: this.proceduralYawDeg,
+      });
+    }
   }
 
   private isLayerVisible(id: EditorLayerId): boolean {
@@ -1013,6 +1206,30 @@ export class MapEditorScene extends Phaser.Scene {
       if (this.isLayerLocked('objects')) return;
       this.pushUndo();
       this.placeObjectPresetAt(this.snapValue(pt.x, 26), this.snapValue(pt.y, 26));
+      this.emitSnapshot();
+      return;
+    }
+
+    if (this.activeTool === 'pick_procedural_region') {
+      const rs = this.map.regionSize || 800;
+      const maxRx = Math.max(0, (this.map.regionsCols || Math.ceil(this.map.width / rs)) - 1);
+      const maxRy = Math.max(0, (this.map.regionsRows || Math.ceil(this.map.height / rs)) - 1);
+      const rx = Phaser.Math.Clamp(Math.floor(pt.x / rs), 0, maxRx);
+      const ry = Phaser.Math.Clamp(Math.floor(pt.y / rs), 0, maxRy);
+      this.proceduralActiveRegion = { rx, ry };
+      this.emitSnapshot();
+      eventBus.emit('toast_message', {
+        text: `Região procedural selecionada: (${rx}, ${ry}).`,
+        tone: 'info',
+      });
+      return;
+    }
+
+    if (this.activeTool === 'place_procedural' && this.proceduralPlacePreset) {
+      const layer = this.proceduralPlacePreset.category === 'building' ? 'buildings' : 'objects';
+      if (this.isLayerLocked(layer)) return;
+      this.pushUndo();
+      this.placeProceduralPresetAt(this.snapValue(pt.x, 12), this.snapValue(pt.y, 12));
       this.emitSnapshot();
       return;
     }
@@ -1220,6 +1437,14 @@ export class MapEditorScene extends Phaser.Scene {
 
     if (this.dragSelectionOffset) {
       this.dragSelectionOffset = null;
+      if (
+        this.selection &&
+        (this.selection.kind === 'procedural_building' ||
+          this.selection.kind === 'procedural_vegetation' ||
+          this.selection.kind === 'procedural_urban')
+      ) {
+        proceduralWorldGenerator.syncMapToViewport(this.map);
+      }
       this.emitSnapshot();
       return;
     }
@@ -1608,6 +1833,190 @@ export class MapEditorScene extends Phaser.Scene {
     this.emitSnapshot();
   }
 
+  private placeProceduralPresetAt(wx: number, wy: number): void {
+    const preset = this.proceduralPlacePreset;
+    if (!preset) return;
+    const rs = this.map.regionSize || 800;
+    const rx = Math.max(0, Math.floor(wx / rs));
+    const ry = Math.max(0, Math.floor(wy / rs));
+    const seed = (Math.floor(wx) * 73856093) ^ (Math.floor(wy) * 19349663) ^ this.nextUid;
+    const palette = COLOR_PRESET_PALETTES[this.map.proceduralWorld?.options.colorPreset ?? 'brasileira_padrao'];
+
+    if (preset.category === 'building') {
+      const arch = preset.kindId as BuildingArchetype;
+      let category: BuildingCategory = 'residential';
+      let w = 28;
+      let d = 24;
+      let floors = 1;
+      let roofStyle: ProceduralBuildingPlacement['roofStyle'] = 'gable';
+      let wallColor = palette.wallColors[this.nextUid % palette.wallColors.length];
+      let roofColor = palette.roofColors[this.nextUid % palette.roofColors.length];
+      let accentColor = palette.accentColors[this.nextUid % palette.accentColors.length];
+      let hasGarage = false;
+      let hasYard = false;
+      let hasWalls = false;
+      let hasBalcony = false;
+
+      if (
+        arch === 'market' ||
+        arch === 'pharmacy' ||
+        arch === 'shop' ||
+        arch === 'restaurant' ||
+        arch === 'gas_station' ||
+        arch === 'workshop' ||
+        arch === 'dealership' ||
+        arch === 'warehouse'
+      ) {
+        category = 'commercial';
+        roofStyle = arch === 'gas_station' ? 'canopy' : arch === 'warehouse' ? 'sawtooth' : 'flat_slab';
+        w = arch === 'market' || arch === 'warehouse' || arch === 'dealership' ? 58 : arch === 'gas_station' ? 54 : 38;
+        d = arch === 'market' || arch === 'warehouse' ? 42 : 30;
+        floors = arch === 'dealership' ? 2 : 1;
+      } else if (
+        arch === 'hospital' ||
+        arch === 'school' ||
+        arch === 'city_hall' ||
+        arch === 'health_clinic' ||
+        arch === 'fire_station' ||
+        arch === 'police_station' ||
+        arch === 'prison'
+      ) {
+        category = 'public';
+        roofStyle = 'flat_slab';
+        w = arch === 'hospital' || arch === 'school' || arch === 'prison' ? 68 : 48;
+        d = arch === 'hospital' || arch === 'school' || arch === 'prison' ? 50 : 38;
+        floors = arch === 'hospital' ? 4 : arch === 'city_hall' || arch === 'police_station' ? 2 : 1;
+        if (arch === 'hospital') { wallColor = 0xf8fafc; accentColor = 0xef4444; }
+        if (arch === 'police_station') { wallColor = 0xe2e8f0; accentColor = 0x1d4ed8; }
+        if (arch === 'fire_station') { wallColor = 0xf8fafc; accentColor = 0xdc2626; }
+      } else if (
+        arch === 'apartment_block' ||
+        arch === 'commercial_tower' ||
+        arch === 'office_building' ||
+        arch === 'mixed_midrise'
+      ) {
+        category = 'highrise';
+        roofStyle = 'flat_slab';
+        w = 46;
+        d = 38;
+        floors = arch === 'commercial_tower' ? 9 : arch === 'office_building' ? 7 : 6;
+        wallColor = palette.towerWallColors[this.nextUid % palette.towerWallColors.length];
+        hasBalcony = arch === 'apartment_block' || arch === 'mixed_midrise';
+      } else {
+        category = 'residential';
+        w = arch === 'house_small' ? 22 : arch === 'house_large' ? 38 : 30;
+        d = arch === 'house_small' ? 18 : arch === 'house_large' ? 30 : 24;
+        floors = arch === 'house_sobrado' ? 2 : 1;
+        roofStyle = arch === 'house_sobrado' ? 'hip' : 'gable';
+        hasGarage = arch === 'house_garage' || arch === 'house_large';
+        hasYard = arch === 'house_yard' || arch === 'house_large';
+        hasWalls = arch === 'house_walled' || arch === 'house_sobrado';
+        hasBalcony = arch === 'house_sobrado';
+      }
+
+      const id = `pb_man_${this.nextUid++}`;
+      const placement: ProceduralBuildingPlacement = {
+        id,
+        category,
+        archetype: arch,
+        x: wx,
+        y: wy,
+        w,
+        d,
+        floors,
+        heightPx: floors * 11 + (roofStyle === 'flat_slab' ? 4 : 8),
+        rotation: 0,
+        roofStyle,
+        wallColor,
+        roofColor,
+        accentColor,
+        wallMaterial: category === 'highrise' ? 'facade' : 'wall',
+        roofMaterial: roofStyle === 'flat_slab' ? 'concrete' : 'roof',
+        hasGarage,
+        hasYard,
+        hasWalls,
+        hasBalcony,
+        label: preset.label,
+        regionX: rx,
+        regionY: ry,
+        seed,
+        solid: arch !== 'gas_station',
+        locked: true,
+        manual: true,
+      };
+      proceduralWorldGenerator.addManualBuilding(this.map, placement);
+      this.selectEntity('procedural_building', id);
+      return;
+    }
+
+    if (preset.category === 'vegetation') {
+      const id = `pv_man_${this.nextUid++}`;
+      const isTree = preset.kindId.startsWith('tree:');
+      const kind: VegetationKind = isTree ? 'tree' : (preset.kindId as VegetationKind);
+      const species: TreeSpecies | undefined = isTree
+        ? (preset.kindId.slice(5) as TreeSpecies)
+        : undefined;
+      proceduralWorldGenerator.addManualVegetation(this.map, {
+        id,
+        kind,
+        species,
+        x: wx,
+        y: wy,
+        scale: 1,
+        heightScale: 1,
+        rotation: 0,
+        tintColor: 0xffffff,
+        densityWeight: 1,
+        regionX: rx,
+        regionY: ry,
+        seed,
+        solid: kind === 'tree' || kind === 'ornamental_pot',
+        locked: true,
+        manual: true,
+      });
+      this.selectEntity('procedural_vegetation', id);
+      return;
+    }
+
+    const urbanKind = preset.kindId as UrbanObjectKind;
+    const id = `pu_man_${this.nextUid++}`;
+    const solidSet = new Set<UrbanObjectKind>([
+      'streetlight',
+      'traffic_signal',
+      'traffic_sign',
+      'hydrant',
+      'trash_bin',
+      'bench',
+      'wall',
+      'fence',
+      'gate',
+      'bus_shelter',
+      'power_box',
+    ]);
+    proceduralWorldGenerator.addManualUrbanObject(this.map, {
+      id,
+      kind: urbanKind,
+      x: wx,
+      y: wy,
+      rotation: 0,
+      scale: 1,
+      length:
+        urbanKind === 'wall' || urbanKind === 'fence' || urbanKind === 'gate'
+          ? 28
+          : urbanKind === 'crosswalk' || urbanKind === 'speed_bump'
+            ? 24
+            : undefined,
+      variant: urbanKind === 'traffic_sign' ? 'PARE' : undefined,
+      regionX: rx,
+      regionY: ry,
+      seed,
+      solid: solidSet.has(urbanKind),
+      locked: true,
+      manual: true,
+    });
+    this.selectEntity('procedural_urban', id);
+  }
+
   private handleSelectDown(wx: number, wy: number): void {
     this.selection = null;
     this.selectedOsmRoad = null;
@@ -1710,6 +2119,35 @@ export class MapEditorScene extends Phaser.Scene {
         this.emitSnapshot();
         return;
       }
+      const pUrban = [...(this.map.proceduralWorld?.urbanObjects ?? [])]
+        .reverse()
+        .find((u) => {
+          const halfLen = Math.max(15, (u.length ?? 20) * 0.5);
+          const dx = wx - u.x;
+          const dy = wy - u.y;
+          const cos = Math.cos(-u.rotation);
+          const sin = Math.sin(-u.rotation);
+          const lx = dx * cos - dy * sin;
+          const ly = dx * sin + dy * cos;
+          return Math.abs(lx) <= halfLen && Math.abs(ly) <= 15;
+        });
+      if (pUrban) {
+        this.pushUndo();
+        this.selectEntity('procedural_urban', pUrban.id);
+        this.dragSelectionOffset = { dx: wx - pUrban.x, dy: wy - pUrban.y };
+        this.emitSnapshot();
+        return;
+      }
+      const pVeg = [...(this.map.proceduralWorld?.vegetation ?? [])]
+        .reverse()
+        .find((v) => Math.hypot(v.x - wx, v.y - wy) < (v.kind === 'tree' ? 22 : 14));
+      if (pVeg) {
+        this.pushUndo();
+        this.selectEntity('procedural_vegetation', pVeg.id);
+        this.dragSelectionOffset = { dx: wx - pVeg.x, dy: wy - pVeg.y };
+        this.emitSnapshot();
+        return;
+      }
     }
 
     if (this.isLayerVisible('collisions') && !this.isLayerLocked('collisions')) {
@@ -1726,6 +2164,24 @@ export class MapEditorScene extends Phaser.Scene {
     }
 
     if (this.isLayerVisible('buildings') && !this.isLayerLocked('buildings')) {
+      const pBld = [...(this.map.proceduralWorld?.buildings ?? [])]
+        .reverse()
+        .find((b) => {
+          const dx = wx - b.x;
+          const dy = wy - b.y;
+          const cos = Math.cos(-b.rotation);
+          const sin = Math.sin(-b.rotation);
+          const lx = dx * cos - dy * sin;
+          const ly = dx * sin + dy * cos;
+          return Math.abs(lx) <= b.w * 0.5 && Math.abs(ly) <= b.d * 0.5;
+        });
+      if (pBld) {
+        this.pushUndo();
+        this.selectEntity('procedural_building', pBld.id);
+        this.dragSelectionOffset = { dx: wx - pBld.x, dy: wy - pBld.y };
+        this.emitSnapshot();
+        return;
+      }
       const bld = [...this.map.buildings]
         .reverse()
         .find((b) => wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h);
@@ -1838,6 +2294,45 @@ export class MapEditorScene extends Phaser.Scene {
         pn.y = y;
         sel.x = x;
         sel.y = y;
+      }
+    } else if (sel.kind === 'procedural_building') {
+      const pb = this.map.proceduralWorld?.buildings.find((v) => v.id === sel.id);
+      if (pb) {
+        const px = this.snapValue(nx, 12);
+        const py = this.snapValue(ny, 12);
+        const rs = this.map.regionSize || 800;
+        pb.x = px;
+        pb.y = py;
+        pb.regionX = Math.floor(px / rs);
+        pb.regionY = Math.floor(py / rs);
+        sel.x = px;
+        sel.y = py;
+      }
+    } else if (sel.kind === 'procedural_vegetation') {
+      const pv = this.map.proceduralWorld?.vegetation.find((v) => v.id === sel.id);
+      if (pv) {
+        const px = this.snapValue(nx, 12);
+        const py = this.snapValue(ny, 12);
+        const rs = this.map.regionSize || 800;
+        pv.x = px;
+        pv.y = py;
+        pv.regionX = Math.floor(px / rs);
+        pv.regionY = Math.floor(py / rs);
+        sel.x = px;
+        sel.y = py;
+      }
+    } else if (sel.kind === 'procedural_urban') {
+      const pu = this.map.proceduralWorld?.urbanObjects.find((v) => v.id === sel.id);
+      if (pu) {
+        const px = this.snapValue(nx, 12);
+        const py = this.snapValue(ny, 12);
+        const rs = this.map.regionSize || 800;
+        pu.x = px;
+        pu.y = py;
+        pu.regionX = Math.floor(px / rs);
+        pu.regionY = Math.floor(py / rs);
+        sel.x = px;
+        sel.y = py;
       }
     }
   }
@@ -1982,6 +2477,63 @@ export class MapEditorScene extends Phaser.Scene {
           fromId: pe.fromId,
           toId: pe.toId,
           edgeKind: pe.kind,
+        };
+      }
+    } else if (kind === 'procedural_building') {
+      const pb = this.map.proceduralWorld?.buildings.find((x) => x.id === idOrIndex);
+      if (pb) {
+        this.selection = {
+          kind: 'procedural_building',
+          id: pb.id,
+          archetype: pb.archetype,
+          category: pb.category,
+          x: pb.x,
+          y: pb.y,
+          w: pb.w,
+          d: pb.d,
+          floors: pb.floors,
+          rotation: pb.rotation,
+          roofStyle: pb.roofStyle,
+          wallColor: pb.wallColor,
+          roofColor: pb.roofColor,
+          accentColor: pb.accentColor,
+          label: pb.label,
+          bairro: pb.bairro,
+          locked: Boolean(pb.locked),
+          manual: Boolean(pb.manual),
+        };
+      }
+    } else if (kind === 'procedural_vegetation') {
+      const pv = this.map.proceduralWorld?.vegetation.find((x) => x.id === idOrIndex);
+      if (pv) {
+        this.selection = {
+          kind: 'procedural_vegetation',
+          id: pv.id,
+          vegKind: pv.kind,
+          species: pv.species,
+          x: pv.x,
+          y: pv.y,
+          scale: pv.scale,
+          rotation: pv.rotation,
+          tintColor: pv.tintColor,
+          locked: Boolean(pv.locked),
+          manual: Boolean(pv.manual),
+        };
+      }
+    } else if (kind === 'procedural_urban') {
+      const pu = this.map.proceduralWorld?.urbanObjects.find((x) => x.id === idOrIndex);
+      if (pu) {
+        this.selection = {
+          kind: 'procedural_urban',
+          id: pu.id,
+          urbanKind: pu.kind,
+          x: pu.x,
+          y: pu.y,
+          rotation: pu.rotation,
+          scale: pu.scale,
+          variant: pu.variant,
+          locked: Boolean(pu.locked),
+          manual: Boolean(pu.manual),
         };
       }
     }
@@ -2461,6 +3013,53 @@ export class MapEditorScene extends Phaser.Scene {
       }
     }
 
+    // 6.5 Procedural Region & Preview Overlay
+    if (this.activeTool === 'pick_procedural_region' || this.proceduralPreview) {
+      const rs = this.map.regionSize || 800;
+      const rx = this.proceduralActiveRegion.rx;
+      const ry = this.proceduralActiveRegion.ry;
+      const boxX = rx * rs;
+      const boxY = ry * rs;
+      const boxW = Math.min(rs, this.map.width - boxX);
+      const boxH = Math.min(rs, this.map.height - boxY);
+      g.lineStyle(2.5, 0x22d3ee, 0.9);
+      g.fillStyle(0x22d3ee, 0.08);
+      g.fillRect(boxX, boxY, boxW, boxH);
+      g.strokeRect(boxX, boxY, boxW, boxH);
+      drawLabel(boxX + 64, boxY + 18, `REGIÃO (${rx}, ${ry})`, '#67e8f9');
+    }
+
+    if (this.proceduralPreview) {
+      const rb = this.proceduralPreview.regionBounds;
+      g.lineStyle(2.5, 0x10b981, 0.95);
+      g.fillStyle(0x10b981, 0.07);
+      g.fillRect(rb.minX, rb.minY, rb.maxX - rb.minX, rb.maxY - rb.minY);
+      g.strokeRect(rb.minX, rb.minY, rb.maxX - rb.minX, rb.maxY - rb.minY);
+      for (const pb of this.proceduralPreview.sampleBuildings) {
+        if (pb.x + pb.w < view.x || pb.x - pb.w > view.right || pb.y + pb.d < view.y || pb.y - pb.d > view.bottom) {
+          continue;
+        }
+        const cos = Math.cos(pb.rotation);
+        const sin = Math.sin(pb.rotation);
+        const hw = pb.w * 0.5;
+        const hd = pb.d * 0.5;
+        const corners = [
+          [-hw, -hd],
+          [hw, -hd],
+          [hw, hd],
+          [-hw, hd],
+        ].map(([lx, ly]) => [pb.x + lx * cos - ly * sin, pb.y + lx * sin + ly * cos]);
+        g.fillStyle(0x10b981, 0.25);
+        g.lineStyle(1.5, 0x34d399, 0.9);
+        g.beginPath();
+        g.moveTo(corners[0][0], corners[0][1]);
+        for (let i = 1; i < corners.length; i++) g.lineTo(corners[i][0], corners[i][1]);
+        g.closePath();
+        g.fillPath();
+        g.strokePath();
+      }
+    }
+
     // 7. Selection Highlight
     if (this.selection) {
       g.lineStyle(2.5, 0xfacc15, 1);
@@ -2486,6 +3085,27 @@ export class MapEditorScene extends Phaser.Scene {
           }
           g.strokePath();
         }
+      } else if (sel.kind === 'procedural_building') {
+        const cos = Math.cos(sel.rotation);
+        const sin = Math.sin(sel.rotation);
+        const hw = sel.w * 0.5 + 3;
+        const hd = sel.d * 0.5 + 3;
+        const corners = [
+          [-hw, -hd],
+          [hw, -hd],
+          [hw, hd],
+          [-hw, hd],
+        ].map(([lx, ly]) => [sel.x + lx * cos - ly * sin, sel.y + lx * sin + ly * cos]);
+        g.lineStyle(2.5, sel.locked ? 0x34d399 : 0xfacc15, 1);
+        g.beginPath();
+        g.moveTo(corners[0][0], corners[0][1]);
+        for (let i = 1; i < corners.length; i++) g.lineTo(corners[i][0], corners[i][1]);
+        g.closePath();
+        g.strokePath();
+        drawLabel(sel.x, sel.y - hd - 12, `${sel.locked ? '[TRAVADO] ' : ''}${sel.label ?? sel.archetype}`, '#fde68a');
+      } else if (sel.kind === 'procedural_vegetation' || sel.kind === 'procedural_urban') {
+        g.lineStyle(2.5, sel.locked ? 0x34d399 : 0xfacc15, 1);
+        g.strokeCircle(sel.x, sel.y, sel.kind === 'procedural_vegetation' ? 20 : 16);
       } else if (sel.kind === 'building' || sel.kind === 'collision') {
         g.strokeRect(sel.x - 3, sel.y - 3, sel.w + 6, sel.h + 6);
       } else if (sel.kind === 'custom_object') {
@@ -2605,6 +3225,12 @@ export class MapEditorScene extends Phaser.Scene {
       }
     }
 
+    const pw = this.map.proceduralWorld;
+    const lockedCount =
+      (pw?.buildings.filter((b) => b.locked).length ?? 0) +
+      (pw?.vegetation.filter((v) => v.locked).length ?? 0) +
+      (pw?.urbanObjects.filter((u) => u.locked).length ?? 0);
+
     const payload: EditorSnapshot = {
       mapId: this.map.id ?? 'custom_map',
       mapName: this.map.name ?? 'Nova Cidade',
@@ -2652,6 +3278,28 @@ export class MapEditorScene extends Phaser.Scene {
         signals: this.map.trafficSignals?.length ?? 0,
         pedNodes: this.map.pedNodes?.length ?? 0,
         pedEdges: this.map.pedEdges?.length ?? 0,
+      },
+      proceduralViewEnabled: this.proceduralViewEnabled,
+      proceduralPitchDeg: this.proceduralPitchDeg,
+      proceduralYawDeg: this.proceduralYawDeg,
+      proceduralActiveRegion: { ...this.proceduralActiveRegion },
+      proceduralBairros: this.listBairros(),
+      proceduralPreview: this.proceduralPreview
+        ? {
+            scopeLabel: this.proceduralPreview.scopeLabel,
+            buildingsToReplace: this.proceduralPreview.buildingsToReplace,
+            buildingsToAdd: this.proceduralPreview.buildingsToAdd,
+            buildingsPreserved: this.proceduralPreview.buildingsPreserved,
+            vegetationToAdd: this.proceduralPreview.vegetationToAdd,
+            urbanObjectsToAdd: this.proceduralPreview.urbanObjectsToAdd,
+          }
+        : null,
+      proceduralPlacePreset: this.proceduralPlacePreset ? { ...this.proceduralPlacePreset } : null,
+      proceduralCounts: {
+        buildings: pw?.buildings.length ?? 0,
+        vegetation: pw?.vegetation.length ?? 0,
+        urbanObjects: pw?.urbanObjects.length ?? 0,
+        locked: lockedCount,
       },
     };
     eventBus.emit('editor_state_changed', payload);

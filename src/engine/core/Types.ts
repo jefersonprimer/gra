@@ -1,4 +1,5 @@
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
+import type { PoliceHudSnapshot } from '../../systems/police/CrimeTypes';
 
 export type AppMode = 'GAME' | 'EDITOR' | 'PLAYTEST' | 'CITY_VIEWER';
 
@@ -56,7 +57,16 @@ export interface SaveData {
 export interface MinimapEntityDot {
   x: number;
   y: number;
-  kind: 'player' | 'police' | 'objective' | 'mission_start' | 'target_vehicle' | 'enemy' | 'gas_station';
+  kind:
+    | 'player'
+    | 'police'
+    | 'roadblock'
+    | 'last_known'
+    | 'objective'
+    | 'mission_start'
+    | 'target_vehicle'
+    | 'enemy'
+    | 'gas_station';
 }
 
 export interface HudSnapshot {
@@ -101,6 +111,7 @@ export interface HudSnapshot {
     completed: boolean;
   }>;
   gps?: GpsHudSnapshot;
+  police?: PoliceHudSnapshot;
 }
 
 export interface MissionResultPayload {
@@ -115,4 +126,7 @@ export interface GameOverPayload {
   cause: 'wasted' | 'busted';
   hospitalFee: number;
   lostCash: number;
+  fine?: number;
+  impoundedVehicleName?: string | null;
+  stationName?: string;
 }

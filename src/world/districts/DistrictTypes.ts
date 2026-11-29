@@ -1,6 +1,7 @@
 import type { Rect, Vec2, WeaponId } from '../../engine/core/Types';
 import type { ImportedCityBundle, OsmLayerId } from '../../systems/city/CityTypes';
 import type { RoadGenerationConfig, RoadProceduralOverride } from '../../systems/roads/RoadConfig';
+import type { ProceduralWorldData } from '../../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
 
 export type DistrictId = 'residential' | 'downtown' | 'commercial' | 'harbor';
 
@@ -234,4 +235,5 @@ export interface CityMapData {
   osmLayerVisibility?: Partial<Record<OsmLayerId, boolean>>;
   proceduralRoadConfig?: Partial<RoadGenerationConfig>;
   roadOverrides?: Record<string, RoadProceduralOverride>;
+  proceduralWorld?: ProceduralWorldData;
 }

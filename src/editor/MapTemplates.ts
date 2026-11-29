@@ -10,7 +10,6 @@ import type {
   RoadNode,
   TileTerrainType,
 } from '../world/districts/DistrictTypes';
-import { generateLibertyBayCity } from '../world/maps/CityGenerator';
 
 export function getDefaultDistricts(): Record<DistrictId, DistrictDefinition> {
   return {
@@ -253,63 +252,6 @@ export function createStarterCityMap(name = 'Costa Dourada (Starter)'): CityMapD
   // Auto-build road nodes, directed edges, traffic signals, and pedestrian paths
   autoGenerateNavigationFromTiles(map);
   return map;
-}
-
-/**
- * Clones Liberty Bay 97 into a fully editable CityMapData with explicit roadEdges, trafficSignals, and pedGraph.
- */
-export function convertLibertyBayToEditableMap(): CityMapData {
-  const base = generateLibertyBayCity();
-  const roadEdges: MapRoadEdge[] = [];
-  const trafficSignals: MapTrafficSignal[] = [];
-  const rcLen = base.roadCenters.length;
-
-  for (let r = 0; r < rcLen; r++) {
-    for (let c = 0; c < rcLen; c++) {
-      const id = `n_${c}_${r}`;
-      const x = base.roadCenters[c];
-      const y = base.roadCenters[r];
-      if (c < rcLen - 1) {
-        roadEdges.push({
-          id: `re_${id}_e`,
-          fromNodeId: id,
-          toNodeId: `n_${c + 1}_${r}`,
-          bidirectional: true,
-          lanes: 1,
-          roadType: 'street',
-        });
-      }
-      if (r < rcLen - 1) {
-        roadEdges.push({
-          id: `re_${id}_s`,
-          fromNodeId: id,
-          toNodeId: `n_${c}_${r + 1}`,
-          bidirectional: true,
-          lanes: 1,
-          roadType: 'street',
-        });
-      }
-      trafficSignals.push({
-        id: `sig_${id}`,
-        nodeId: id,
-        x,
-        y,
-        phaseOffsetSec: ((c + r) % 4) * 3.5,
-      });
-    }
-  }
-
-  return {
-    ...base,
-    version: 2,
-    id: `liberty_custom_${Date.now()}`,
-    name: 'Liberty Bay 97 (Editável)',
-    updatedAt: new Date().toISOString(),
-    collisions: [],
-    props: [],
-    roadEdges,
-    trafficSignals,
-  };
 }
 
 /**

@@ -1,7 +1,7 @@
 import { eventBus } from '../core/EventBus';
 import type { SaveData } from '../core/Types';
 
-const STORAGE_KEY = 'gta_classic_liberty_bay_v1';
+const STORAGE_KEY = 'gta_classic_frederico_v1';
 
 export class SaveManager {
   createDefault(startX: number, startY: number, startDistrictId: string): SaveData {

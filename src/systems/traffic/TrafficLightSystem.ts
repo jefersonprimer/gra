@@ -148,6 +148,12 @@ export class TrafficLightSystem {
     return travelDir === 0 || travelDir === 2 ? sig.ewSignal : sig.nsSignal;
   }
 
+  getSignalAxisState(nodeId: string, axis: 'ew' | 'ns'): SignalColor {
+    const sig = this.signals.get(nodeId);
+    if (!sig) return 'green';
+    return axis === 'ew' ? sig.ewSignal : sig.nsSignal;
+  }
+
   canPedestrianCross(nodeId: string, crossingAxis: 'horizontal_road' | 'vertical_road'): boolean {
     const sig = this.signals.get(nodeId);
     if (!sig) return true;

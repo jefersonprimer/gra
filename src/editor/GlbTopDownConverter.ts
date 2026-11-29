@@ -17,7 +17,7 @@ export interface GlbRenderResult {
   meshCount: number;
 }
 
-function detectSoftwareWebGL(): boolean {
+export function detectSoftwareWebGL(): boolean {
   try {
     const probe = document.createElement('canvas');
     const gl = probe.getContext('webgl2') || probe.getContext('webgl');

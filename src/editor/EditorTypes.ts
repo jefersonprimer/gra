@@ -10,6 +10,15 @@ import type {
   ZoneKind,
 } from '../world/districts/DistrictTypes';
 
+import type {
+  BuildingArchetype,
+  BuildingCategory,
+  RoofStyle,
+  TreeSpecies,
+  UrbanObjectKind,
+  VegetationKind,
+} from '../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
+
 export type EditorToolId =
   | 'pan'
   | 'select'
@@ -19,6 +28,8 @@ export type EditorToolId =
   | 'place_object'
   | 'place_asset'
   | 'place_collision'
+  | 'place_procedural'
+  | 'pick_procedural_region'
   | 'traffic_node'
   | 'traffic_edge'
   | 'traffic_signal'
@@ -72,6 +83,51 @@ export type EditorSelection =
       showParking: boolean;
       speedBumpCount: number;
       hasOverride: boolean;
+    }
+  | {
+      kind: 'procedural_building';
+      id: string;
+      archetype: BuildingArchetype;
+      category: BuildingCategory;
+      x: number;
+      y: number;
+      w: number;
+      d: number;
+      floors: number;
+      rotation: number;
+      roofStyle: RoofStyle;
+      wallColor: number;
+      roofColor: number;
+      accentColor: number;
+      label?: string;
+      bairro?: string;
+      locked: boolean;
+      manual: boolean;
+    }
+  | {
+      kind: 'procedural_vegetation';
+      id: string;
+      vegKind: VegetationKind;
+      species?: TreeSpecies;
+      x: number;
+      y: number;
+      scale: number;
+      rotation: number;
+      tintColor: number;
+      locked: boolean;
+      manual: boolean;
+    }
+  | {
+      kind: 'procedural_urban';
+      id: string;
+      urbanKind: UrbanObjectKind;
+      x: number;
+      y: number;
+      rotation: number;
+      scale: number;
+      variant?: string;
+      locked: boolean;
+      manual: boolean;
     };
 
 export interface EditorSnapshot {
@@ -121,6 +177,30 @@ export interface EditorSnapshot {
     signals: number;
     pedNodes: number;
     pedEdges: number;
+  };
+  proceduralViewEnabled: boolean;
+  proceduralPitchDeg: number;
+  proceduralYawDeg: number;
+  proceduralActiveRegion: { rx: number; ry: number };
+  proceduralBairros: string[];
+  proceduralPreview: {
+    scopeLabel: string;
+    buildingsToReplace: number;
+    buildingsToAdd: number;
+    buildingsPreserved: number;
+    vegetationToAdd: number;
+    urbanObjectsToAdd: number;
+  } | null;
+  proceduralPlacePreset: {
+    category: 'building' | 'vegetation' | 'urban';
+    kindId: string;
+    label: string;
+  } | null;
+  proceduralCounts: {
+    buildings: number;
+    vegetation: number;
+    urbanObjects: number;
+    locked: number;
   };
 }
 

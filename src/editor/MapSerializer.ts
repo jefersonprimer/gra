@@ -1,3 +1,4 @@
+import { BUILTIN_FREDERICO_MAP_ID } from '../systems/city/OsmToPlayableMap';
 import type { CityMapData, TileTerrainType } from '../world/districts/DistrictTypes';
 import { getDefaultDistricts } from './MapTemplates';
 
@@ -252,12 +253,16 @@ class MapStorageService {
     delete store[id];
     this.writeStore(store);
     if (this.getSelectedPlayMapId() === id) {
-      this.setSelectedPlayMapId('liberty_bay_97');
+      this.setSelectedPlayMapId(BUILTIN_FREDERICO_MAP_ID);
     }
   }
 
   getSelectedPlayMapId(): string {
-    return localStorage.getItem(ACTIVE_MAP_PREF_KEY) ?? 'liberty_bay_97';
+    const stored = localStorage.getItem(ACTIVE_MAP_PREF_KEY);
+    if (!stored || stored === 'liberty_bay_97') {
+      return BUILTIN_FREDERICO_MAP_ID;
+    }
+    return stored;
   }
 
   setSelectedPlayMapId(id: string): void {

@@ -32,7 +32,7 @@ export function TitleScreen({
   onOpenCityViewer,
   onToggleMute,
 }: TitleScreenProps) {
-  const isOfficialCity = selectedCityId === 'liberty_bay_97';
+  const isOfficialCity = selectedCityId === BUILTIN_FREDERICO_MAP_ID;
   const showContinue = hasSave && isOfficialCity;
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function TitleScreen({
     <div className="fixed inset-0 z-30 flex flex-col justify-between bg-gradient-to-r from-[#090b10]/92 via-[#090b10]/72 to-[#090b10]/25 p-8 md:p-14">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium tracking-widest text-slate-400">
-          LIBERTY BAY · 1997
+          FREDERICO WESTPHALEN · RS
         </span>
         <button
           type="button"
@@ -69,10 +69,10 @@ export function TitleScreen({
       <div className="max-w-xl">
         {/* Bespoke inline SVG Title Lockup */}
         <svg
-          viewBox="0 0 460 128"
-          className="w-full max-w-[440px] mb-5"
+          viewBox="0 0 500 128"
+          className="w-full max-w-[460px] mb-5"
           role="img"
-          aria-label="GTA Classic: Liberty Bay 97"
+          aria-label="GTA Classic: Frederico Westphalen"
         >
           <rect x="0" y="6" width="44" height="5" fill="#f59e0b" />
           <text
@@ -92,16 +92,16 @@ export function TitleScreen({
             fill="#fbbf24"
             fontFamily="Barlow Condensed, sans-serif"
             fontWeight="700"
-            fontSize="30"
-            letterSpacing="6"
+            fontSize="26"
+            letterSpacing="5"
           >
-            LIBERTY BAY 97
+            FREDERICO WESTPHALEN
           </text>
         </svg>
 
         <p className="max-w-md text-[15px] leading-relaxed text-slate-300 mb-6">
-          Explore quatro distritos interligados, roube e pilote doze modelos de veículos,
-          despiste perseguições policiais de até cinco estrelas e construa novas cidades no editor integrado.
+          Explore as ruas reais de Frederico Westphalen, pilote doze modelos de veículos,
+          despiste buscas policiais de até seis estrelas e construa novas cidades no editor integrado.
         </p>
 
         {/* City Selector for Built-in & Custom Maps */}
@@ -120,9 +120,8 @@ export function TitleScreen({
             onChange={(e) => onSelectCity(e.target.value)}
             className="w-full rounded border border-slate-700 bg-[#121620] px-3 py-2 text-sm text-slate-100 focus:border-amber-400 focus:outline-none disabled:opacity-60 cursor-pointer"
           >
-            <option value="liberty_bay_97">Liberty Bay 97 (Cidade Oficial)</option>
             <option value={BUILTIN_FREDERICO_MAP_ID}>
-              Frederico Westphalen · RS (OSM Real)
+              Frederico Westphalen · RS (Cidade Oficial · OSM Real)
             </option>
             {savedCities.map((city) => (
               <option key={city.id} value={city.id}>

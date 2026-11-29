@@ -3,8 +3,10 @@ import {
   ArrowLeftRight,
   Box,
   Building2,
+  Check,
   CircleDot,
   Copy,
+  Crosshair,
   Download,
   Eraser,
   Eye,
@@ -30,8 +32,10 @@ import {
   Save,
   ShieldAlert,
   SlidersHorizontal,
+  Sparkles,
   TrafficCone,
   Trash2,
+  Trees,
   Undo2,
   Unlock,
   Upload,
@@ -52,14 +56,20 @@ import {
   serializeMapToJson,
   type SavedCitySummary,
 } from '../../editor/MapSerializer';
-import {
-  convertLibertyBayToEditableMap,
-  createStarterCityMap,
-} from '../../editor/MapTemplates';
+import { createStarterCityMap } from '../../editor/MapTemplates';
 import { eventBus } from '../../engine/core/EventBus';
 import { gameBridge } from '../../engine/core/GameBridge';
 import { OSM_LAYER_DEFINITIONS } from '../../systems/city/CityTypes';
-import { loadFredericoPlayableMap } from '../../systems/city/OsmToPlayableMap';
+import { BUILTIN_FREDERICO_MAP_ID, loadFredericoPlayableMap } from '../../systems/city/OsmToPlayableMap';
+import {
+  ARCHETYPE_LABELS_PT,
+  COLOR_PRESET_PALETTES,
+  DEFAULT_PROCEDURAL_OPTIONS,
+  type BuildingArchetype,
+  type BuildingCategory,
+  type ProceduralWorldGenerationOptions,
+  type RoofStyle,
+} from '../../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
 import { DEFAULT_ROAD_CONFIG, type RoadSurfaceStyle } from '../../systems/roads/RoadConfig';
 import type { NpcSpawnBehavior, NpcSpawnKind, TileTerrainType, ZoneKind } from '../../world/districts/DistrictTypes';
 import { AssetBrowserPanel } from './AssetBrowserPanel';
@@ -77,6 +87,8 @@ const TOOL_ITEMS: Array<{ id: EditorToolId; label: string; icon: typeof MousePoi
   { id: 'paint_terrain', label: 'Terreno/Rua', icon: Paintbrush },
   { id: 'place_building', label: 'Prédios', icon: Building2 },
   { id: 'place_object', label: 'Objetos', icon: Box },
+  { id: 'place_procedural', label: '3D Manual', icon: Trees },
+  { id: 'pick_procedural_region', label: 'Região 3D', icon: Crosshair },
   { id: 'place_asset', label: 'Carimbar', icon: Package },
   { id: 'place_collision', label: 'Colisão', icon: ShieldAlert },
   { id: 'traffic_node', label: 'Nó Viário', icon: CircleDot },
@@ -119,6 +131,81 @@ const ROOF_COLORS: Array<{ hex: number; css: string; name: string }> = [
   { hex: 0x1e3a8a, css: '#1e3a8a', name: 'Azul' },
   { hex: 0x2f6b3c, css: '#2f6b3c', name: 'Verde' },
   { hex: 0x713f12, css: '#713f12', name: 'Bronze' },
+];
+
+const PROC_VEG_PRESETS: Array<{ kindId: string; label: string }> = [
+  { kindId: 'tree:ipe_amarelo', label: 'Ipê Amarelo' },
+  { kindId: 'tree:ipe_roxo', label: 'Ipê Roxo' },
+  { kindId: 'tree:araucaria', label: 'Araucária (Pinheiro)' },
+  { kindId: 'tree:palmeira', label: 'Palmeira Imperial' },
+  { kindId: 'tree:urbana_copa', label: 'Árvore Urbana' },
+  { kindId: 'tree:figueira', label: 'Figueira Grande' },
+  { kindId: 'bush', label: 'Arbusto' },
+  { kindId: 'grass_tuft', label: 'Moita de Grama' },
+  { kindId: 'flower_bed', label: 'Canteiro de Flores' },
+  { kindId: 'ornamental_pot', label: 'Vaso Ornamental' },
+];
+
+const PROC_URBAN_PRESETS: Array<{ kindId: string; label: string }> = [
+  { kindId: 'streetlight', label: 'Poste de Luz' },
+  { kindId: 'traffic_signal', label: 'Semáforo 3D' },
+  { kindId: 'traffic_sign', label: 'Placa de Trânsito' },
+  { kindId: 'street_sign', label: 'Placa de Rua' },
+  { kindId: 'crosswalk', label: 'Faixa de Pedestres' },
+  { kindId: 'speed_bump', label: 'Lombada' },
+  { kindId: 'hydrant', label: 'Hidrante' },
+  { kindId: 'trash_bin', label: 'Lixeira Urbana' },
+  { kindId: 'bench', label: 'Banco de Praça' },
+  { kindId: 'bus_shelter', label: 'Abrigo de Ônibus' },
+  { kindId: 'wall', label: 'Muro de Alvenaria' },
+  { kindId: 'fence', label: 'Cerca / Grade' },
+  { kindId: 'gate', label: 'Portão' },
+  { kindId: 'power_box', label: 'Caixa de Energia' },
+  { kindId: 'manhole', label: 'Bueiro / Tampão' },
+];
+
+const ARCHETYPE_CATEGORIES: Record<BuildingArchetype, BuildingCategory> = {
+  house_small: 'residential',
+  house_medium: 'residential',
+  house_large: 'residential',
+  house_sobrado: 'residential',
+  house_garage: 'residential',
+  house_walled: 'residential',
+  house_yard: 'residential',
+  market: 'commercial',
+  pharmacy: 'commercial',
+  shop: 'commercial',
+  restaurant: 'commercial',
+  gas_station: 'commercial',
+  workshop: 'commercial',
+  dealership: 'commercial',
+  warehouse: 'commercial',
+  hospital: 'public',
+  school: 'public',
+  city_hall: 'public',
+  health_clinic: 'public',
+  fire_station: 'public',
+  police_station: 'public',
+  prison: 'public',
+  apartment_block: 'highrise',
+  commercial_tower: 'highrise',
+  office_building: 'highrise',
+  mixed_midrise: 'highrise',
+};
+
+const PROC_COLOR_SWATCHES: Array<{ hex: number; css: string }> = [
+  { hex: 0xf4efe6, css: '#f4efe6' },
+  { hex: 0xeadbc8, css: '#eadbc8' },
+  { hex: 0xfde68a, css: '#fde68a' },
+  { hex: 0xfecaca, css: '#fecaca' },
+  { hex: 0xdbeafe, css: '#dbeafe' },
+  { hex: 0xd1fae5, css: '#d1fae5' },
+  { hex: 0xe2e8f0, css: '#e2e8f0' },
+  { hex: 0x94a3b8, css: '#94a3b8' },
+  { hex: 0xa8432b, css: '#a8432b' },
+  { hex: 0x7c3626, css: '#7c3626' },
+  { hex: 0x475569, css: '#475569' },
+  { hex: 0x1e293b, css: '#1e293b' },
 ];
 
 const INITIAL_SNAPSHOT: EditorSnapshot = {
@@ -169,6 +256,19 @@ const INITIAL_SNAPSHOT: EditorSnapshot = {
     pedNodes: 0,
     pedEdges: 0,
   },
+  proceduralViewEnabled: true,
+  proceduralPitchDeg: 70,
+  proceduralYawDeg: 0,
+  proceduralActiveRegion: { rx: 0, ry: 0 },
+  proceduralBairros: [],
+  proceduralPreview: null,
+  proceduralPlacePreset: null,
+  proceduralCounts: {
+    buildings: 0,
+    vegetation: 0,
+    urbanObjects: 0,
+    locked: 0,
+  },
 };
 
 export function MapEditorUI({
@@ -185,6 +285,11 @@ export function MapEditorUI({
   const [isImportingOsm, setIsImportingOsm] = useState(false);
   const [osmLayersOpen, setOsmLayersOpen] = useState(false);
   const [proceduralRoadsOpen, setProceduralRoadsOpen] = useState(false);
+  const [proceduralWorldOpen, setProceduralWorldOpen] = useState(true);
+  const [procPaletteTab, setProcPaletteTab] = useState<'building' | 'vegetation' | 'urban'>('building');
+  const [procOpts, setProcOpts] = useState<ProceduralWorldGenerationOptions>({
+    ...DEFAULT_PROCEDURAL_OPTIONS,
+  });
   const [statusMessage, setStatusMessage] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -220,7 +325,7 @@ export function MapEditorUI({
     const current = gameBridge.editorGetMap();
     if (!current) return;
     const saved = mapStorage.saveMap(current);
-    mapStorage.setSelectedPlayMapId(saved.id ?? 'liberty_bay_97');
+    mapStorage.setSelectedPlayMapId(saved.id ?? BUILTIN_FREDERICO_MAP_ID);
     refreshLibrary();
     showStatus(`Mapa "${saved.name}" salvo na biblioteca local.`);
   };
@@ -274,13 +379,6 @@ export function MapEditorUI({
     gameBridge.editorLoadMap(starter);
     setModal('none');
     showStatus('Cidade inicial carregada no editor.');
-  };
-
-  const handleLoadLibertyEditable = () => {
-    const lb = convertLibertyBayToEditableMap();
-    gameBridge.editorLoadMap(lb);
-    setModal('none');
-    showStatus('Liberty Bay 97 carregada para edição.');
   };
 
   const handleImportFredericoOsm = async () => {
@@ -394,6 +492,25 @@ export function MapEditorUI({
           >
             <Magnet className="h-3.5 w-3.5" />
             <span>Snap</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              gameBridge.editorSetProceduralView(
+                !snap.proceduralViewEnabled,
+                snap.proceduralPitchDeg,
+                snap.proceduralYawDeg
+              )
+            }
+            title="Ativar/Desativar camada procedural 3D (2.5D)"
+            className={`flex items-center gap-1 rounded border px-2.5 h-8 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              snap.proceduralViewEnabled
+                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                : 'border-slate-700 bg-[#141923] text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Box className="h-3.5 w-3.5" />
+            <span>3D</span>
           </button>
 
           <div className="mx-1 h-5 w-px bg-slate-800" />
@@ -629,6 +746,134 @@ export function MapEditorUI({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {snap.activeTool === 'place_procedural' && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                  Paleta Procedural 3D (Travado)
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      { id: 'building', label: 'Prédios' },
+                      { id: 'vegetation', label: 'Árvores' },
+                      { id: 'urban', label: 'Urbano' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setProcPaletteTab(t.id)}
+                      className={`rounded border py-1 text-[11px] font-medium cursor-pointer ${
+                        procPaletteTab === t.id
+                          ? 'border-emerald-400 bg-emerald-400/15 text-emerald-200'
+                          : 'border-slate-800 bg-[#131822] text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="space-y-1 max-h-80 overflow-y-auto pr-1">
+                  {procPaletteTab === 'building' &&
+                    (Object.entries(ARCHETYPE_LABELS_PT) as Array<[BuildingArchetype, string]>).map(
+                      ([kindId, label]) => {
+                        const active =
+                          snap.proceduralPlacePreset?.category === 'building' &&
+                          snap.proceduralPlacePreset.kindId === kindId;
+                        return (
+                          <button
+                            key={kindId}
+                            type="button"
+                            onClick={() =>
+                              gameBridge.editorSetProceduralPlacePreset({
+                                category: 'building',
+                                kindId,
+                                label,
+                              })
+                            }
+                            className={`w-full rounded border px-2.5 py-1.5 text-left text-xs cursor-pointer ${
+                              active
+                                ? 'border-emerald-400 bg-emerald-400/15 text-emerald-200'
+                                : 'border-slate-800 bg-[#131822] text-slate-300 hover:border-slate-600'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      }
+                    )}
+                  {procPaletteTab === 'vegetation' &&
+                    PROC_VEG_PRESETS.map((v) => {
+                      const active =
+                        snap.proceduralPlacePreset?.category === 'vegetation' &&
+                        snap.proceduralPlacePreset.kindId === v.kindId;
+                      return (
+                        <button
+                          key={v.kindId}
+                          type="button"
+                          onClick={() =>
+                            gameBridge.editorSetProceduralPlacePreset({
+                              category: 'vegetation',
+                              kindId: v.kindId,
+                              label: v.label,
+                            })
+                          }
+                          className={`w-full rounded border px-2.5 py-1.5 text-left text-xs cursor-pointer ${
+                            active
+                              ? 'border-emerald-400 bg-emerald-400/15 text-emerald-200'
+                              : 'border-slate-800 bg-[#131822] text-slate-300 hover:border-slate-600'
+                          }`}
+                        >
+                          {v.label}
+                        </button>
+                      );
+                    })}
+                  {procPaletteTab === 'urban' &&
+                    PROC_URBAN_PRESETS.map((u) => {
+                      const active =
+                        snap.proceduralPlacePreset?.category === 'urban' &&
+                        snap.proceduralPlacePreset.kindId === u.kindId;
+                      return (
+                        <button
+                          key={u.kindId}
+                          type="button"
+                          onClick={() =>
+                            gameBridge.editorSetProceduralPlacePreset({
+                              category: 'urban',
+                              kindId: u.kindId,
+                              label: u.label,
+                            })
+                          }
+                          className={`w-full rounded border px-2.5 py-1.5 text-left text-xs cursor-pointer ${
+                            active
+                              ? 'border-emerald-400 bg-emerald-400/15 text-emerald-200'
+                              : 'border-slate-800 bg-[#131822] text-slate-300 hover:border-slate-600'
+                          }`}
+                        >
+                          {u.label}
+                        </button>
+                      );
+                    })}
+                </div>
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  {snap.proceduralPlacePreset
+                    ? `Clique no mapa para posicionar "${snap.proceduralPlacePreset.label}" (fica travado contra regeneração).`
+                    : 'Escolha um item procedural acima e clique no mapa para posicionar.'}
+                </p>
+              </div>
+            )}
+
+            {snap.activeTool === 'pick_procedural_region' && (
+              <div className="space-y-2 text-[11px] text-slate-300">
+                <div className="rounded border border-cyan-500/40 bg-cyan-500/10 p-2 font-mono-tabular">
+                  Região Ativa: ({snap.proceduralActiveRegion.rx}, {snap.proceduralActiveRegion.ry})
+                </div>
+                <p className="text-slate-400 leading-snug">
+                  Clique em qualquer ponto do mapa para selecionar a região (800×800px) para pré-visualizar ou regenerar.
+                </p>
               </div>
             )}
 
@@ -1232,6 +1477,402 @@ export function MapEditorUI({
             )}
           </div>
 
+          {/* Procedural World Generator Panel */}
+          <div className="border-b border-slate-800">
+            <button
+              type="button"
+              onClick={() => setProceduralWorldOpen((o) => !o)}
+              className="w-full px-3 py-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-300 hover:bg-slate-800/40 cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Mundo Procedural 3D</span>
+              </span>
+              <span>{proceduralWorldOpen ? '−' : '+'}</span>
+            </button>
+            {proceduralWorldOpen && (
+              <div className="px-3 pb-3 space-y-2.5 text-[11px] max-h-96 overflow-y-auto">
+                {/* 3D Inspector Camera Controls */}
+                <div className="rounded border border-slate-800 bg-[#131822] p-2 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-200">Câmera 2.5D / 3D</span>
+                    <input
+                      type="checkbox"
+                      checked={snap.proceduralViewEnabled}
+                      onChange={(e) =>
+                        gameBridge.editorSetProceduralView(
+                          e.target.checked,
+                          snap.proceduralPitchDeg,
+                          snap.proceduralYawDeg
+                        )
+                      }
+                      className="accent-emerald-400 cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-slate-400">
+                      <span>Inclinação (Pitch)</span>
+                      <span className="font-mono-tabular text-slate-200">{snap.proceduralPitchDeg}°</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={25}
+                      max={80}
+                      step={1}
+                      value={snap.proceduralPitchDeg}
+                      onChange={(e) =>
+                        gameBridge.editorSetProceduralView(
+                          snap.proceduralViewEnabled,
+                          Number(e.target.value),
+                          snap.proceduralYawDeg
+                        )
+                      }
+                      className="w-full accent-emerald-400 cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-slate-400">
+                      <span>Rotação (Yaw)</span>
+                      <span className="font-mono-tabular text-slate-200">{snap.proceduralYawDeg}°</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-180}
+                      max={180}
+                      step={5}
+                      value={snap.proceduralYawDeg}
+                      onChange={(e) =>
+                        gameBridge.editorSetProceduralView(
+                          snap.proceduralViewEnabled,
+                          snap.proceduralPitchDeg,
+                          Number(e.target.value)
+                        )
+                      }
+                      className="w-full accent-emerald-400 cursor-pointer"
+                    />
+                  </div>
+                  {(snap.proceduralPitchDeg !== 70 || snap.proceduralYawDeg !== 0) && (
+                    <button
+                      type="button"
+                      onClick={() => gameBridge.editorSetProceduralView(snap.proceduralViewEnabled, 70, 0)}
+                      className="w-full rounded border border-slate-700 py-1 text-[10px] text-slate-300 hover:border-emerald-400 cursor-pointer"
+                    >
+                      Restaurar Ângulo Padrão (70° / 0°)
+                    </button>
+                  )}
+                </div>
+
+                {/* Scope Picker */}
+                <div>
+                  <div className="text-slate-400 mb-1">Escopo de Geração</div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: 'region', label: 'Região' },
+                        { id: 'bairro', label: 'Bairro' },
+                        { id: 'full_map', label: 'Mapa Todo' },
+                      ] as const
+                    ).map((sc) => (
+                      <button
+                        key={sc.id}
+                        type="button"
+                        onClick={() =>
+                          setProcOpts((prev) => ({
+                            ...prev,
+                            targetScope: sc.id,
+                            targetBairro:
+                              sc.id === 'bairro'
+                                ? prev.targetBairro ?? snap.proceduralBairros[0] ?? 'Centro'
+                                : prev.targetBairro,
+                          }))
+                        }
+                        className={`rounded border py-1 text-[11px] font-medium cursor-pointer ${
+                          procOpts.targetScope === sc.id
+                            ? 'border-cyan-400 bg-cyan-400/15 text-cyan-200'
+                            : 'border-slate-800 bg-[#131822] text-slate-400'
+                        }`}
+                      >
+                        {sc.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {procOpts.targetScope === 'region' && (
+                  <div className="flex items-center justify-between gap-1.5 rounded border border-slate-800 bg-[#131822] px-2 py-1.5">
+                    <span className="font-mono-tabular text-cyan-200">
+                      Região ({snap.proceduralActiveRegion.rx}, {snap.proceduralActiveRegion.ry})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => gameBridge.editorSetTool('pick_procedural_region')}
+                      className="rounded border border-cyan-500/50 bg-cyan-500/10 px-2 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-500/20 cursor-pointer"
+                    >
+                      Selecionar no Mapa
+                    </button>
+                  </div>
+                )}
+
+                {procOpts.targetScope === 'bairro' && (
+                  <div>
+                    <label className="block text-slate-400 mb-1">Bairro Alvo</label>
+                    <select
+                      value={procOpts.targetBairro ?? snap.proceduralBairros[0] ?? ''}
+                      onChange={(e) =>
+                        setProcOpts((prev) => ({ ...prev, targetBairro: e.target.value }))
+                      }
+                      className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs text-slate-100"
+                    >
+                      {snap.proceduralBairros.length === 0 ? (
+                        <option value="Centro">Centro</option>
+                      ) : (
+                        snap.proceduralBairros.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                )}
+
+                {/* Categories */}
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                  {(
+                    [
+                      { key: 'includeResidential', label: 'Residencial' },
+                      { key: 'includeCommercial', label: 'Comercial' },
+                      { key: 'includePublic', label: 'Público' },
+                      { key: 'includeHighrise', label: 'Edifícios' },
+                      { key: 'enableVegetation', label: 'Vegetação' },
+                      { key: 'enableUrbanObjects', label: 'Obj. Urbanos' },
+                    ] as const
+                  ).map((item) => (
+                    <label key={item.key} className="flex items-center justify-between cursor-pointer text-slate-300">
+                      <span>{item.label}</span>
+                      <input
+                        type="checkbox"
+                        checked={procOpts[item.key]}
+                        onChange={(e) =>
+                          setProcOpts((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                        }
+                        className="accent-emerald-400"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                {/* Density Sliders */}
+                <div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Densidade Vegetação</span>
+                    <span className="font-mono-tabular text-slate-200">
+                      {procOpts.vegetationDensity.toFixed(1)}×
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={2.0}
+                    step={0.1}
+                    value={procOpts.vegetationDensity}
+                    onChange={(e) =>
+                      setProcOpts((prev) => ({
+                        ...prev,
+                        vegetationDensity: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full accent-emerald-400 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Densidade Objetos Urbanos</span>
+                    <span className="font-mono-tabular text-slate-200">
+                      {procOpts.urbanObjectDensity.toFixed(1)}×
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={2.0}
+                    step={0.1}
+                    value={procOpts.urbanObjectDensity}
+                    onChange={(e) =>
+                      setProcOpts((prev) => ({
+                        ...prev,
+                        urbanObjectDensity: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full accent-emerald-400 cursor-pointer"
+                  />
+                </div>
+
+                {/* Palette & Seed */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  <div className="col-span-2">
+                    <label className="block text-slate-400 mb-0.5">Paleta de Cores</label>
+                    <select
+                      value={procOpts.colorPreset}
+                      onChange={(e) =>
+                        setProcOpts((prev) => ({
+                          ...prev,
+                          colorPreset: e.target.value as ProceduralWorldGenerationOptions['colorPreset'],
+                        }))
+                      }
+                      className="w-full rounded border border-slate-700 bg-[#141923] px-1.5 py-1 text-[11px] text-slate-100"
+                    >
+                      {Object.values(COLOR_PRESET_PALETTES).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-0.5">Seed</label>
+                    <input
+                      type="number"
+                      value={procOpts.seed}
+                      onChange={(e) =>
+                        setProcOpts((prev) => ({ ...prev, seed: Number(e.target.value) || 1 }))
+                      }
+                      className="w-full rounded border border-slate-700 bg-[#141923] px-1.5 py-1 text-[11px] font-mono-tabular text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-slate-300">
+                  <label className="flex items-center gap-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={procOpts.preserveLocked}
+                      onChange={(e) =>
+                        setProcOpts((prev) => ({ ...prev, preserveLocked: e.target.checked }))
+                      }
+                      className="accent-emerald-400"
+                    />
+                    <span>Manter Travados</span>
+                  </label>
+                  <label className="flex items-center gap-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={procOpts.preserveManual}
+                      onChange={(e) =>
+                        setProcOpts((prev) => ({ ...prev, preserveManual: e.target.checked }))
+                      }
+                      className="accent-emerald-400"
+                    />
+                    <span>Manter Manuais</span>
+                  </label>
+                </div>
+
+                {/* Preview & Confirm */}
+                <div className="space-y-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameBridge.editorPreviewProceduralWorld({
+                        ...procOpts,
+                        targetRegionX: snap.proceduralActiveRegion.rx,
+                        targetRegionY: snap.proceduralActiveRegion.ry,
+                      });
+                    }}
+                    className="w-full flex items-center justify-center gap-1.5 rounded border border-cyan-500/60 bg-cyan-500/15 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Pré-visualizar Geração</span>
+                  </button>
+
+                  {snap.proceduralPreview && (
+                    <div className="rounded border border-emerald-500/50 bg-emerald-500/10 p-2 space-y-1.5">
+                      <div className="font-semibold text-emerald-200">
+                        Preview: {snap.proceduralPreview.scopeLabel}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 font-mono-tabular text-[10px] text-slate-200">
+                        <span>Novos prédios: +{snap.proceduralPreview.buildingsToAdd}</span>
+                        <span>Substituir: {snap.proceduralPreview.buildingsToReplace}</span>
+                        <span>Preservados: {snap.proceduralPreview.buildingsPreserved}</span>
+                        <span>Veg/Obj: +{snap.proceduralPreview.vegetationToAdd}/{snap.proceduralPreview.urbanObjectsToAdd}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            gameBridge.editorCommitProceduralPreview();
+                            showStatus('Preview procedural aplicado ao mapa!');
+                          }}
+                          className="flex items-center justify-center gap-1 rounded bg-emerald-500 py-1 text-[11px] font-bold text-slate-950 hover:bg-emerald-400 cursor-pointer"
+                        >
+                          <Check className="h-3 w-3" />
+                          <span>Confirmar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => gameBridge.editorCancelProceduralPreview()}
+                          className="rounded border border-slate-700 bg-[#141923] py-1 text-[11px] text-slate-300 hover:border-red-400 cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameBridge.editorGenerateProceduralWorld({
+                        ...procOpts,
+                        targetRegionX: snap.proceduralActiveRegion.rx,
+                        targetRegionY: snap.proceduralActiveRegion.ry,
+                      });
+                      showStatus('Ambiente procedural gerado!');
+                    }}
+                    className="w-full flex items-center justify-center gap-1.5 rounded border border-emerald-500/60 bg-emerald-500/15 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Gerar Região / Escopo Agora</span>
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        gameBridge.editorGenerateProceduralWorld({
+                          ...procOpts,
+                          enableBuildings: false,
+                          enableVegetation: true,
+                          enableUrbanObjects: false,
+                          targetRegionX: snap.proceduralActiveRegion.rx,
+                          targetRegionY: snap.proceduralActiveRegion.ry,
+                        })
+                      }
+                      className="rounded border border-slate-700 bg-[#131822] py-1 text-[10px] text-slate-300 hover:border-emerald-400 cursor-pointer"
+                    >
+                      Só Vegetação
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        gameBridge.editorGenerateProceduralWorld({
+                          ...procOpts,
+                          enableBuildings: false,
+                          enableVegetation: false,
+                          enableUrbanObjects: true,
+                          targetRegionX: snap.proceduralActiveRegion.rx,
+                          targetRegionY: snap.proceduralActiveRegion.ry,
+                        })
+                      }
+                      className="rounded border border-slate-700 bg-[#131822] py-1 text-[10px] text-slate-300 hover:border-emerald-400 cursor-pointer"
+                    >
+                      Só Obj. Urbanos
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Selected Element Inspector */}
           <div className="p-3 flex-1">
             <div className="flex items-center justify-between mb-2">
@@ -1240,6 +1881,22 @@ export function MapEditorUI({
               </span>
               {sel && sel.kind !== 'osm_road' && (
                 <div className="flex items-center gap-1">
+                  {(sel.kind === 'procedural_building' ||
+                    sel.kind === 'procedural_vegetation' ||
+                    sel.kind === 'procedural_urban') && (
+                    <button
+                      type="button"
+                      onClick={() => gameBridge.editorToggleProceduralLock(sel.id)}
+                      title={sel.locked ? 'Destravar contra regeneração' : 'Travar contra regeneração'}
+                      className={`p-1 rounded border bg-[#141923] cursor-pointer ${
+                        sel.locked
+                          ? 'border-emerald-500/70 text-emerald-300'
+                          : 'border-slate-700 text-slate-300 hover:border-amber-400'
+                      }`}
+                    >
+                      {sel.locked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                    </button>
+                  )}
                   {(sel.kind === 'building' ||
                     sel.kind === 'collision' ||
                     sel.kind === 'prop' ||
@@ -1911,6 +2568,288 @@ export function MapEditorUI({
               </div>
             )}
 
+            {sel?.kind === 'procedural_building' && (
+              <div className="space-y-2.5 text-xs">
+                <div className="rounded border border-emerald-500/40 bg-emerald-500/10 p-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-emerald-200 truncate">
+                      {ARCHETYPE_LABELS_PT[sel.archetype] ?? sel.archetype}
+                    </div>
+                    <div className="text-[10px] font-mono-tabular text-slate-400">
+                      {sel.bairro ? `${sel.bairro} · ` : ''}
+                      {sel.manual ? 'Manual' : 'Procedural'}
+                      {sel.locked ? ' · Travado' : ''}
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Rótulo</label>
+                  <input
+                    type="text"
+                    value={sel.label ?? ''}
+                    onChange={(e) =>
+                      gameBridge.editorUpdateProceduralBuilding(sel.id, { label: e.target.value })
+                    }
+                    className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Arquétipo</label>
+                  <select
+                    value={sel.archetype}
+                    onChange={(e) => {
+                      const nextArch = e.target.value as BuildingArchetype;
+                      gameBridge.editorUpdateProceduralBuilding(sel.id, {
+                        archetype: nextArch,
+                        category: ARCHETYPE_CATEGORIES[nextArch],
+                      });
+                    }}
+                    className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs text-slate-100"
+                  >
+                    {(Object.entries(ARCHETYPE_LABELS_PT) as Array<[BuildingArchetype, string]>).map(
+                      ([id, lbl]) => (
+                        <option key={id} value={id}>
+                          {lbl}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Telhado</label>
+                    <select
+                      value={sel.roofStyle}
+                      onChange={(e) =>
+                        gameBridge.editorUpdateProceduralBuilding(sel.id, {
+                          roofStyle: e.target.value as RoofStyle,
+                        })
+                      }
+                      className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs text-slate-100"
+                    >
+                      <option value="gable">2 Águas</option>
+                      <option value="hip">4 Águas</option>
+                      <option value="flat_slab">Laje Plana</option>
+                      <option value="shed">Meia Água</option>
+                      <option value="sawtooth">Shed Galpão</option>
+                      <option value="canopy">Cobertura Posto</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Pavimentos</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={16}
+                      value={sel.floors}
+                      onChange={(e) =>
+                        gameBridge.editorUpdateProceduralBuilding(sel.id, {
+                          floors: Math.max(1, Math.min(16, Number(e.target.value) || 1)),
+                        })
+                      }
+                      className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs font-mono-tabular text-slate-100"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Largura (px)</label>
+                    <input
+                      type="number"
+                      min={12}
+                      max={220}
+                      step={2}
+                      value={Math.round(sel.w)}
+                      onChange={(e) =>
+                        gameBridge.editorUpdateProceduralBuilding(sel.id, {
+                          w: Math.max(12, Number(e.target.value) || 24),
+                        })
+                      }
+                      className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs font-mono-tabular text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Profund. (px)</label>
+                    <input
+                      type="number"
+                      min={12}
+                      max={220}
+                      step={2}
+                      value={Math.round(sel.d)}
+                      onChange={(e) =>
+                        gameBridge.editorUpdateProceduralBuilding(sel.id, {
+                          d: Math.max(12, Number(e.target.value) || 24),
+                        })
+                      }
+                      className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs font-mono-tabular text-slate-100"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>Rotação</span>
+                    <span className="font-mono-tabular text-slate-200">
+                      {Math.round((sel.rotation * 180) / Math.PI)}°
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-180}
+                    max={180}
+                    step={5}
+                    value={Math.round((sel.rotation * 180) / Math.PI)}
+                    onChange={(e) =>
+                      gameBridge.editorUpdateProceduralBuilding(sel.id, {
+                        rotation: ((Number(e.target.value) || 0) * Math.PI) / 180,
+                      })
+                    }
+                    className="w-full accent-emerald-400 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <div className="text-[11px] text-slate-400 mb-1">Cor da Parede</div>
+                  <div className="grid grid-cols-6 gap-1">
+                    {PROC_COLOR_SWATCHES.map((sw) => (
+                      <button
+                        key={`w_${sw.hex}`}
+                        type="button"
+                        onClick={() =>
+                          gameBridge.editorUpdateProceduralBuilding(sel.id, { wallColor: sw.hex })
+                        }
+                        className={`h-5 rounded border cursor-pointer ${
+                          sel.wallColor === sw.hex ? 'border-amber-400 scale-105' : 'border-slate-700'
+                        }`}
+                        style={{ backgroundColor: sw.css }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-slate-400 mb-1">Cor do Telhado</div>
+                  <div className="grid grid-cols-6 gap-1">
+                    {PROC_COLOR_SWATCHES.map((sw) => (
+                      <button
+                        key={`r_${sw.hex}`}
+                        type="button"
+                        onClick={() =>
+                          gameBridge.editorUpdateProceduralBuilding(sel.id, { roofColor: sw.hex })
+                        }
+                        className={`h-5 rounded border cursor-pointer ${
+                          sel.roofColor === sw.hex ? 'border-amber-400 scale-105' : 'border-slate-700'
+                        }`}
+                        style={{ backgroundColor: sw.css }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {sel?.kind === 'procedural_vegetation' && (
+              <div className="space-y-2.5 text-xs">
+                <div className="rounded border border-emerald-500/40 bg-emerald-500/10 p-2">
+                  <div className="font-semibold text-emerald-200">
+                    Vegetação: {sel.species ?? sel.vegKind}
+                  </div>
+                  <div className="text-[10px] font-mono-tabular text-slate-400">
+                    {sel.manual ? 'Manual' : 'Procedural'} {sel.locked ? '· Travado' : ''}
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>Escala</span>
+                    <span className="font-mono-tabular text-slate-200">{sel.scale.toFixed(2)}×</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.4}
+                    max={2.4}
+                    step={0.1}
+                    value={sel.scale}
+                    onChange={(e) =>
+                      gameBridge.editorUpdateSelected({ scale: Number(e.target.value) })
+                    }
+                    className="w-full accent-emerald-400 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>Rotação</span>
+                    <span className="font-mono-tabular text-slate-200">
+                      {Math.round((sel.rotation * 180) / Math.PI)}°
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-180}
+                    max={180}
+                    step={10}
+                    value={Math.round((sel.rotation * 180) / Math.PI)}
+                    onChange={(e) =>
+                      gameBridge.editorUpdateSelected({
+                        rotation: ((Number(e.target.value) || 0) * Math.PI) / 180,
+                      })
+                    }
+                    className="w-full accent-emerald-400 cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+
+            {sel?.kind === 'procedural_urban' && (
+              <div className="space-y-2.5 text-xs">
+                <div className="rounded border border-cyan-500/40 bg-cyan-500/10 p-2">
+                  <div className="font-semibold text-cyan-200">
+                    Objeto Urbano: {sel.urbanKind}
+                  </div>
+                  {sel.variant && (
+                    <div className="text-[11px] text-slate-300 mt-0.5">{sel.variant}</div>
+                  )}
+                  <div className="text-[10px] font-mono-tabular text-slate-400">
+                    {sel.manual ? 'Manual' : 'Procedural'} {sel.locked ? '· Travado' : ''}
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>Escala</span>
+                    <span className="font-mono-tabular text-slate-200">{sel.scale.toFixed(2)}×</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={2.2}
+                    step={0.1}
+                    value={sel.scale}
+                    onChange={(e) =>
+                      gameBridge.editorUpdateSelected({ scale: Number(e.target.value) })
+                    }
+                    className="w-full accent-cyan-400 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>Rotação</span>
+                    <span className="font-mono-tabular text-slate-200">
+                      {Math.round((sel.rotation * 180) / Math.PI)}°
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-180}
+                    max={180}
+                    step={5}
+                    value={Math.round((sel.rotation * 180) / Math.PI)}
+                    onChange={(e) =>
+                      gameBridge.editorUpdateSelected({
+                        rotation: ((Number(e.target.value) || 0) * Math.PI) / 180,
+                      })
+                    }
+                    className="w-full accent-cyan-400 cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+
             {(sel?.kind === 'road_node' ||
               sel?.kind === 'ped_node' ||
               sel?.kind === 'gas_pump') && (
@@ -1936,12 +2875,11 @@ export function MapEditorUI({
           </span>
         </div>
         <div className="flex items-center gap-3">
+          <span>3D: {snap.proceduralCounts.buildings}p/{snap.proceduralCounts.vegetation}v/{snap.proceduralCounts.urbanObjects}u</span>
           <span>Prédios: {snap.counts.buildings}</span>
           <span>NPCs: {snap.counts.npcs}</span>
-          <span>Sprites: {snap.counts.customObjects}</span>
           <span>Vias: {snap.counts.roadNodes}n/{snap.counts.roadEdges}e</span>
           <span>Semáforos: {snap.counts.signals}</span>
-          <span>Pedestres: {snap.counts.pedNodes}n/{snap.counts.pedEdges}e</span>
           <span className="hidden lg:inline text-slate-500">
             WASD/Setas ou Botão Direito: Câmera · Scroll: Zoom
           </span>
@@ -2042,16 +2980,9 @@ export function MapEditorUI({
                 <button
                   type="button"
                   onClick={handleCreateStarter}
-                  className="rounded border border-slate-700 bg-[#141923] px-4 py-2 text-xs font-medium text-slate-200 hover:border-amber-400 cursor-pointer"
+                  className="sm:col-span-2 rounded border border-slate-700 bg-[#141923] px-4 py-2 text-xs font-medium text-slate-200 hover:border-amber-400 cursor-pointer"
                 >
                   Carregar Cidade Modelo (48×48)
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLoadLibertyEditable}
-                  className="rounded border border-slate-700 bg-[#141923] px-4 py-2 text-xs font-medium text-slate-200 hover:border-amber-400 cursor-pointer"
-                >
-                  Importar Liberty Bay 97 Editável
                 </button>
                 <button
                   type="button"

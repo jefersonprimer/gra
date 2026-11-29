@@ -352,7 +352,34 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(topLeft.x, topLeft.y, drawnW, drawnH);
 
-    // 2. Minimap entity dots (missions, police, enemies)
+    // 1b. Police Search Zone (when police lost visual contact and are sweeping area)
+    if (
+      hud.police &&
+      hud.police.wantedLevel > 0 &&
+      hud.police.phase === 'SEARCH' &&
+      hud.police.searchZone
+    ) {
+      const sz = hud.police.searchZone;
+      const sc = ctrl.worldToScreen(sz.center.x, sz.center.y);
+      const sr = sz.radius * zoom;
+      ctx.save();
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.beginPath();
+      ctx.arc(sc.x, sc.y, sr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+      ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ÁREA DE BUSCA POLICIAL', sc.x, sc.y - sr - 8);
+      ctx.restore();
+    }
+
+    // 2. Minimap entity dots (missions, police, roadblocks, last_known, enemies)
     for (const dot of hud.minimapDots) {
       const sp = ctrl.worldToScreen(dot.x, dot.y);
       if (dot.kind === 'mission_start') {
@@ -373,7 +400,31 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
         ctx.stroke();
       } else if (dot.kind === 'police') {
         ctx.fillStyle = '#3b82f6';
-        ctx.fillRect(sp.x - 3.5, sp.y - 3.5, 7, 7);
+        ctx.fillRect(sp.x - 4.5, sp.y - 3.5, 4.5, 7);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(sp.x, sp.y - 3.5, 4.5, 7);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sp.x - 4.5, sp.y - 3.5, 9, 7);
+      } else if (dot.kind === 'roadblock') {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(sp.x - 5, sp.y - 5);
+        ctx.lineTo(sp.x + 5, sp.y + 5);
+        ctx.moveTo(sp.x + 5, sp.y - 5);
+        ctx.lineTo(sp.x - 5, sp.y + 5);
+        ctx.stroke();
+      } else if (dot.kind === 'last_known') {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 3, 0, Math.PI * 2);
+        ctx.fill();
       } else if (dot.kind === 'target_vehicle') {
         ctx.fillStyle = '#f97316';
         ctx.beginPath();
@@ -639,7 +690,7 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
               MAPA &amp; NAVEGAÇÃO GPS
             </h2>
             <span className="text-xs text-slate-400 truncate">
-              {map.name ?? 'Liberty Bay 97'} · {hud.districtName}
+              {map.name ?? 'Frederico Westphalen'} · {hud.districtName}
             </span>
           </div>
         </div>

@@ -19,20 +19,24 @@ import { GPSManager } from '../../systems/gps/GPSManager';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import { RouteRenderer } from '../../systems/gps/RouteRenderer';
 import { PedestrianSystem } from '../../systems/pedestrians/PedestrianSystem';
-import { PoliceSystem } from '../../systems/police/PoliceSystem';
+import type { CrimeType } from '../../systems/police/CrimeTypes';
+import { PoliceSystem, type PoliceBustedInfo } from '../../systems/police/PoliceSystem';
 import { RoadGraph } from '../../systems/traffic/RoadGraph';
 import { TrafficLightSystem } from '../../systems/traffic/TrafficLightSystem';
 import { TrafficSystem } from '../../systems/traffic/TrafficSystem';
 import { WEAPON_DEFS, WeaponSystem } from '../../systems/weapons/WeaponSystem';
+import { createStarterCityMap } from '../../editor/MapTemplates';
+import { BUILTIN_FREDERICO_MAP_ID, loadFredericoPlayableMap } from '../../systems/city/OsmToPlayableMap';
 import type { CityMapData, GasStationPump, PickupSpawn } from '../../world/districts/DistrictTypes';
-import { generateLibertyBayCity, getDistrictAt } from '../../world/maps/CityGenerator';
+import { getDistrictAt } from '../../world/maps/CityGenerator';
 import { RegionManager } from '../../world/RegionManager';
 import {
   buildGameTextures,
   customAssetTextureKey,
   registerCustomMapTextures,
 } from '../../world/TextureAtlasBuilder';
-import { GTA1_MISSIONS } from './Gta1GameConfig';
+import { proceduralCollisionManager } from '../../systems/ProceduralWorldGenerator/ProceduralCollisionManager';
+import { proceduralWorldGenerator } from '../../systems/ProceduralWorldGenerator/ProceduralWorldGenerator';
 
 export class Gta1Scene extends Phaser.Scene {
   private gameState: GameState = 'LOADING';
@@ -72,6 +76,7 @@ export class Gta1Scene extends Phaser.Scene {
   private activeRegionsCount = 0;
   private isPlaytest = false;
   private worldMapOpen = false;
+  private lastGameOverCause: 'wasted' | 'busted' = 'wasted';
   private cachedMapRoadLines: Array<Array<[number, number]>> | undefined = undefined;
 
   constructor() {
@@ -79,21 +84,42 @@ export class Gta1Scene extends Phaser.Scene {
   }
 
   create(): void {
-    eventBus.emit('loading_progress', { progress: 15, label: 'Gerando malha urbana de Liberty Bay...' });
-    this.map = generateLibertyBayCity();
-
-    eventBus.emit('loading_progress', { progress: 45, label: 'Sintetizando sprites de veículos e personagens...' });
+    eventBus.emit('loading_progress', {
+      progress: 15,
+      label: 'Sintetizando sprites de veículos e personagens...',
+    });
     buildGameTextures(this);
+    this.inputMgr.attach();
+    void this.bootstrapInitialCity();
+  }
 
-    eventBus.emit('loading_progress', { progress: 75, label: 'Inicializando regiões, trânsito e polícia...' });
+  private async bootstrapInitialCity(): Promise<void> {
+    eventBus.emit('loading_progress', {
+      progress: 40,
+      label: 'Carregando mapa real de Frederico Westphalen...',
+    });
+    let initialMap: CityMapData;
+    try {
+      initialMap = await loadFredericoPlayableMap();
+    } catch {
+      initialMap = createStarterCityMap('Frederico Westphalen');
+    }
+
+    eventBus.emit('loading_progress', {
+      progress: 75,
+      label: 'Inicializando regiões, trânsito e polícia...',
+    });
+    this.map = initialMap;
     this.player = new PlayerEntity(this, this.map.playerStartPos.x, this.map.playerStartPos.y);
     this.player.sprite.setVisible(false);
 
     this.initSystemsForMap(this.map, false);
-    this.inputMgr.attach();
 
     // Pre-stream initial center regions for live Title Screen pan
-    this.activeRegionsCount = this.regionMgr.updateAround(1400, 1400);
+    this.activeRegionsCount = this.regionMgr.updateAround(
+      this.map.playerStartPos.x,
+      this.map.playerStartPos.y
+    );
 
     eventBus.emit('loading_progress', { progress: 100, label: 'Pronto!' });
     this.setGameState('TITLE_MENU');
@@ -107,6 +133,9 @@ export class Gta1Scene extends Phaser.Scene {
   onWake(): void {
     this.inputMgr.clearAll();
     this.inputMgr.attach();
+    if (this.map) {
+      proceduralWorldGenerator.syncMapToViewport(this.map);
+    }
   }
 
   onSleep(): void {
@@ -137,6 +166,7 @@ export class Gta1Scene extends Phaser.Scene {
     this.map = mapData;
     this.isPlaytest = playtest;
     registerCustomMapTextures(this, this.map.customAssets);
+    proceduralWorldGenerator.syncMapToViewport(this.map);
 
     this.regionMgr = new RegionManager(this, this.map);
     this.cameraCtrl = new CameraController(this.cameras.main, this.map.width, this.map.height);
@@ -151,10 +181,16 @@ export class Gta1Scene extends Phaser.Scene {
       this.roadGraph,
       this.trafficLights
     );
-    this.policeSys = new PoliceSystem(this, this.map, this.roadGraph, this.trafficLights);
+    this.policeSys = new PoliceSystem(
+      this,
+      this.map,
+      this.roadGraph,
+      this.trafficLights,
+      this.regionMgr,
+      (x, y) => this.lookupStreetAt(x, y).streetName
+    );
 
-    const isLibertyBay = !this.map.id || this.map.id === 'liberty_bay_97';
-    this.missionSys = new MissionSystem(this, isLibertyBay && !playtest ? GTA1_MISSIONS : []);
+    this.missionSys = new MissionSystem(this, []);
 
     this.routeRenderer = new RouteRenderer(this);
     this.gpsMgr = new GPSManager(this.map, (wp) => {
@@ -216,8 +252,13 @@ export class Gta1Scene extends Phaser.Scene {
   }
 
   startNewGame(customMap?: CityMapData): void {
+    if (!this.player) return;
     audioSynth.unlock();
-    const targetMap = customMap ?? generateLibertyBayCity();
+    const targetMap =
+      customMap ??
+      (this.map?.id === BUILTIN_FREDERICO_MAP_ID
+        ? this.map
+        : createStarterCityMap('Frederico Westphalen'));
     this.initSystemsForMap(targetMap, false);
     const fresh = saveManager.createDefault(
       this.map.playerStartPos.x,
@@ -229,29 +270,32 @@ export class Gta1Scene extends Phaser.Scene {
     this.cameras.main.centerOn(this.map.playerStartPos.x, this.map.playerStartPos.y);
     this.setGameState('PLAYING');
     eventBus.emit('toast_message', {
-      text: customMap
-        ? `Bem-vindo a ${customMap.name ?? 'Nova Cidade'}!`
-        : 'Bem-vindo a Liberty Bay 97. Aproxime-se de um marcador amarelo para iniciar uma missão!',
+      text: `Bem-vindo a ${this.map.name ?? 'Frederico Westphalen'}!`,
       tone: 'info',
     });
   }
 
   continueSavedGame(customMap?: CityMapData): void {
+    if (!this.player) return;
     audioSynth.unlock();
-    if (customMap) {
-      this.startNewGame(customMap);
-      return;
-    }
-    if (this.map.id && this.map.id !== 'liberty_bay_97') {
-      this.initSystemsForMap(generateLibertyBayCity(), false);
+    if (customMap && this.map?.id !== customMap.id) {
+      this.initSystemsForMap(customMap, false);
     }
     const loaded = saveManager.load();
     if (!loaded) {
-      this.startNewGame();
+      this.startNewGame(customMap);
       return;
     }
     this.applySaveData(loaded);
-    this.resetWorldEntities(loaded.lastPosition.x, loaded.lastPosition.y);
+    const safeX =
+      loaded.lastPosition.x >= 40 && loaded.lastPosition.x <= this.map.width - 40
+        ? loaded.lastPosition.x
+        : this.map.playerStartPos.x;
+    const safeY =
+      loaded.lastPosition.y >= 40 && loaded.lastPosition.y <= this.map.height - 40
+        ? loaded.lastPosition.y
+        : this.map.playerStartPos.y;
+    this.resetWorldEntities(safeX, safeY);
     this.setGameState('PLAYING');
     eventBus.emit('toast_message', {
       text: `Progresso carregado — $${loaded.money.toLocaleString('pt-BR')}`,
@@ -326,10 +370,13 @@ export class Gta1Scene extends Phaser.Scene {
     this.player.health = this.player.maxHealth;
     this.player.armor = 0;
     this.player.currentVehicle = null;
-    this.player.x = this.map.hospitalPos.x;
-    this.player.y = this.map.hospitalPos.y + 72;
+    const anchor =
+      this.lastGameOverCause === 'busted' ? this.map.policeStationPos : this.map.hospitalPos;
+    this.player.x = anchor.x;
+    this.player.y = Math.min(this.map.height - 32, anchor.y + 72);
     this.player.vx = 0;
     this.player.vy = 0;
+    this.player.sprite.setPosition(this.player.x, this.player.y).setVisible(true).clearTint();
     this.policeSys.clearWanted();
     this.missionSys.abortMission();
     this.setGameState('PLAYING');
@@ -584,11 +631,15 @@ export class Gta1Scene extends Phaser.Scene {
   update(time: number, rawDeltaMs: number): void {
     const dt = this.loop.clampDelta(rawDeltaMs);
 
-    if (this.gameState === 'LOADING') return;
+    if (this.gameState === 'LOADING' || !this.map || !this.player) return;
 
     // Live atmospheric city background on Title Screen
     if (this.gameState === 'TITLE_MENU') {
-      this.cameraCtrl.updateTitlePan(dt, this.map.width * 0.46, this.map.height * 0.46);
+      this.cameraCtrl.updateTitlePan(
+        dt,
+        this.map.playerStartPos.x,
+        this.map.playerStartPos.y
+      );
       const camCenterX = this.cameras.main.scrollX + this.cameras.main.width * 0.5;
       const camCenterY = this.cameras.main.scrollY + this.cameras.main.height * 0.5;
       this.activeRegionsCount = this.regionMgr.updateAround(camCenterX, camCenterY);
@@ -611,6 +662,7 @@ export class Gta1Scene extends Phaser.Scene {
         this.pedSys.getAll(),
         this.policeSys.getCruisers()
       );
+      this.renderProcedural3DFrame();
       return;
     }
 
@@ -700,6 +752,27 @@ export class Gta1Scene extends Phaser.Scene {
         this.player.sprite.setPosition(this.player.x, this.player.y);
       }
 
+      // Establishment Robbery interaction (`F`)
+      if (input.robInteractJustPressed) {
+        const rob = this.policeSys.attemptEstablishmentRobbery(
+          this.player.x,
+          this.player.y,
+          this.pedSys.getAll()
+        );
+        if (rob) {
+          this.player.money += rob.cashGain;
+          this.stats.totalEarned += rob.cashGain;
+          this.stats.crimesCommitted++;
+          audioSynth.playPickup();
+          this.pedSys.scareNear(this.player.x, this.player.y, 320);
+          eventBus.emit('toast_message', {
+            text: `Assalto em ${rob.target.name}: +$${rob.cashGain}!`,
+            tone: 'warning',
+          });
+          this.handleCrimeFeedback(rob.evaluation.starDelta, rob.evaluation.pendingWitnessCount);
+        }
+      }
+
       // Weapon Firing
       const slot = this.player.activeWeapon;
       if (
@@ -720,7 +793,24 @@ export class Gta1Scene extends Phaser.Scene {
           this.handleMeleeStrike(def.damage, def.range);
         } else {
           this.cameraCtrl.addShake(slot.id === 'shotgun' ? 5 : 2.2);
-          this.registerCrime(14);
+          // Armed shot inside/near an establishment also counts as attempted robbery if unrobbed
+          const rob = this.policeSys.attemptEstablishmentRobbery(
+            this.player.x,
+            this.player.y,
+            this.pedSys.getAll()
+          );
+          if (rob) {
+            this.player.money += rob.cashGain;
+            this.stats.totalEarned += rob.cashGain;
+            this.stats.crimesCommitted++;
+            eventBus.emit('toast_message', {
+              text: `Assalto armado em ${rob.target.name}: +$${rob.cashGain}!`,
+              tone: 'warning',
+            });
+            this.handleCrimeFeedback(rob.evaluation.starDelta, rob.evaluation.pendingWitnessCount);
+          } else {
+            this.reportPlayerCrime('weapon_discharge', this.player.x, this.player.y);
+          }
         }
 
         if (slot.ammo === 0) {
@@ -768,12 +858,36 @@ export class Gta1Scene extends Phaser.Scene {
       this.player.y,
       this.player.currentVehicle !== null,
       this.getAllVehicles(),
-      (fx, fy, angle) => this.weaponSys.fireEnemyBullet(fx, fy, angle, 9)
+      (fx, fy, angle) => this.weaponSys.fireEnemyBullet(fx, fy, angle, 9),
+      {
+        pedestrians: this.pedSys.getAll(),
+        playerVehicle: this.player.currentVehicle,
+        playerVelocity: { x: this.player.vx, y: this.player.vy },
+        surrenderPressed: input.surrenderJustPressed,
+      }
     );
     audioSynth.tickSiren(this.policeSys.wantedLevel, policeRes.nearestPoliceDist);
-    if (policeRes.evadedStar && this.policeSys.wantedLevel === 0) {
+    if (policeRes.newReports.length > 0 || policeRes.enteredSearch || policeRes.regainedVisual) {
+      audioSynth.playRadioChirp();
+    }
+    if (policeRes.enteredSearch) {
+      eventBus.emit('toast_message', {
+        text: 'Contato visual perdido — polícia em busca na região!',
+        tone: 'warning',
+      });
+    } else if (policeRes.regainedVisual) {
+      eventBus.emit('toast_message', {
+        text: 'Polícia localizou você novamente!',
+        tone: 'danger',
+      });
+    }
+    if (policeRes.fullyEvaded) {
       this.stats.policeEvaded++;
       eventBus.emit('toast_message', { text: 'Você despistou a polícia!', tone: 'success' });
+    }
+    if (policeRes.busted) {
+      this.handlePlayerBusted(policeRes.busted);
+      return;
     }
 
     this.missionSys.update(
@@ -821,6 +935,7 @@ export class Gta1Scene extends Phaser.Scene {
       this.player.currentVehicle !== null,
       speed
     );
+    this.renderProcedural3DFrame();
 
     // 10. Throttled HUD Snapshot (~18 Hz)
     this.hudEmitAccum += dt;
@@ -828,6 +943,25 @@ export class Gta1Scene extends Phaser.Scene {
       this.hudEmitAccum = 0;
       this.emitHudSnapshot();
     }
+  }
+
+  private renderProcedural3DFrame(): void {
+    const cam = this.cameras.main;
+    if (!cam) return;
+    const cx = cam.scrollX + cam.width * 0.5;
+    const cy = cam.scrollY + cam.height * 0.5;
+    proceduralWorldGenerator.renderFrame(
+      {
+        centerX: cx,
+        centerY: cy,
+        viewWidth: cam.width,
+        viewHeight: cam.height,
+        zoom: cam.zoom,
+        pitchDeg: 70,
+        yawDeg: 0,
+      },
+      (nodeId, axis) => this.trafficLights.getSignalAxisState(nodeId, axis)
+    );
   }
 
   // ===== Gameplay Mechanics Helpers =====
@@ -857,12 +991,21 @@ export class Gta1Scene extends Phaser.Scene {
       }
     }
 
-    if (!best) return;
+    if (!best) {
+      this.handleAccessPointInteract();
+      return;
+    }
 
     const wasOccupied = best.occupant === 'civilian' || best.occupant === 'police';
-    if (wasOccupied) {
+    const isPoliceCruiser = best.spec.id === 'police_cruiser';
+    if (wasOccupied || isPoliceCruiser) {
       this.trafficSys.releaseDriver(best.id);
-      this.registerCrime(best.spec.id === 'police_cruiser' ? 95 : 48);
+      this.reportPlayerCrime(
+        isPoliceCruiser ? 'attack_police' : 'vehicle_theft',
+        best.x,
+        best.y,
+        best
+      );
       this.stats.vehiclesStolen++;
       this.pedSys.scareNear(best.x, best.y, 260);
     }
@@ -896,6 +1039,51 @@ export class Gta1Scene extends Phaser.Scene {
     audioSynth.playDoorOpen();
   }
 
+  private handleAccessPointInteract(): void {
+    const ap = proceduralCollisionManager.findNearestAccessPoint(this.player.x, this.player.y, 44);
+    if (!ap) return;
+    audioSynth.playDoorOpen();
+    if (ap.actionKind === 'heal') {
+      const healAmt = Math.min(this.player.maxHealth - this.player.health, 45);
+      if (healAmt > 0) {
+        this.player.health += healAmt;
+        eventBus.emit('toast_message', {
+          text: `${ap.label}: Atendimento realizado (+${Math.round(healAmt)} Saúde).`,
+          tone: 'success',
+        });
+      } else {
+        eventBus.emit('toast_message', {
+          text: `${ap.label}: Saúde já está completa.`,
+          tone: 'info',
+        });
+      }
+    } else if (ap.actionKind === 'food' || ap.actionKind === 'shop') {
+      if (this.player.money >= 20 && this.player.health < this.player.maxHealth) {
+        this.player.money -= 20;
+        this.player.health = Math.min(this.player.maxHealth, this.player.health + 20);
+        eventBus.emit('toast_message', {
+          text: `${ap.label}: Suprimentos adquiridos (-$20, +20 Saúde).`,
+          tone: 'success',
+        });
+      } else {
+        eventBus.emit('toast_message', {
+          text: `Entrada de ${ap.label} pronta para interiores.`,
+          tone: 'info',
+        });
+      }
+    } else if (ap.actionKind === 'police_service') {
+      eventBus.emit('toast_message', {
+        text: `${ap.label}: Delegacia ativa (acesso preparado).`,
+        tone: 'info',
+      });
+    } else {
+      eventBus.emit('toast_message', {
+        text: `${ap.label}: Ponto de acesso disponível.`,
+        tone: 'info',
+      });
+    }
+  }
+
   private handleMeleeStrike(damage: number, range: number): void {
     const hitX = this.player.x + Math.cos(this.player.angle) * (range * 0.7);
     const hitY = this.player.y + Math.sin(this.player.angle) * (range * 0.7);
@@ -904,7 +1092,7 @@ export class Gta1Scene extends Phaser.Scene {
       if (!p.alive) continue;
       if (Math.hypot(p.x - hitX, p.y - hitY) < 26) {
         const killed = p.damage(damage);
-        this.registerCrime(35);
+        this.reportPlayerCrime(killed ? 'murder_npc' : 'assault_npc', p.x, p.y);
         if (killed) this.spawnCashDrop(p.x, p.y, 25 + Math.floor(Math.random() * 45));
       }
     }
@@ -914,7 +1102,7 @@ export class Gta1Scene extends Phaser.Scene {
       if (!t.alive) continue;
       if (Math.hypot(t.x - hitX, t.y - hitY) < 28) {
         const killed = t.damage(damage);
-        if (t.role === 'police') this.registerCrime(75);
+        if (t.role === 'police') this.reportPlayerCrime('attack_police', t.x, t.y);
         if (killed) this.spawnCashDrop(t.x, t.y, 50);
       }
     }
@@ -999,7 +1187,7 @@ export class Gta1Scene extends Phaser.Scene {
               this.cameraCtrl.addShake(Math.min(9, impactSpeed / 48));
               this.spawnSparks((a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
               if (a.occupant === 'police' || b.occupant === 'police') {
-                this.registerCrime(35);
+                this.reportPlayerCrime('attack_police', (a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
               }
             }
             const dmgA = (impactSpeed - 95) * 0.08 * (b.spec.mass / a.spec.mass);
@@ -1019,7 +1207,7 @@ export class Gta1Scene extends Phaser.Scene {
         if (Math.hypot(ped.x - pVeh.x, ped.y - pVeh.y) < pVeh.collisionRadius + ped.radius) {
           const killed = ped.damage(100);
           audioSynth.playCrash(0.45);
-          this.registerCrime(55);
+          this.reportPlayerCrime('hit_and_run', ped.x, ped.y);
           this.pedSys.scareNear(ped.x, ped.y, 280);
           if (killed) this.spawnCashDrop(ped.x, ped.y, 35);
         }
@@ -1031,7 +1219,7 @@ export class Gta1Scene extends Phaser.Scene {
         if (Math.hypot(h.x - pVeh.x, h.y - pVeh.y) < pVeh.collisionRadius + h.radius) {
           h.damage(100);
           audioSynth.playCrash(0.5);
-          if (h.role === 'police') this.registerCrime(85);
+          if (h.role === 'police') this.reportPlayerCrime('attack_police', h.x, h.y);
         }
       }
     }
@@ -1082,7 +1270,7 @@ export class Gta1Scene extends Phaser.Scene {
           if (!h.alive) continue;
           if (Math.hypot(b.x - h.x, b.y - h.y) < 15) {
             const killed = h.damage(b.damage);
-            if (h.role === 'police') this.registerCrime(60);
+            if (h.role === 'police') this.reportPlayerCrime('attack_police', h.x, h.y);
             if (killed) this.spawnCashDrop(h.x, h.y, 45);
             this.weaponSys.deactivateBullet(b);
             consumed = true;
@@ -1096,7 +1284,7 @@ export class Gta1Scene extends Phaser.Scene {
           if (!p.alive) continue;
           if (Math.hypot(b.x - p.x, b.y - p.y) < 14) {
             const killed = p.damage(b.damage);
-            this.registerCrime(45);
+            this.reportPlayerCrime(killed ? 'murder_npc' : 'assault_npc', p.x, p.y);
             this.pedSys.scareNear(p.x, p.y, 300);
             if (killed) this.spawnCashDrop(p.x, p.y, 30);
             this.weaponSys.deactivateBullet(b);
@@ -1114,10 +1302,10 @@ export class Gta1Scene extends Phaser.Scene {
             if (!v.destroyed) {
               this.trafficSys.notifyCollision(v.id);
               const exploded = v.applyDamage(b.damage * 0.7);
-              if (v.occupant === 'police') this.registerCrime(35);
+              if (v.occupant === 'police') this.reportPlayerCrime('attack_police', v.x, v.y);
               if (exploded) {
                 this.triggerExplosion(v.x, v.y, false);
-                this.registerCrime(80);
+                this.reportPlayerCrime('vehicle_destruction', v.x, v.y);
               }
             }
             this.weaponSys.deactivateBullet(b);
@@ -1154,6 +1342,7 @@ export class Gta1Scene extends Phaser.Scene {
   }
 
   private handlePlayerWasted(): void {
+    this.lastGameOverCause = 'wasted';
     const hospitalFee = Math.min(250, Math.floor(this.player.money * 0.15));
     this.player.money = Math.max(0, this.player.money - hospitalFee);
     this.setGameState('GAME_OVER');
@@ -1164,12 +1353,42 @@ export class Gta1Scene extends Phaser.Scene {
     });
   }
 
+  private handlePlayerBusted(info: PoliceBustedInfo): void {
+    this.lastGameOverCause = 'busted';
+    audioSynth.playBusted();
+    const fine = Math.min(this.player.money, info.fine);
+    this.player.money = Math.max(0, this.player.money - fine);
+
+    // Impound player vehicle if arrested inside it
+    if (info.impoundedVehicle) {
+      const veh = info.impoundedVehicle;
+      this.player.currentVehicle = null;
+      const list = this.trafficSys.getVehicles();
+      const idx = list.indexOf(veh);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      }
+      veh.destroy();
+    }
+
+    const stationName = this.map.osmVectorBase ? 'Delegacia de Polícia Civil' : 'DP Central';
+    this.setGameState('GAME_OVER');
+    eventBus.emit('game_over', {
+      cause: 'busted',
+      hospitalFee: 0,
+      lostCash: fine,
+      fine,
+      impoundedVehicleName: info.impoundedVehicleName,
+      stationName,
+    });
+  }
+
   private detonateGasPump(pump: GasStationPump): void {
     if (pump.destroyed) return;
     pump.destroyed = true;
     this.pumpSprites.get(pump.id)?.setVisible(false);
     this.triggerExplosion(pump.x, pump.y, true);
-    this.registerCrime(90);
+    this.reportPlayerCrime('vehicle_destruction', pump.x, pump.y);
   }
 
   private triggerExplosion(x: number, y: number, shakeHeavy: boolean): void {
@@ -1297,13 +1516,29 @@ export class Gta1Scene extends Phaser.Scene {
     }
   }
 
-  private registerCrime(heatAmount: number): void {
+  private reportPlayerCrime(
+    type: CrimeType,
+    x: number,
+    y: number,
+    overrideVehicle?: VehicleEntity | null
+  ): void {
     this.stats.crimesCommitted++;
-    const deltaStars = this.policeSys.addCrimeHeat(heatAmount);
-    if (deltaStars > 0) {
+    const veh = overrideVehicle !== undefined ? overrideVehicle : this.player.currentVehicle;
+    const res = this.policeSys.reportCrime(type, x, y, veh, this.pedSys.getAll());
+    this.handleCrimeFeedback(res.starDelta, res.pendingWitnessCount);
+  }
+
+  private handleCrimeFeedback(starDelta: number, pendingWitnesses: number): void {
+    if (starDelta > 0) {
+      audioSynth.playRadioChirp();
       eventBus.emit('toast_message', {
         text: `Procurado: ${this.policeSys.wantedLevel} ★`,
         tone: 'danger',
+      });
+    } else if (pendingWitnesses > 0 && this.policeSys.wantedLevel === 0) {
+      eventBus.emit('toast_message', {
+        text: 'Testemunha acionando a polícia (190)...',
+        tone: 'warning',
       });
     }
   }
@@ -1316,7 +1551,8 @@ export class Gta1Scene extends Phaser.Scene {
       playerVehicle: this.player.currentVehicle,
       spawnVehicle: (specId, x, y, angle) =>
         this.trafficSys.spawnVehicle(specId, x, y, angle, 'none'),
-      setMinimumWanted: (stars) => this.policeSys.setMinimumWanted(stars),
+      setMinimumWanted: (stars) =>
+        this.policeSys.setMinimumWanted(stars, { x: this.player.x, y: this.player.y }),
       onEnemyFire: (x, y, angle) => this.weaponSys.fireEnemyBullet(x, y, angle, 8),
       onToast: (text, tone) => eventBus.emit('toast_message', { text, tone }),
       onMissionComplete: (mission) => {
@@ -1354,8 +1590,13 @@ export class Gta1Scene extends Phaser.Scene {
     const veh = this.player.currentVehicle;
     const mission = this.missionSys.getActiveInfo();
     const district = getDistrictAt(this.player.x, this.player.y, this.map);
+    const policeSnap = this.policeSys.getHudSnapshot(
+      this.player.x,
+      this.player.y,
+      veh !== null
+    );
 
-    // Nearby vehicle prompt when on foot
+    // Nearby vehicle or establishment prompt when on foot
     let nearbyInteractPrompt: string | null = null;
     if (!veh) {
       const all = this.getAllVehicles();
@@ -1364,6 +1605,15 @@ export class Gta1Scene extends Phaser.Scene {
         if (Math.hypot(v.x - this.player.x, v.y - this.player.y) < 58) {
           nearbyInteractPrompt = `Pressione E para entrar (${v.spec.name})`;
           break;
+        }
+      }
+      if (!nearbyInteractPrompt && policeSnap.nearbyRobberyPrompt) {
+        nearbyInteractPrompt = policeSnap.nearbyRobberyPrompt;
+      }
+      if (!nearbyInteractPrompt) {
+        const ap = proceduralCollisionManager.findNearestAccessPoint(this.player.x, this.player.y, 44);
+        if (ap) {
+          nearbyInteractPrompt = `Pressione E · ${ap.label}`;
         }
       }
     }
@@ -1382,6 +1632,12 @@ export class Gta1Scene extends Phaser.Scene {
     const dots: MinimapEntityDot[] = [];
     for (const c of this.policeSys.getCruisers()) {
       if (!c.destroyed) dots.push({ x: c.x, y: c.y, kind: 'police' });
+    }
+    for (const rb of this.policeSys.getRoadblocks()) {
+      dots.push({ x: rb.x, y: rb.y, kind: 'roadblock' });
+    }
+    if (policeSnap.lastKnownPos && policeSnap.phase === 'SEARCH') {
+      dots.push({ x: policeSnap.lastKnownPos.x, y: policeSnap.lastKnownPos.y, kind: 'last_known' });
     }
     for (const m of this.missionSys.getStartMarkers()) {
       dots.push({ x: m.x, y: m.y, kind: 'mission_start' });
@@ -1406,9 +1662,9 @@ export class Gta1Scene extends Phaser.Scene {
       wantedLevel: this.policeSys.wantedLevel,
       wantedCooldownRatio: this.policeSys.getEvadeRatio(),
       isEvadingPolice:
-        this.policeSys.wantedLevel > 0 && this.policeSys.getEvadeRatio() > 0.02,
+        this.policeSys.wantedLevel > 0 && policeSnap.phase === 'SEARCH',
       districtName: this.map.name && this.map.id ? `${this.map.name} · ${district.name}` : district.name,
-      mapName: this.map.name ?? 'Liberty Bay 97',
+      mapName: this.map.name ?? 'Frederico Westphalen',
       mapWidth: this.map.width,
       mapHeight: this.map.height,
       mapRoadCenters: this.map.roadCenters,
@@ -1437,6 +1693,7 @@ export class Gta1Scene extends Phaser.Scene {
       completedMissions: this.missionSys.getCompletedIds(),
       availableMissions: this.missionSys.getCatalogStatus(),
       gps: this.gpsMgr ? this.gpsMgr.getSnapshot() : undefined,
+      police: policeSnap,
     });
   }
 }

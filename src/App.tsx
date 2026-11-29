@@ -33,10 +33,10 @@ const INITIAL_HUD: HudSnapshot = {
   wantedLevel: 0,
   wantedCooldownRatio: 0,
   isEvadingPolice: false,
-  districtName: 'Oakwood Heights',
-  mapName: 'Liberty Bay 97',
-  mapWidth: 3200,
-  mapHeight: 3200,
+  districtName: 'Centro',
+  mapName: 'Frederico Westphalen',
+  mapWidth: 6000,
+  mapHeight: 6000,
   isPlaytest: false,
   activeWeapon: 'pistol',
   activeWeaponName: 'Pistola 9mm',
@@ -151,6 +151,11 @@ export default function App() {
   const handleStartNew = useCallback(async () => {
     if (isLoadingCity) return;
     if (selectedCityId === BUILTIN_FREDERICO_MAP_ID) {
+      const existing = gameBridge.getActivePlayMap();
+      if (existing?.id === BUILTIN_FREDERICO_MAP_ID) {
+        gameBridge.startNewGame(existing);
+        return;
+      }
       setIsLoadingCity(true);
       try {
         const fredericoMap = await loadFredericoPlayableMap();
@@ -165,23 +170,47 @@ export default function App() {
       }
       return;
     }
-    if (selectedCityId !== 'liberty_bay_97') {
-      const custom = mapStorage.loadMap(selectedCityId);
-      if (custom) {
-        gameBridge.startNewGame(custom);
-        return;
-      }
+    const custom = mapStorage.loadMap(selectedCityId);
+    if (custom) {
+      gameBridge.startNewGame(custom);
+      return;
     }
     gameBridge.startNewGame();
   }, [isLoadingCity, selectedCityId]);
 
-  const handleContinue = useCallback(() => {
+  const handleContinue = useCallback(async () => {
+    if (isLoadingCity) return;
+    if (selectedCityId === BUILTIN_FREDERICO_MAP_ID) {
+      const existing = gameBridge.getActivePlayMap();
+      if (existing?.id === BUILTIN_FREDERICO_MAP_ID) {
+        gameBridge.continueSavedGame(existing);
+        return;
+      }
+      setIsLoadingCity(true);
+      try {
+        const fredericoMap = await loadFredericoPlayableMap();
+        gameBridge.continueSavedGame(fredericoMap);
+      } catch (err) {
+        eventBus.emit('toast_message', {
+          text: err instanceof Error ? err.message : 'Erro ao carregar Frederico Westphalen.',
+          tone: 'danger',
+        });
+      } finally {
+        setIsLoadingCity(false);
+      }
+      return;
+    }
     gameBridge.continueSavedGame();
-  }, []);
+  }, [isLoadingCity, selectedCityId]);
 
   const handleOpenEditor = useCallback(async () => {
     if (isLoadingCity) return;
     if (selectedCityId === BUILTIN_FREDERICO_MAP_ID) {
+      const existing = gameBridge.getActivePlayMap();
+      if (existing?.id === BUILTIN_FREDERICO_MAP_ID) {
+        gameBridge.openEditor(existing);
+        return;
+      }
       setIsLoadingCity(true);
       try {
         const fredericoMap = await loadFredericoPlayableMap();
@@ -196,8 +225,7 @@ export default function App() {
       }
       return;
     }
-    const custom =
-      selectedCityId !== 'liberty_bay_97' ? mapStorage.loadMap(selectedCityId) : null;
+    const custom = mapStorage.loadMap(selectedCityId);
     gameBridge.openEditor(custom ?? undefined);
   }, [isLoadingCity, selectedCityId]);
 

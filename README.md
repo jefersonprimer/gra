@@ -1,6 +1,6 @@
-# GTA Classic — Liberty Bay 97
+# GTA Classic — Frederico Westphalen
 
-Jogo 2D de mundo aberto em perspectiva top-down inspirado em *Grand Theft Auto* (1997), construído com **TypeScript**, **Phaser 3**, **React**, **Tailwind CSS** e **Vite**.
+Jogo 2D de mundo aberto em perspectiva top-down no mapa real de Frederico Westphalen, construído com **TypeScript**, **Phaser 3**, **React**, **Tailwind CSS** e **Vite**.
 
 ## Como executar
 
