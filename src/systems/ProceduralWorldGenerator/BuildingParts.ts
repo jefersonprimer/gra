@@ -333,16 +333,13 @@ export function addSignBoard(
   bgColor: number,
   stripeColor: number
 ): void {
-  const bgMat = proceduralMaterialLibrary.getSolidMaterial(bgColor, {
-    roughness: 0.45,
-    emissive: bgColor,
-    emissiveIntensity: 0.14,
-  });
-  const stripeMat = proceduralMaterialLibrary.getSolidMaterial(stripeColor, {
-    roughness: 0.4,
-    emissive: stripeColor,
-    emissiveIntensity: 0.2,
-  });
+  const bgMat = proceduralMaterialLibrary.getSignEmissiveMaterial(bgColor, bgColor, 0.04, 0.72);
+  const stripeMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
+    stripeColor,
+    stripeColor,
+    0.08,
+    1.25
+  );
   addPartBox(parent, w, h, 1.4, x, y, z, bgMat);
   addPartBox(parent, w - 2, h * 0.26, 1.6, x, y + h * 0.25, z + 0.1, stripeMat, {
     castShadow: false,

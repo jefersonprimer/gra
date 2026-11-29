@@ -23,6 +23,11 @@ import { proceduralTrafficObjectGenerator } from './TrafficObjectGenerator';
 import { proceduralTreeGenerator } from './TreeGenerator';
 import { proceduralWorldDistribution } from './WorldDistribution';
 import { WorldChunkManager } from './WorldChunkManager';
+import { AtmosphereOverlayPass } from '../WorldEnvironment/LightingSystem';
+import { CloudSystem } from '../WorldEnvironment/CloudSystem';
+import { FogSystem } from '../WorldEnvironment/FogSystem';
+import { RainSystem } from '../WorldEnvironment/RainSystem';
+import type { WorldEnvironmentState } from '../WorldEnvironment/EnvironmentTypes';
 
 export interface WorldCameraSyncState {
   centerX: number;
@@ -46,8 +51,18 @@ export class ProceduralWorldGenerator {
   private pmremTarget: THREE.WebGLRenderTarget | null = null;
   private worldGroup: THREE.Group | null = null;
   private shadowGround: THREE.Mesh | null = null;
+  private ambientLight: THREE.AmbientLight | null = null;
+  private hemiLight: THREE.HemisphereLight | null = null;
   private dirLight: THREE.DirectionalLight | null = null;
   private chunkMgr: WorldChunkManager | null = null;
+  private cloudSys: CloudSystem | null = null;
+  private atmospherePass: AtmosphereOverlayPass | null = null;
+  private fogSys: FogSystem | null = null;
+  private rainSys: RainSystem | null = null;
+  private atmosphereEnabled = true;
+  private latestEnvState: WorldEnvironmentState | null = null;
+  private sunOffset = new THREE.Vector3(220, 420, 180);
+  private lastEnvRenderMs = 0;
   private isSoftwareGl = false;
   private startTimeMs = Date.now();
   private lastStats: ProceduralWorldPerformanceStats = {
@@ -302,7 +317,10 @@ export class ProceduralWorldGenerator {
         pmrem.dispose();
       }
 
-      // Brazilian daylight lighting rig (warm sun + cool sky fill)
+      // Dynamic ambient + hemisphere + directional sun/moon lighting rig
+      const ambient = new THREE.AmbientLight(0xeef5ff, 0.45);
+      scene.add(ambient);
+
       const hemi = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.85);
       scene.add(hemi);
 
@@ -335,19 +353,96 @@ export class ProceduralWorldGenerator {
       const worldGroup = new THREE.Group();
       scene.add(worldGroup);
 
+      // Atmospheric weather & day/night layers
+      const cloudSys = new CloudSystem();
+      const atmospherePass = new AtmosphereOverlayPass();
+      const fogSys = new FogSystem();
+      const rainSys = new RainSystem(this.isSoftwareGl);
+      scene.add(cloudSys.getObject());
+      scene.add(atmospherePass.getObject());
+      scene.add(fogSys.getObject());
+      scene.add(rainSys.group);
+
       const camera = new THREE.OrthographicCamera(-400, 400, 300, -300, 1, 3200);
 
       this.renderer = renderer;
       this.scene = scene;
       this.camera = camera;
+      this.ambientLight = ambient;
+      this.hemiLight = hemi;
       this.dirLight = dirLight;
       this.shadowGround = shadowGround;
       this.worldGroup = worldGroup;
+      this.cloudSys = cloudSys;
+      this.atmospherePass = atmospherePass;
+      this.fogSys = fogSys;
+      this.rainSys = rainSys;
       this.chunkMgr = new WorldChunkManager(worldGroup, !this.isSoftwareGl);
       this.startTimeMs = Date.now();
+      this.lastEnvRenderMs = Date.now();
       return true;
     } catch {
       return false;
+    }
+  }
+
+  setAtmosphereEnabled(enabled: boolean): void {
+    this.atmosphereEnabled = enabled;
+    if (!enabled && this.renderer) {
+      // Restore neutral crisp daylight rig for Map Editor
+      this.renderer.toneMappingExposure = 1.05;
+      if (this.ambientLight) {
+        this.ambientLight.color.setHex(0xffffff);
+        this.ambientLight.intensity = 0.45;
+      }
+      if (this.hemiLight) {
+        this.hemiLight.color.setHex(0xdbeafe);
+        this.hemiLight.groundColor.setHex(0x475569);
+        this.hemiLight.intensity = 0.85;
+      }
+      if (this.dirLight) {
+        this.dirLight.color.setHex(0xfff5e4);
+        this.dirLight.intensity = 1.55;
+      }
+      this.sunOffset.set(220, 420, 180);
+      if (this.shadowGround) {
+        (this.shadowGround.material as THREE.ShadowMaterial).opacity = 0.26;
+      }
+    }
+  }
+
+  applyEnvironmentState(state: WorldEnvironmentState): void {
+    this.latestEnvState = state;
+    if (!this.atmosphereEnabled) return;
+
+    const l = state.lighting;
+    if (this.ambientLight) {
+      this.ambientLight.color.setHex(l.ambientColorHex);
+      this.ambientLight.intensity = l.ambientIntensity;
+    }
+    if (this.hemiLight) {
+      this.hemiLight.color.setHex(l.hemiSkyColorHex);
+      this.hemiLight.groundColor.setHex(l.hemiGroundColorHex);
+      this.hemiLight.intensity = l.hemiIntensity;
+    }
+    if (this.dirLight) {
+      // During daytime follow sun arc; at night switch directional light gently to moonlight
+      const useSun = l.sunIntensity >= l.moonIntensity * 0.6;
+      if (useSun) {
+        this.dirLight.color.setHex(l.sunColorHex);
+        this.dirLight.intensity = l.sunIntensity;
+        this.sunOffset.set(l.sunDirection.x, l.sunDirection.y, l.sunDirection.z);
+      } else {
+        this.dirLight.color.setHex(0x93c5fd);
+        this.dirLight.intensity = l.moonIntensity;
+        this.sunOffset.set(l.moonDirection.x, l.moonDirection.y, l.moonDirection.z);
+      }
+    }
+    if (this.shadowGround) {
+      (this.shadowGround.material as THREE.ShadowMaterial).opacity = l.shadowOpacity;
+    }
+    if (this.renderer) {
+      this.renderer.toneMappingExposure = l.exposure;
     }
   }
 
@@ -394,12 +489,72 @@ export class ProceduralWorldGenerator {
     this.camera.position.set(camX, dist * sinP, camZ);
     this.camera.lookAt(camSync.centerX, 0, camSync.centerY);
 
+    const nowMs = Date.now();
+    const envDt = Math.min(0.1, Math.max(0.001, (nowMs - this.lastEnvRenderMs) * 0.001));
+    this.lastEnvRenderMs = nowMs;
+
     if (this.dirLight) {
-      this.dirLight.position.set(camSync.centerX + 220, 420, camSync.centerY + 180);
+      this.dirLight.position.set(
+        camSync.centerX + this.sunOffset.x,
+        this.sunOffset.y,
+        camSync.centerY + this.sunOffset.z
+      );
       this.dirLight.target.position.set(camSync.centerX, 0, camSync.centerY);
     }
     if (this.shadowGround) {
       this.shadowGround.position.set(camSync.centerX, 0.08, camSync.centerY);
+    }
+
+    const viewWorldW = camSync.viewWidth / Math.max(0.15, camSync.zoom);
+    const viewWorldH = camSync.viewHeight / Math.max(0.15, camSync.zoom);
+    const env = this.latestEnvState;
+    const fxEnabled = this.atmosphereEnabled && env !== null && env.settings.enableEffects;
+
+    if (this.cloudSys) {
+      this.cloudSys.update(envDt, this.camera, camSync.centerX, camSync.centerY, viewWorldW, viewWorldH, {
+        enabled: fxEnabled && Boolean(env?.settings.enableClouds),
+        coverage: env?.weather.cloudCoverage ?? 0,
+        windSpeed: env?.weather.windSpeed ?? 0,
+        windAngleRad: env?.weather.windAngleRad ?? 0,
+        stormIntensity: env?.weather.stormIntensity ?? 0,
+        nightFactor: env?.lighting.nightFactor ?? 0,
+        lightningFlash: env?.weather.lightningFlash ?? 0,
+      });
+    }
+    if (this.atmospherePass && env) {
+      this.atmospherePass.update(
+        envDt,
+        this.camera,
+        camSync.centerX,
+        camSync.centerY,
+        viewWorldW,
+        viewWorldH,
+        env.lighting,
+        env.weather.lightningFlash,
+        this.atmosphereEnabled
+      );
+    } else if (this.atmospherePass) {
+      this.atmospherePass.getObject().visible = false;
+    }
+    if (this.fogSys) {
+      this.fogSys.update(envDt, this.camera, {
+        enabled: fxEnabled && Boolean(env?.settings.enableFog),
+        density: env?.weather.fogDensity ?? 0,
+        skyColorHex: env?.lighting.skyColorHex ?? 0x94a3b8,
+        horizonTintHex: env?.lighting.horizonTintHex ?? 0xcbd5e1,
+        nightFactor: env?.lighting.nightFactor ?? 0,
+        lightningFlash: env?.weather.lightningFlash ?? 0,
+      });
+    }
+    if (this.rainSys) {
+      this.rainSys.update(envDt, camSync.centerX, camSync.centerY, viewWorldW, viewWorldH, {
+        enabled: fxEnabled,
+        rainIntensity: env?.weather.rainIntensity ?? 0,
+        windSpeed: env?.weather.windSpeed ?? 0,
+        windAngleRad: env?.weather.windAngleRad ?? 0,
+        nightFactor: env?.lighting.nightFactor ?? 0,
+        lightningFlash: env?.weather.lightningFlash ?? 0,
+      });
     }
 
     const stats = this.chunkMgr.updateVisibility(
@@ -423,6 +578,14 @@ export class ProceduralWorldGenerator {
   unmountViewport(): void {
     this.chunkMgr?.clearAllChunks();
     this.chunkMgr = null;
+    this.cloudSys?.dispose();
+    this.cloudSys = null;
+    this.atmospherePass?.dispose();
+    this.atmospherePass = null;
+    this.fogSys?.dispose();
+    this.fogSys = null;
+    this.rainSys?.dispose();
+    this.rainSys = null;
     if (this.shadowGround) {
       this.shadowGround.geometry.dispose();
       (this.shadowGround.material as THREE.Material).dispose();
@@ -434,6 +597,8 @@ export class ProceduralWorldGenerator {
     this.renderer = null;
     this.scene = null;
     this.camera = null;
+    this.ambientLight = null;
+    this.hemiLight = null;
     this.dirLight = null;
     this.worldGroup = null;
   }

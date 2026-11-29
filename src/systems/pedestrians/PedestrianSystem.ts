@@ -7,6 +7,7 @@ import type { CityMapData } from '../../world/districts/DistrictTypes';
 import { getDistrictAt } from '../../world/maps/CityGenerator';
 import type { RegionManager } from '../../world/RegionManager';
 import type { TrafficLightSystem } from '../traffic/TrafficLightSystem';
+import { worldEnvironment } from '../WorldEnvironment/WorldEnvironmentManager';
 import { PedestrianGraph } from './PedestrianGraph';
 
 const VARIANTS = ['ped_0', 'ped_1', 'ped_2', 'ped_3'];
@@ -107,9 +108,11 @@ export class PedestrianSystem {
     vehicles: VehicleEntity[],
     policeCruisers: VehicleEntity[]
   ): void {
-    // 1. Spawn pedestrians on active sidewalk corners
+    // 1. Spawn pedestrians on active sidewalk corners (scaled by weather & night crowd factor)
+    const npcWeather = worldEnvironment.getNpcWeatherBehavior();
+    const effectiveMaxActive = Math.max(8, Math.round(this.maxActive * npcWeather.crowdDensityFactor));
     this.spawnTimer -= dt;
-    if (this.spawnTimer <= 0 && this.pedestrians.length < this.maxActive) {
+    if (this.spawnTimer <= 0 && this.pedestrians.length < effectiveMaxActive) {
       this.spawnTimer = 0.22;
       this.trySpawnNear(focusX, focusY);
     }
@@ -179,10 +182,11 @@ export class PedestrianSystem {
       return;
     }
 
+    const walkSpeed = p.baseWalkSpeed * worldEnvironment.getNpcWeatherBehavior().walkSpeedMult;
     p.applyMotion(
       dt,
-      (dx / dist) * p.baseWalkSpeed,
-      (dy / dist) * p.baseWalkSpeed,
+      (dx / dist) * walkSpeed,
+      (dy / dist) * walkSpeed,
       this.map.width,
       this.map.height
     );
@@ -313,7 +317,7 @@ export class PedestrianSystem {
       p.routeIndex++;
       if (p.routeIndex >= p.routeNodeIds.length) {
         this.assignNewRoute(p, targetNode.id);
-      } else if (!isCrosswalk) {
+      } else if (!isCrosswalk && !worldEnvironment.getNpcWeatherBehavior().skipIdlePauses) {
         const districtId = getDistrictAt(p.x, p.y, this.map).id;
         // Shoppers/strollers occasionally stop to look at storefronts or parks
         if (
@@ -330,8 +334,13 @@ export class PedestrianSystem {
       return;
     }
 
-    // 6. Social Chatting check with another nearby pedestrian on sidewalk
-    if (!isCrosswalk && p.personality === 'social' && p.chatCooldown <= 0) {
+    // 6. Social Chatting check with another nearby pedestrian on sidewalk (skipped in rain/storm)
+    if (
+      !isCrosswalk &&
+      !worldEnvironment.getNpcWeatherBehavior().skipIdlePauses &&
+      p.personality === 'social' &&
+      p.chatCooldown <= 0
+    ) {
       const neighbors = this.pedGrid.queryRadius(p.x, p.y, 34);
       for (const other of neighbors) {
         if (
@@ -360,7 +369,9 @@ export class PedestrianSystem {
     // 7. Social & Obstacle Avoidance Steering
     const dirX = dx / distToTarget;
     const dirY = dy / distToTarget;
-    const desiredSpeed = isCrosswalk ? Math.max(66, p.baseWalkSpeed * 1.28) : p.baseWalkSpeed;
+    const weatherSpeedMult = worldEnvironment.getNpcWeatherBehavior().walkSpeedMult;
+    const desiredSpeed =
+      (isCrosswalk ? Math.max(66, p.baseWalkSpeed * 1.28) : p.baseWalkSpeed) * weatherSpeedMult;
     const avoid = this.computeAvoidanceVector(p, playerX, playerY, vehicles, dirX, dirY);
 
     if (Math.hypot(avoid.x, avoid.y) > 0.15 && !isCrosswalk) {

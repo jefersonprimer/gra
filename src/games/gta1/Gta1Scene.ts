@@ -37,6 +37,7 @@ import {
 } from '../../world/TextureAtlasBuilder';
 import { proceduralCollisionManager } from '../../systems/ProceduralWorldGenerator/ProceduralCollisionManager';
 import { proceduralWorldGenerator } from '../../systems/ProceduralWorldGenerator/ProceduralWorldGenerator';
+import { worldEnvironment } from '../../systems/WorldEnvironment/WorldEnvironmentManager';
 
 export class Gta1Scene extends Phaser.Scene {
   private gameState: GameState = 'LOADING';
@@ -128,13 +129,16 @@ export class Gta1Scene extends Phaser.Scene {
   shutdown(): void {
     this.inputMgr.detach();
     this.routeRenderer?.destroy();
+    worldEnvironment.detachScene();
   }
 
   onWake(): void {
     this.inputMgr.clearAll();
     this.inputMgr.attach();
+    proceduralWorldGenerator.setAtmosphereEnabled(true);
     if (this.map) {
       proceduralWorldGenerator.syncMapToViewport(this.map);
+      worldEnvironment.attachScene(this, this.map);
     }
   }
 
@@ -142,9 +146,11 @@ export class Gta1Scene extends Phaser.Scene {
     this.setWorldMapOpen(false);
     this.inputMgr.clearAll();
     this.inputMgr.detach();
+    worldEnvironment.detachScene();
   }
 
   private initSystemsForMap(mapData: CityMapData, playtest: boolean): void {
+    worldEnvironment.detachScene();
     this.weaponSys?.clearAll();
     this.pedSys?.clearAll();
     this.trafficSys?.clearAll();
@@ -166,7 +172,9 @@ export class Gta1Scene extends Phaser.Scene {
     this.map = mapData;
     this.isPlaytest = playtest;
     registerCustomMapTextures(this, this.map.customAssets);
+    proceduralWorldGenerator.setAtmosphereEnabled(true);
     proceduralWorldGenerator.syncMapToViewport(this.map);
+    worldEnvironment.attachScene(this, this.map);
 
     this.regionMgr = new RegionManager(this, this.map);
     this.cameraCtrl = new CameraController(this.cameras.main, this.map.width, this.map.height);
@@ -235,6 +243,7 @@ export class Gta1Scene extends Phaser.Scene {
 
   loadWorldAndPlaytest(mapData: CityMapData): void {
     audioSynth.unlock();
+    worldEnvironment.unlockAudio();
     this.initSystemsForMap(mapData, true);
     const fresh = saveManager.createDefault(
       this.map.playerStartPos.x,
@@ -254,6 +263,7 @@ export class Gta1Scene extends Phaser.Scene {
   startNewGame(customMap?: CityMapData): void {
     if (!this.player) return;
     audioSynth.unlock();
+    worldEnvironment.unlockAudio();
     const targetMap =
       customMap ??
       (this.map?.id === BUILTIN_FREDERICO_MAP_ID
@@ -278,6 +288,7 @@ export class Gta1Scene extends Phaser.Scene {
   continueSavedGame(customMap?: CityMapData): void {
     if (!this.player) return;
     audioSynth.unlock();
+    worldEnvironment.unlockAudio();
     if (customMap && this.map?.id !== customMap.id) {
       this.initSystemsForMap(customMap, false);
     }
@@ -662,6 +673,12 @@ export class Gta1Scene extends Phaser.Scene {
         this.pedSys.getAll(),
         this.policeSys.getCruisers()
       );
+      worldEnvironment.update(dt, {
+        scene: this,
+        vehicles: this.getAllVehicles(),
+        pedestrians: this.pedSys.getAll(),
+        applyVisuals: true,
+      });
       this.renderProcedural3DFrame();
       return;
     }
@@ -935,6 +952,12 @@ export class Gta1Scene extends Phaser.Scene {
       this.player.currentVehicle !== null,
       speed
     );
+    worldEnvironment.update(dt, {
+      scene: this,
+      vehicles: this.getAllVehicles(),
+      pedestrians: this.pedSys.getAll(),
+      applyVisuals: true,
+    });
     this.renderProcedural3DFrame();
 
     // 10. Throttled HUD Snapshot (~18 Hz)
@@ -948,6 +971,10 @@ export class Gta1Scene extends Phaser.Scene {
   private renderProcedural3DFrame(): void {
     const cam = this.cameras.main;
     if (!cam) return;
+    if (cam.useBounds) {
+      cam.scrollX = cam.clampX(cam.scrollX);
+      cam.scrollY = cam.clampY(cam.scrollY);
+    }
     const cx = cam.scrollX + cam.width * 0.5;
     const cy = cam.scrollY + cam.height * 0.5;
     proceduralWorldGenerator.renderFrame(
@@ -1694,6 +1721,7 @@ export class Gta1Scene extends Phaser.Scene {
       availableMissions: this.missionSys.getCatalogStatus(),
       gps: this.gpsMgr ? this.gpsMgr.getSnapshot() : undefined,
       police: policeSnap,
+      environment: worldEnvironment.getHudSnapshot(),
     });
   }
 }

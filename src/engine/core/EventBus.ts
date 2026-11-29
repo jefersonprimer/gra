@@ -2,6 +2,7 @@ import type { EditorSnapshot } from '../../editor/EditorTypes';
 import type { CityViewerSnapshot } from '../../games/city/CityScene';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import type { ProceduralWorldPerformanceStats } from '../../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
+import type { EnvironmentHudSnapshot } from '../../systems/WorldEnvironment/EnvironmentTypes';
 import type {
   AppMode,
   GameOverPayload,
@@ -27,6 +28,7 @@ export interface EngineEvents {
   world_map_open_changed: boolean;
   gps_state_changed: GpsHudSnapshot;
   procedural_world_stats: ProceduralWorldPerformanceStats;
+  environment_updated: EnvironmentHudSnapshot;
 }
 
 type Listener<T> = (payload: T) => void;

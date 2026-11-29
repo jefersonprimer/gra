@@ -14,6 +14,17 @@ export class ProceduralMaterialLibrary {
   private signalGreenOn: THREE.MeshStandardMaterial | null = null;
   private signalBulbOff: THREE.MeshStandardMaterial | null = null;
 
+  // Dynamic night-lit architectural & urban materials
+  private streetLampBulbMat: THREE.MeshStandardMaterial | null = null;
+  private signEmissiveMaterials = new Map<
+    string,
+    { mat: THREE.MeshStandardMaterial; dayIntensity: number; nightIntensity: number }
+  >();
+  private wettableSurfaceMaterials = new Map<
+    THREE.MeshStandardMaterial,
+    { baseRoughness: number; baseMetalness: number }
+  >();
+
   updateTime(elapsedSec: number): void {
     this.windUniforms.uTime.value = elapsedSec;
     this.waterUniforms.uTime.value = elapsedSec;
@@ -54,18 +65,23 @@ export class ProceduralMaterialLibrary {
       roughnessMap.needsUpdate = true;
     }
 
+    const baseRoughness = opts?.roughness ?? (kind === 'facade' ? 0.25 : 0.85);
+    const baseMetalness = opts?.metalness ?? (kind === 'facade' ? 0.35 : 0.04);
     const mat = new THREE.MeshStandardMaterial({
       color: colorHex,
       map,
       normalMap,
       roughnessMap,
-      roughness: opts?.roughness ?? (kind === 'facade' ? 0.25 : 0.85),
-      metalness: opts?.metalness ?? (kind === 'facade' ? 0.35 : 0.04),
+      roughness: baseRoughness,
+      metalness: baseMetalness,
       emissive: opts?.emissive ?? 0x000000,
       emissiveIntensity: opts?.emissiveIntensity ?? 0,
       side: opts?.side ?? THREE.FrontSide,
     });
     this.surfaceMaterials.set(key, mat);
+    if (kind === 'concrete' || kind === 'sidewalk' || kind === 'parking' || kind === 'stone') {
+      this.wettableSurfaceMaterials.set(mat, { baseRoughness, baseMetalness });
+    }
     return mat;
   }
 
@@ -109,10 +125,80 @@ export class ProceduralMaterialLibrary {
       roughness: 0.14,
       metalness: 0.48,
       emissive: lit ? 0xf59e0b : 0x0b1f2d,
-      emissiveIntensity: lit ? 0.45 : 0.12,
+      emissiveIntensity: lit ? 0.18 : 0.08,
     });
     this.surfaceMaterials.set(key, mat);
     return mat;
+  }
+
+  getStreetLampBulbMaterial(): THREE.MeshStandardMaterial {
+    if (!this.streetLampBulbMat) {
+      this.streetLampBulbMat = new THREE.MeshStandardMaterial({
+        color: 0xfef3c7,
+        roughness: 0.25,
+        metalness: 0.1,
+        emissive: 0xfacc15,
+        emissiveIntensity: 0.15,
+      });
+    }
+    return this.streetLampBulbMat;
+  }
+
+  getSignEmissiveMaterial(
+    colorHex: number,
+    emissiveColorHex = colorHex,
+    dayIntensity = 0.06,
+    nightIntensity = 1.15
+  ): THREE.MeshStandardMaterial {
+    const key = `sign:${colorHex}:${emissiveColorHex}:${dayIntensity}:${nightIntensity}`;
+    const existing = this.signEmissiveMaterials.get(key);
+    if (existing) return existing.mat;
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      roughness: 0.38,
+      metalness: 0.12,
+      emissive: emissiveColorHex,
+      emissiveIntensity: dayIntensity,
+    });
+    this.signEmissiveMaterials.set(key, { mat, dayIntensity, nightIntensity });
+    return mat;
+  }
+
+  setNightLightFactors(
+    streetLightFactor: number,
+    buildingWindowFactor: number,
+    commercialSignFactor: number
+  ): void {
+    const sl = Math.max(0, Math.min(1, streetLightFactor));
+    const bw = Math.max(0, Math.min(1, buildingWindowFactor));
+    const cs = Math.max(0, Math.min(1, commercialSignFactor));
+
+    if (this.streetLampBulbMat) {
+      this.streetLampBulbMat.emissiveIntensity = 0.08 + sl * 2.1;
+    }
+
+    const litGlass = this.surfaceMaterials.get('glass_lit');
+    if (litGlass) {
+      litGlass.emissiveIntensity = 0.06 + bw * 1.45;
+    }
+    const dayGlass = this.surfaceMaterials.get('glass_day');
+    if (dayGlass) {
+      dayGlass.emissiveIntensity = 0.08 * (1 - bw * 0.7);
+    }
+
+    this.signEmissiveMaterials.forEach((entry) => {
+      entry.mat.emissiveIntensity =
+        entry.dayIntensity + (entry.nightIntensity - entry.dayIntensity) * cs;
+    });
+  }
+
+  setSurfaceWetness(wetness: number): void {
+    const w = Math.max(0, Math.min(1, wetness));
+    this.wettableSurfaceMaterials.forEach((base, mat) => {
+      mat.roughness = Math.max(0.2, base.baseRoughness * (1 - w * 0.62));
+      mat.metalness = Math.min(0.32, base.baseMetalness + w * 0.18);
+    });
   }
 
   getFoliageMaterial(baseColor = 0xffffff, swayStrength = 1.6): THREE.MeshStandardMaterial {
@@ -254,6 +340,11 @@ export class ProceduralMaterialLibrary {
     this.surfaceMaterials.clear();
     this.basicMaterials.forEach((m) => m.dispose());
     this.basicMaterials.clear();
+    this.signEmissiveMaterials.forEach((entry) => entry.mat.dispose());
+    this.signEmissiveMaterials.clear();
+    this.wettableSurfaceMaterials.clear();
+    this.streetLampBulbMat?.dispose();
+    this.streetLampBulbMat = null;
     this.signalRedOn?.dispose();
     this.signalYellowOn?.dispose();
     this.signalGreenOn?.dispose();

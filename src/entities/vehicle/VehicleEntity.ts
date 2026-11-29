@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { VehicleSpec } from '../../systems/vehicles/VehicleCatalog';
+import { worldEnvironment } from '../../systems/WorldEnvironment/WorldEnvironmentManager';
 
 export type VehicleOccupant = 'none' | 'player' | 'civilian' | 'police' | 'mission_target';
 
@@ -87,12 +88,17 @@ export class VehicleEntity {
     let forwardVel = this.vx * cos + this.vy * sin;
     let lateralVel = -this.vx * sin + this.vy * cos;
 
+    const weatherMod = worldEnvironment.getVehiclePhysicsModifiers();
+    const effectiveMaxSpeed = this.spec.maxSpeed * weatherMod.maxSpeedMult;
+    const effectiveBraking = this.spec.braking * weatherMod.brakingMult;
+    const effectiveGripBase = this.spec.grip * weatherMod.gripMult;
+
     // Acceleration / Braking / Reverse
     if (input.throttle > 0) {
       forwardVel += this.spec.acceleration * input.throttle * dt;
     } else if (input.throttle < 0) {
       if (forwardVel > 20) {
-        forwardVel -= this.spec.braking * Math.abs(input.throttle) * dt;
+        forwardVel -= effectiveBraking * Math.abs(input.throttle) * dt;
       } else {
         forwardVel -= this.spec.acceleration * 0.65 * Math.abs(input.throttle) * dt;
       }
@@ -106,7 +112,7 @@ export class VehicleEntity {
       forwardVel *= Math.pow(0.08, dt);
     }
 
-    forwardVel = Phaser.Math.Clamp(forwardVel, -this.spec.reverseSpeed, this.spec.maxSpeed);
+    forwardVel = Phaser.Math.Clamp(forwardVel, -this.spec.reverseSpeed, effectiveMaxSpeed);
 
     // Steering scales with speed and reverses when backing up
     const speedFactor = Phaser.Math.Clamp(Math.abs(forwardVel) / 110, 0, 1);
@@ -115,8 +121,8 @@ export class VehicleEntity {
       this.angle += input.steer * this.spec.turnRate * speedFactor * dirSign * dt;
     }
 
-    // Lateral tire grip (lower grip during handbrake = satisfying GTA drift!)
-    const effectiveGrip = input.handbrake ? this.spec.grip * 0.25 : this.spec.grip;
+    // Lateral tire grip (lower grip during handbrake or wet roads)
+    const effectiveGrip = input.handbrake ? effectiveGripBase * 0.25 : effectiveGripBase;
     lateralVel *= Math.exp(-effectiveGrip * dt);
 
     const nCos = Math.cos(this.angle);

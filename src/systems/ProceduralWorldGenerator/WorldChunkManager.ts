@@ -406,10 +406,7 @@ export class WorldChunkManager {
         tpl.primaryGeo,
         tpl.accentGeo,
         proceduralMaterialLibrary.getSolidMaterial(0x475569, { metalness: 0.6, roughness: 0.35 }),
-        proceduralMaterialLibrary.getSolidMaterial(0xfef08a, {
-          emissive: 0xfacc15,
-          emissiveIntensity: 0.9,
-        }),
+        proceduralMaterialLibrary.getStreetLampBulbMaterial(),
         lod === 'near'
       );
     }

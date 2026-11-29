@@ -62,10 +62,12 @@ function buildHospital(group: THREE.Group, b: ProceduralBuildingPlacement, w: nu
     repeatY: floors,
   });
   const tealMat = proceduralMaterialLibrary.getSolidMaterial(0x0d9488, { roughness: 0.65 });
-  const redCrossMat = proceduralMaterialLibrary.getSolidMaterial(0xef4444, {
-    emissive: 0xdc2626,
-    emissiveIntensity: 0.45,
-  });
+  const redCrossMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
+    0xef4444,
+    0xdc2626,
+    0.12,
+    1.5
+  );
 
   // Main hospital block + side wing
   addPartBox(group, w, h, d * 0.78, 0, h * 0.5, -d * 0.08, whiteMat);
@@ -114,10 +116,12 @@ function buildPoliceStation(group: THREE.Group, b: ProceduralBuildingPlacement, 
   const h = floors * 11;
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial('concrete', 0xdbe4ee);
   const navyMat = proceduralMaterialLibrary.getSolidMaterial(0x1e3a8a, { roughness: 0.6 });
-  const beaconBlue = proceduralMaterialLibrary.getSolidMaterial(0x3b82f6, {
-    emissive: 0x2563eb,
-    emissiveIntensity: 0.9,
-  });
+  const beaconBlue = proceduralMaterialLibrary.getSignEmissiveMaterial(
+    0x3b82f6,
+    0x2563eb,
+    0.2,
+    1.65
+  );
 
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
   addPartBox(group, w + 1.6, 2.8, d + 1.6, 0, 11.2, 0, navyMat, { castShadow: false });

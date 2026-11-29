@@ -1,4 +1,23 @@
-import { Eye, EyeOff, Map, Navigation, Pause, PencilRuler, Radio, ShieldAlert, Star, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  Cloud,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  Eye,
+  EyeOff,
+  Map,
+  Moon,
+  Navigation,
+  Pause,
+  PencilRuler,
+  Radio,
+  ShieldAlert,
+  Star,
+  Sun,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import type { HudSnapshot } from '../../engine/core/Types';
 import { MinimapCanvas } from '../minimap/MinimapCanvas';
 
@@ -66,6 +85,30 @@ export function GameHud({
             <div className="font-display text-sm font-bold tracking-wide text-amber-300 leading-tight truncate">
               {hud.districtName}
             </div>
+            {hud.environment && (
+              <div className="mt-0.5 flex items-center justify-between gap-2 border-t border-slate-800/80 pt-0.5 text-[11px] text-slate-300">
+                <span className="font-mono-tabular font-bold text-slate-100">
+                  {hud.environment.formattedTime}
+                </span>
+                <span className="inline-flex items-center gap-1 truncate text-[10px] text-slate-300">
+                  {hud.environment.weather === 'storm' ? (
+                    <CloudLightning className="h-3 w-3 text-indigo-300 shrink-0" />
+                  ) : hud.environment.weather.includes('rain') ? (
+                    <CloudRain className="h-3 w-3 text-sky-300 shrink-0" />
+                  ) : hud.environment.weather.includes('fog') ? (
+                    <CloudFog className="h-3 w-3 text-slate-300 shrink-0" />
+                  ) : hud.environment.weather === 'cloudy' ||
+                    hud.environment.weather === 'partly_cloudy' ? (
+                    <Cloud className="h-3 w-3 text-slate-300 shrink-0" />
+                  ) : hud.environment.nightFactor > 0.55 ? (
+                    <Moon className="h-3 w-3 text-sky-200 shrink-0" />
+                  ) : (
+                    <Sun className="h-3 w-3 text-amber-300 shrink-0" />
+                  )}
+                  <span className="truncate">{hud.environment.weatherLabel}</span>
+                </span>
+              </div>
+            )}
           </div>
 
           {gps?.active && gps.waypoint && (

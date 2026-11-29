@@ -11,6 +11,7 @@ import {
   type CardinalDir,
 } from './RoadGraph';
 import type { TrafficLightSystem } from './TrafficLightSystem';
+import { worldEnvironment } from '../WorldEnvironment/WorldEnvironmentManager';
 
 export type DriverBehaviorState =
   | 'Driving'
@@ -784,7 +785,9 @@ export class TrafficSystem {
     }
 
     // 4. Compute Target Speed & Driver Behavioral State
-    let desiredSpeed = drv.panicTimer > 0 ? veh.spec.maxSpeed * 0.92 : drv.cruiseSpeed;
+    const weatherSpeedMult = worldEnvironment.getVehiclePhysicsModifiers().maxSpeedMult;
+    let desiredSpeed =
+      (drv.panicTimer > 0 ? veh.spec.maxSpeed * 0.92 : drv.cruiseSpeed) * weatherSpeedMult;
     let nextState: DriverBehaviorState = 'Driving';
 
     // Reduce speed naturally before turns

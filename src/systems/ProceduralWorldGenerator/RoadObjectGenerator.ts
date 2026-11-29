@@ -277,10 +277,9 @@ export class ProceduralRoadObjectGenerator {
       );
       const m2 = new THREE.Mesh(
         tpl.accentGeo,
-        proceduralMaterialLibrary.getSolidMaterial(accentColor, {
-          emissive: obj.kind === 'streetlight' ? 0xfacc15 : 0x000000,
-          emissiveIntensity: obj.kind === 'streetlight' ? 0.85 : 0,
-        })
+        obj.kind === 'streetlight'
+          ? proceduralMaterialLibrary.getStreetLampBulbMaterial()
+          : proceduralMaterialLibrary.getSolidMaterial(accentColor)
       );
       m1.castShadow = obj.kind !== 'manhole';
       m1.receiveShadow = true;

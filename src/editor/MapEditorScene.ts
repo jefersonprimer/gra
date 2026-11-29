@@ -194,6 +194,7 @@ export class MapEditorScene extends Phaser.Scene {
 
     registerCustomMapTextures(this, assetLibraryStorage.listCustomAssets());
     registerCustomMapTextures(this, this.map.customAssets);
+    proceduralWorldGenerator.setAtmosphereEnabled(false);
     proceduralWorldGenerator.syncMapToViewport(this.map);
     this.markAllChunksDirty();
     this.attachInputListeners();
@@ -212,6 +213,7 @@ export class MapEditorScene extends Phaser.Scene {
     this.attachInputListeners();
     registerCustomMapTextures(this, assetLibraryStorage.listCustomAssets());
     registerCustomMapTextures(this, this.map.customAssets);
+    proceduralWorldGenerator.setAtmosphereEnabled(false);
     proceduralWorldGenerator.syncMapToViewport(this.map);
     this.markAllChunksDirty();
     this.updateCanvasCursor();
@@ -219,6 +221,7 @@ export class MapEditorScene extends Phaser.Scene {
   }
 
   onSleep(): void {
+    proceduralWorldGenerator.setAtmosphereEnabled(true);
     this.detachInputListeners();
     this.keyState.clear();
     this.isPanning = false;

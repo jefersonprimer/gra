@@ -98,10 +98,12 @@ function buildRetailBuilding(
 
   if (b.archetype === 'pharmacy') {
     // Glowing green/red pharmacy cross totem
-    const crossMat = proceduralMaterialLibrary.getSolidMaterial(0x10b981, {
-      emissive: 0x10b981,
-      emissiveIntensity: 0.65,
-    });
+    const crossMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
+      0x10b981,
+      0x10b981,
+      0.12,
+      1.6
+    );
     addPartBox(group, 1.4, 5.5, 1.2, w * 0.36, h + 1.5, d * 0.5 + 1.2, crossMat);
     addPartBox(group, 5.5, 1.4, 1.2, w * 0.36, h + 1.5, d * 0.5 + 1.2, crossMat);
   }
@@ -179,11 +181,12 @@ function buildGasStation(
   const canopyY = 14.5;
   const canopyZ = d * 0.14;
   const canopyMat = proceduralMaterialLibrary.getSolidMaterial(0xf8fafc, { roughness: 0.45 });
-  const fasciaMat = proceduralMaterialLibrary.getSolidMaterial(brandColor, {
-    roughness: 0.4,
-    emissive: brandColor,
-    emissiveIntensity: 0.15,
-  });
+  const fasciaMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
+    brandColor,
+    brandColor,
+    0.06,
+    1.15
+  );
   const pillarMat = proceduralMaterialLibrary.getSolidMaterial(0xe2e8f0, {
     metalness: 0.35,
     roughness: 0.4,
@@ -206,10 +209,12 @@ function buildGasStation(
   // Fuel pump islands & dispensers
   const islandMat = proceduralMaterialLibrary.getSolidMaterial(0x94a3b8);
   const pumpMat = proceduralMaterialLibrary.getSolidMaterial(brandColor, { roughness: 0.38 });
-  const screenMat = proceduralMaterialLibrary.getSolidMaterial(0x38bdf8, {
-    emissive: 0x0284c7,
-    emissiveIntensity: 0.45,
-  });
+  const screenMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
+    0x38bdf8,
+    0x0284c7,
+    0.1,
+    1.3
+  );
   const pumpsX = canopyW > 36 ? [-canopyW * 0.22, 0, canopyW * 0.22] : [-canopyW * 0.18, canopyW * 0.18];
   for (const px of pumpsX) {
     addPartBox(group, 4.6, 1.2, 7.6, px, 1.0, canopyZ, islandMat);
@@ -227,7 +232,7 @@ function buildGasStation(
     w * 0.42,
     13,
     d * 0.4,
-    proceduralMaterialLibrary.getSolidMaterial(0x0f172a, { emissive: 0x22c55e, emissiveIntensity: 0.25 }),
+    proceduralMaterialLibrary.getSignEmissiveMaterial(0x0f172a, 0x22c55e, 0.08, 1.2),
     { castShadow: false }
   );
 }

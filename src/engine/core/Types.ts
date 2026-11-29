@@ -1,5 +1,6 @@
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import type { PoliceHudSnapshot } from '../../systems/police/CrimeTypes';
+import type { EnvironmentHudSnapshot } from '../../systems/WorldEnvironment/EnvironmentTypes';
 
 export type AppMode = 'GAME' | 'EDITOR' | 'PLAYTEST' | 'CITY_VIEWER';
 
@@ -112,6 +113,7 @@ export interface HudSnapshot {
   }>;
   gps?: GpsHudSnapshot;
   police?: PoliceHudSnapshot;
+  environment?: EnvironmentHudSnapshot;
 }
 
 export interface MissionResultPayload {

@@ -22,9 +22,15 @@ export class CameraController {
     this.panTime += dt * 0.16;
     const px = centerX + Math.cos(this.panTime) * 620;
     const py = centerY + Math.sin(this.panTime * 0.8) * 540;
-    this.camera.scrollX = px - this.camera.width * 0.5;
-    this.camera.scrollY = py - this.camera.height * 0.5;
     this.camera.setZoom(1.02);
+    let nextScrollX = px - this.camera.width * 0.5;
+    let nextScrollY = py - this.camera.height * 0.5;
+    if (this.camera.useBounds) {
+      nextScrollX = this.camera.clampX(nextScrollX);
+      nextScrollY = this.camera.clampY(nextScrollY);
+    }
+    this.camera.scrollX = nextScrollX;
+    this.camera.scrollY = nextScrollY;
   }
 
   updateFollow(
@@ -54,15 +60,23 @@ export class CameraController {
     const goalY = targetY + this.lookAheadY - this.camera.height * 0.5;
 
     const lerp = Math.min(1, dt * 11);
-    this.camera.scrollX = Phaser.Math.Linear(this.camera.scrollX, goalX, lerp);
-    this.camera.scrollY = Phaser.Math.Linear(this.camera.scrollY, goalY, lerp);
+    let nextScrollX = Phaser.Math.Linear(this.camera.scrollX, goalX, lerp);
+    let nextScrollY = Phaser.Math.Linear(this.camera.scrollY, goalY, lerp);
 
     if (this.shakeIntensity > 0.15) {
-      this.camera.scrollX += (Math.random() - 0.5) * this.shakeIntensity * 2;
-      this.camera.scrollY += (Math.random() - 0.5) * this.shakeIntensity * 2;
+      nextScrollX += (Math.random() - 0.5) * this.shakeIntensity * 2;
+      nextScrollY += (Math.random() - 0.5) * this.shakeIntensity * 2;
       this.shakeIntensity *= Math.pow(0.02, dt);
     } else {
       this.shakeIntensity = 0;
     }
+
+    if (this.camera.useBounds) {
+      nextScrollX = this.camera.clampX(nextScrollX);
+      nextScrollY = this.camera.clampY(nextScrollY);
+    }
+
+    this.camera.scrollX = nextScrollX;
+    this.camera.scrollY = nextScrollY;
   }
 }

@@ -24,6 +24,9 @@ import { MissionResultModal } from './ui/menus/MissionResultModal';
 import { PauseMenu } from './ui/menus/PauseMenu';
 import { TitleScreen } from './ui/menus/TitleScreen';
 import type { GpsHudSnapshot } from './systems/gps/GpsTypes';
+import type { EnvironmentHudSnapshot } from './systems/WorldEnvironment/EnvironmentTypes';
+import { worldEnvironment } from './systems/WorldEnvironment/WorldEnvironmentManager';
+import { isWorldDebugAvailable, WorldDebugPanel } from './ui/debug/WorldDebugPanel';
 
 const INITIAL_HUD: HudSnapshot = {
   health: 100,
@@ -81,6 +84,9 @@ export default function App() {
   const [isLoadingCity, setIsLoadingCity] = useState(false);
   const [worldMapOpen, setWorldMapOpen] = useState(false);
   const [liveGps, setLiveGps] = useState<GpsHudSnapshot | undefined>(undefined);
+  const [liveEnv, setLiveEnv] = useState<EnvironmentHudSnapshot>(() =>
+    worldEnvironment.getHudSnapshot()
+  );
 
   const savedSnapshot = saveManager.load();
 
@@ -113,7 +119,11 @@ export default function App() {
       eventBus.on('hud_updated', (snapshot) => {
         setHud(snapshot);
         setLiveGps(snapshot.gps);
+        if (snapshot.environment) {
+          setLiveEnv(snapshot.environment);
+        }
       }),
+      eventBus.on('environment_updated', (envSnap) => setLiveEnv(envSnap)),
       eventBus.on('world_map_open_changed', (open) => setWorldMapOpen(open)),
       eventBus.on('gps_state_changed', (gps) => setLiveGps(gps)),
       eventBus.on('audio_muted_changed', (m) => setMuted(m)),
@@ -349,7 +359,7 @@ export default function App() {
         appMode !== 'CITY_VIEWER' &&
         (gameState === 'PLAYING' || gameState === 'PAUSED' || gameState === 'MISSION_RESULT') && (
           <GameHud
-            hud={{ ...hud, gps: liveGps ?? hud.gps }}
+            hud={{ ...hud, gps: liveGps ?? hud.gps, environment: liveEnv }}
             muted={muted}
             toast={toast}
             onPause={handlePause}
@@ -359,6 +369,11 @@ export default function App() {
             onReturnToEditor={handleReturnToEditor}
           />
         )}
+
+      {appMode !== 'EDITOR' &&
+        appMode !== 'CITY_VIEWER' &&
+        (gameState === 'PLAYING' || gameState === 'PAUSED') &&
+        isWorldDebugAvailable() && <WorldDebugPanel env={liveEnv} />}
 
       {appMode !== 'EDITOR' &&
         appMode !== 'CITY_VIEWER' &&
