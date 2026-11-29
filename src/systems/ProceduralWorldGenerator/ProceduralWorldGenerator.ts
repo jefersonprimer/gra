@@ -28,6 +28,8 @@ import { CloudSystem } from '../WorldEnvironment/CloudSystem';
 import { FogSystem } from '../WorldEnvironment/FogSystem';
 import { RainSystem } from '../WorldEnvironment/RainSystem';
 import type { WorldEnvironmentState } from '../WorldEnvironment/EnvironmentTypes';
+import { vehicleModelFactory } from '../vehicles/VehicleModelFactory';
+import { VehicleRenderer3D, type VehicleRenderState } from '../vehicles/VehicleRenderer3D';
 
 export interface WorldCameraSyncState {
   centerX: number;
@@ -59,9 +61,10 @@ export class ProceduralWorldGenerator {
   private atmospherePass: AtmosphereOverlayPass | null = null;
   private fogSys: FogSystem | null = null;
   private rainSys: RainSystem | null = null;
+  private vehicleRenderer3D: VehicleRenderer3D | null = null;
   private atmosphereEnabled = true;
   private latestEnvState: WorldEnvironmentState | null = null;
-  private sunOffset = new THREE.Vector3(220, 420, 180);
+  private sunOffset = new THREE.Vector3(280, 680, 220);
   private lastEnvRenderMs = 0;
   private isSoftwareGl = false;
   private startTimeMs = Date.now();
@@ -205,7 +208,12 @@ export class ProceduralWorldGenerator {
     Object.assign(b, patch);
     b.regionX = Math.floor(b.x / (map.regionSize || 800));
     b.regionY = Math.floor(b.y / (map.regionSize || 800));
-    b.heightPx = b.floors * 11 + (b.roofStyle === 'flat_slab' ? 4 : 8);
+    b.heightPx =
+      b.category === 'highrise'
+        ? 38 + Math.max(0, b.floors - 1) * 28 + 12
+        : b.category === 'commercial'
+          ? 36 + Math.max(0, b.floors - 1) * 28 + 9
+          : b.floors * 28.5 + (b.roofStyle === 'flat_slab' ? 7 : 18);
     if (map.proceduralWorld) {
       map.proceduralWorld.accessPoints = proceduralWorldDistribution.buildInteractiveAccessPoints(
         map.proceduralWorld.buildings
@@ -288,6 +296,10 @@ export class ProceduralWorldGenerator {
     this.chunkMgr?.loadData(map.proceduralWorld, map.regionSize || 800);
   }
 
+  isViewportMounted(): boolean {
+    return this.renderer !== null && this.scene !== null;
+  }
+
   // ===== Three.js 2.5D Viewport Lifecycle =====
 
   mountViewport(canvas: HTMLCanvasElement, width: number, height: number): boolean {
@@ -308,6 +320,9 @@ export class ProceduralWorldGenerator {
       renderer.toneMappingExposure = 1.05;
       renderer.shadowMap.enabled = !this.isSoftwareGl;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      proceduralTextureGenerator.setMaxAnisotropy(
+        this.isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy())
+      );
 
       const scene = new THREE.Scene();
       if (!this.isSoftwareGl) {
@@ -325,13 +340,13 @@ export class ProceduralWorldGenerator {
       scene.add(hemi);
 
       const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.55);
-      dirLight.position.set(220, 420, 180);
+      dirLight.position.set(280, 680, 220);
       dirLight.castShadow = !this.isSoftwareGl;
       if (dirLight.castShadow) {
         dirLight.shadow.mapSize.set(2048, 2048);
         dirLight.shadow.camera.near = 20;
-        dirLight.shadow.camera.far = 1400;
-        const d = 580;
+        dirLight.shadow.camera.far = 2200;
+        const d = 680;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
         dirLight.shadow.camera.top = d;
@@ -363,7 +378,7 @@ export class ProceduralWorldGenerator {
       scene.add(fogSys.getObject());
       scene.add(rainSys.group);
 
-      const camera = new THREE.OrthographicCamera(-400, 400, 300, -300, 1, 3200);
+      const camera = new THREE.OrthographicCamera(-400, 400, 300, -300, 1, 4500);
 
       this.renderer = renderer;
       this.scene = scene;
@@ -377,6 +392,7 @@ export class ProceduralWorldGenerator {
       this.atmospherePass = atmospherePass;
       this.fogSys = fogSys;
       this.rainSys = rainSys;
+      this.vehicleRenderer3D = new VehicleRenderer3D(worldGroup, !this.isSoftwareGl);
       this.chunkMgr = new WorldChunkManager(worldGroup, !this.isSoftwareGl);
       this.startTimeMs = Date.now();
       this.lastEnvRenderMs = Date.now();
@@ -404,7 +420,7 @@ export class ProceduralWorldGenerator {
         this.dirLight.color.setHex(0xfff5e4);
         this.dirLight.intensity = 1.55;
       }
-      this.sunOffset.set(220, 420, 180);
+      this.sunOffset.set(280, 680, 220);
       if (this.shadowGround) {
         (this.shadowGround.material as THREE.ShadowMaterial).opacity = 0.26;
       }
@@ -458,7 +474,8 @@ export class ProceduralWorldGenerator {
 
   renderFrame(
     camSync: WorldCameraSyncState,
-    signalLookup?: (nodeId: string, axis: 'ew' | 'ns') => SignalColor
+    signalLookup?: (nodeId: string, axis: 'ew' | 'ns') => SignalColor,
+    vehicles?: VehicleRenderState[]
   ): ProceduralWorldPerformanceStats {
     if (!this.renderer || !this.scene || !this.camera || !this.chunkMgr) {
       return this.lastStats;
@@ -482,7 +499,7 @@ export class ProceduralWorldGenerator {
     this.camera.bottom = -halfH;
     this.camera.updateProjectionMatrix();
 
-    const dist = 950;
+    const dist = 1350;
     const horizDist = dist * Math.cos(pitchRad);
     const camX = camSync.centerX + Math.sin(yawRad) * horizDist;
     const camZ = camSync.centerY + Math.cos(yawRad) * horizDist;
@@ -564,6 +581,15 @@ export class ProceduralWorldGenerator {
       camSync.zoom,
       signalLookup
     );
+    this.vehicleRenderer3D?.sync(
+      envDt,
+      vehicles ?? [],
+      camSync.centerX,
+      camSync.centerY,
+      viewWorldW,
+      viewWorldH,
+      camSync.zoom
+    );
     this.renderer.render(this.scene, this.camera);
     stats.drawCalls = this.renderer.info.render.calls;
     stats.isSoftwareWebGL = this.isSoftwareGl;
@@ -586,6 +612,8 @@ export class ProceduralWorldGenerator {
     this.fogSys = null;
     this.rainSys?.dispose();
     this.rainSys = null;
+    this.vehicleRenderer3D?.dispose();
+    this.vehicleRenderer3D = null;
     if (this.shadowGround) {
       this.shadowGround.geometry.dispose();
       (this.shadowGround.material as THREE.Material).dispose();
@@ -612,6 +640,7 @@ export class ProceduralWorldGenerator {
     proceduralTrafficObjectGenerator.disposeAll();
     proceduralMaterialLibrary.disposeAll();
     proceduralTextureGenerator.disposeAll();
+    vehicleModelFactory.disposeAll();
   }
 }
 

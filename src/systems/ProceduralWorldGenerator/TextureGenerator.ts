@@ -5,6 +5,8 @@ export interface ProceduralTextureSet {
   map: THREE.Texture;
   normalMap: THREE.DataTexture;
   roughnessMap: THREE.DataTexture;
+  aoMap: THREE.DataTexture;
+  metalnessMap?: THREE.DataTexture;
 }
 
 export function createSeededRng(seed: number): () => number {
@@ -69,20 +71,33 @@ function clampByte(n: number): number {
 }
 
 /**
- * Procedural seamless CanvasTexture + Normal/Roughness DataTexture generator.
- * Guarantees seamless tiling without external image assets.
+ * Procedural seamless PBR texture generator:
+ * Produces Base Color (sRGB), Normal Map, Roughness Map, Ambient Occlusion (AO) Map,
+ * and optional Metalness Map for architectural facades.
  */
 export class ProceduralTextureGenerator {
   private cache = new Map<string, ProceduralTextureSet>();
+  private anisotropy = 8;
 
-  getTextureSet(kind: ProceduralMaterialKind, seed = 101, size = 128): ProceduralTextureSet {
+  setMaxAnisotropy(maxAniso: number): void {
+    this.anisotropy = Math.max(1, Math.min(16, maxAniso));
+    this.cache.forEach((set) => {
+      set.map.anisotropy = this.anisotropy;
+      set.map.needsUpdate = true;
+    });
+  }
+
+  getTextureSet(kind: ProceduralMaterialKind, seed = 101, size = 256): ProceduralTextureSet {
     const key = `${kind}:${seed}:${size}`;
     const existing = this.cache.get(key);
     if (existing) return existing;
 
-    const heightField = new Float32Array(size * size);
-    const roughField = new Float32Array(size * size);
-    const rgba = new Uint8ClampedArray(size * size * 4);
+    const total = size * size;
+    const heightField = new Float32Array(total);
+    const roughField = new Float32Array(total);
+    const aoField = new Float32Array(total);
+    const metalField = kind === 'facade' ? new Float32Array(total) : null;
+    const rgba = new Uint8ClampedArray(total * 4);
 
     for (let y = 0; y < size; y++) {
       const v = y / size;
@@ -92,132 +107,156 @@ export class ProceduralTextureGenerator {
         const p = idx * 4;
         const nLow = tileableFbm(u, v, 4, 3, seed);
         const nMid = tileableFbm(u, v, 12, 3, seed + 313);
-        const nFine = tileableValueNoise(u, v, 32, seed + 701);
+        const nFine = tileableValueNoise(u, v, 36, seed + 701);
+        const nMicro = tileableValueNoise(u, v, 72, seed + 1201);
 
         let r = 180;
         let g = 180;
         let b = 180;
         let h = 0.5;
         let rough = 0.78;
+        let ao = 1.0;
+        let metal = 0.0;
 
         switch (kind) {
           case 'asphalt': {
-            const grain = nFine * 0.5 + nMid * 0.35 + nLow * 0.15;
-            const speckle = nFine > 0.82 ? 18 : nFine < 0.14 ? -14 : 0;
-            const base = 42 + grain * 26 + speckle;
+            const grain = nMicro * 0.4 + nFine * 0.35 + nMid * 0.25;
+            const speckle = nMicro > 0.84 ? 22 : nMicro < 0.14 ? -14 : 0;
+            const base = 40 + grain * 28 + speckle;
             r = base;
             g = base + 2;
             b = base + 6;
-            h = grain * 0.45 + (nFine > 0.8 ? 0.2 : 0);
-            rough = 0.86 - grain * 0.14;
+            h = grain * 0.48 + (nMicro > 0.82 ? 0.22 : 0);
+            rough = 0.88 - grain * 0.16;
+            ao = 0.78 + grain * 0.22;
             break;
           }
           case 'parking': {
             const grain = nFine * 0.45 + nMid * 0.4 + nLow * 0.15;
-            const lineMask = u < 0.05 || u > 0.95 ? 1 : 0;
+            const lineMask = u < 0.045 || u > 0.955 ? 1 : 0;
             if (lineMask) {
-              r = 212;
-              g = 175;
+              r = 218;
+              g = 180;
               b = 58;
-              h = 0.6;
-              rough = 0.65;
+              h = 0.62;
+              rough = 0.62;
+              ao = 0.95;
             } else {
-              const base = 54 + grain * 24;
+              const base = 52 + grain * 24;
               r = base;
               g = base + 3;
               b = base + 7;
-              h = grain * 0.4;
-              rough = 0.84;
+              h = grain * 0.42;
+              rough = 0.85;
+              ao = 0.82 + grain * 0.18;
             }
             break;
           }
           case 'concrete': {
-            const slabU = Math.abs(((u * 2) % 1) - 0.5) > 0.485;
-            const slabV = Math.abs(((v * 2) % 1) - 0.5) > 0.485;
-            const seam = slabU || slabV ? -26 : 0;
-            const stain = (nLow - 0.5) * 28 + (nMid - 0.5) * 18 + (nFine - 0.5) * 10;
-            const base = 154 + stain + seam;
+            const slabU = Math.abs(((u * 2) % 1) - 0.5) > 0.482;
+            const slabV = Math.abs(((v * 2) % 1) - 0.5) > 0.482;
+            const seam = slabU || slabV;
+            const tieHole =
+              Math.abs(((u * 2) % 1) - 0.2) < 0.025 && Math.abs(((v * 2) % 1) - 0.25) < 0.025;
+            const stain = (nLow - 0.5) * 32 + (nMid - 0.5) * 20 + (nFine - 0.5) * 12;
+            const base = (seam ? 116 : tieHole ? 96 : 162) + stain;
             r = base;
             g = base + 2;
             b = base + 4;
-            h = 0.5 + stain * 0.008 + (seam < 0 ? -0.25 : 0);
-            rough = seam < 0 ? 0.95 : 0.82 + (nMid - 0.5) * 0.12;
+            h = seam ? 0.16 : tieHole ? 0.12 : 0.54 + stain * 0.008;
+            rough = seam ? 0.96 : 0.8 + (nMid - 0.5) * 0.14;
+            ao = seam ? 0.52 : tieHole ? 0.45 : 0.84 + nLow * 0.16;
             break;
           }
           case 'sidewalk': {
-            // Brazilian cobblestone / concrete paver tiles (lajota/paver)
+            // Brazilian interlocking concrete paver blocks (paver / lajota)
             const tiles = 6;
             const tu = (u * tiles) % 1;
             const tv = (v * tiles) % 1;
             const tileIdx = Math.floor(u * tiles) + Math.floor(v * tiles) * tiles;
-            const tileShift = (hash2Periodic(tileIdx, 1, 64, seed) - 0.5) * 16;
-            const grout = tu < 0.06 || tv < 0.06 || tu > 0.94 || tv > 0.94;
-            const base = grout ? 92 : 146 + tileShift + (nFine - 0.5) * 14;
-            r = base + 2;
+            const tileShift = (hash2Periodic(tileIdx, 1, 64, seed) - 0.5) * 18;
+            const grout = tu < 0.055 || tv < 0.055 || tu > 0.945 || tv > 0.945;
+            const base = grout ? 88 : 150 + tileShift + (nFine - 0.5) * 15;
+            r = base + 3;
             g = base + 1;
-            b = base - 2;
-            h = grout ? 0.15 : 0.65 + (nFine - 0.5) * 0.12;
-            rough = grout ? 0.95 : 0.78;
+            b = base - 3;
+            h = grout ? 0.12 : 0.68 + (nFine - 0.5) * 0.14;
+            rough = grout ? 0.96 : 0.76;
+            ao = grout ? 0.48 : 0.86 + (nFine - 0.5) * 0.12;
             break;
           }
           case 'grass': {
-            const patch = nLow * 0.55 + nMid * 0.3 + nFine * 0.15;
-            const blade = (nFine - 0.5) * 24;
-            r = 52 + patch * 34 + blade * 0.5;
-            g = 96 + patch * 52 + blade;
-            b = 42 + patch * 22 + blade * 0.3;
-            h = 0.35 + patch * 0.4 + nFine * 0.25;
-            rough = 0.9 - patch * 0.1;
+            // Rich multi-tone organic foliage / lawn texture
+            const patch = nLow * 0.52 + nMid * 0.32 + nFine * 0.16;
+            const blade = (nMicro - 0.5) * 28 + (nFine - 0.5) * 18;
+            const clover = nFine > 0.76 ? 12 : 0;
+            r = 56 + patch * 36 + blade * 0.45 + clover * 0.4;
+            g = 104 + patch * 54 + blade + clover;
+            b = 44 + patch * 24 + blade * 0.3;
+            h = 0.35 + patch * 0.4 + nMicro * 0.25;
+            rough = 0.88 - patch * 0.12;
+            ao = 0.72 + patch * 0.28;
             break;
           }
           case 'dirt': {
             const clump = nLow * 0.5 + nMid * 0.35 + nFine * 0.15;
-            const pebble = nFine > 0.86 ? 20 : 0;
+            const pebble = nMicro > 0.86 ? 24 : 0;
             r = 108 + clump * 40 + pebble;
             g = 78 + clump * 30 + pebble * 0.8;
             b = 52 + clump * 22 + pebble * 0.6;
             h = clump * 0.6 + (pebble > 0 ? 0.25 : 0);
             rough = 0.92;
+            ao = 0.76 + clump * 0.24;
             break;
           }
           case 'stone': {
             const cellU = u * 4 + (Math.floor(v * 4) % 2) * 0.5;
             const cu = ((cellU % 1) + 1) % 1;
             const cv = (v * 4) % 1;
-            const mortar = cu < 0.08 || cv < 0.09;
-            const tint = hash2Periodic(Math.floor(cellU), Math.floor(v * 4), 16, seed) * 26;
-            const base = mortar ? 88 : 122 + tint + (nMid - 0.5) * 24;
+            const mortar = cu < 0.075 || cv < 0.085;
+            const tint = hash2Periodic(Math.floor(cellU), Math.floor(v * 4), 16, seed) * 28;
+            const base = mortar ? 82 : 124 + tint + (nMid - 0.5) * 26;
             r = base + 4;
             g = base + 2;
             b = base - 2;
-            h = mortar ? 0.12 : 0.68 + (nMid - 0.5) * 0.22;
-            rough = mortar ? 0.96 : 0.84;
+            h = mortar ? 0.1 : 0.72 + (nMid - 0.5) * 0.24;
+            rough = mortar ? 0.96 : 0.82;
+            ao = mortar ? 0.46 : 0.82 + nMid * 0.18;
             break;
           }
           case 'wall': {
-            // Painted stucco / reboco texture (white-ish neutral so material.color tints cleanly)
-            const plaster = (nLow - 0.5) * 14 + (nMid - 0.5) * 12 + (nFine - 0.5) * 8;
-            const grime = v < 0.12 ? (0.12 - v) * 90 : 0; // subtle base weathering
-            const base = 236 + plaster - grime;
+            // Brazilian stucco / reboco with subtle trowel imperfections & base weathering
+            const plaster = (nLow - 0.5) * 16 + (nMid - 0.5) * 14 + (nMicro - 0.5) * 10;
+            const dripNoise = tileableValueNoise(u, 0.2, 16, seed + 555);
+            const dampHeight = 0.14 + dripNoise * 0.08;
+            const grime = v < dampHeight ? (1 - v / dampHeight) * 44 : 0;
+            const hairlineCrack = Math.abs(nMid - 0.5) < 0.012 && nLow > 0.55 ? -18 : 0;
+            const base = 238 + plaster - grime + hairlineCrack;
             r = base;
-            g = base;
-            b = base - 2;
-            h = 0.5 + (nMid - 0.5) * 0.2 + (nFine - 0.5) * 0.15;
-            rough = 0.86;
+            g = base - grime * 0.05;
+            b = base - 3 - grime * 0.1;
+            h = 0.5 + (nMid - 0.5) * 0.22 + (nMicro - 0.5) * 0.18 + (hairlineCrack < 0 ? -0.15 : 0);
+            rough = 0.84 + (grime > 0 ? 0.08 : 0);
+            ao = (v < dampHeight ? 0.76 + (v / dampHeight) * 0.22 : 0.96) + (hairlineCrack < 0 ? -0.25 : 0);
             break;
           }
           case 'roof': {
-            // Brazilian ceramic roof tiles (telha colonial / romana)
+            // Overlapping Brazilian ceramic barrel roof tiles (telha colonial / romana)
             const ribs = 8;
-            const rows = 5;
-            const wave = Math.sin(u * Math.PI * 2 * ribs) * 0.5 + 0.5;
-            const rowEdge = (v * rows) % 1 < 0.1 ? -28 : 0;
-            const shade = 205 + wave * 40 + (nLow - 0.5) * 22 + rowEdge;
+            const rows = 6;
+            const ribWave = Math.sin(u * Math.PI * 2 * ribs) * 0.5 + 0.5;
+            const rv = (v * rows) % 1;
+            const rowEdge = rv < 0.12;
+            const overlapShade = rowEdge ? -38 : (1 - rv) * 16;
+            const lichenSpot = nLow > 0.74 && nMid > 0.62 ? -24 : 0;
+            const tileShift = (hash2Periodic(Math.floor(u * ribs), Math.floor(v * rows), 32, seed) - 0.5) * 18;
+            const shade = 198 + ribWave * 44 + (nLow - 0.5) * 20 + overlapShade + tileShift + lichenSpot;
             r = shade;
-            g = shade * 0.95;
-            b = shade * 0.92;
-            h = 0.35 + wave * 0.5 + (rowEdge < 0 ? -0.2 : 0);
-            rough = 0.72 + (1 - wave) * 0.14;
+            g = shade * 0.95 + (lichenSpot < 0 ? 10 : 0);
+            b = shade * 0.91;
+            h = 0.3 + ribWave * 0.54 + (rowEdge ? -0.24 : rv * 0.12);
+            rough = 0.7 + (1 - ribWave) * 0.16 + (lichenSpot < 0 ? 0.14 : 0);
+            ao = rowEdge ? 0.42 : 0.68 + ribWave * 0.32;
             break;
           }
           case 'brick': {
@@ -226,60 +265,81 @@ export class ProceduralTextureGenerator {
             const rowIdx = Math.floor(v * rows);
             const bu = ((u * cols + (rowIdx % 2) * 0.5) % 1 + 1) % 1;
             const bv = (v * rows) % 1;
-            const mortar = bu < 0.07 || bv < 0.12;
+            const mortar = bu < 0.065 || bv < 0.11;
             if (mortar) {
-              r = 178;
-              g = 172;
-              b = 162;
-              h = 0.15;
+              const mNoise = (nFine - 0.5) * 18;
+              r = 176 + mNoise;
+              g = 170 + mNoise;
+              b = 158 + mNoise;
+              h = 0.12;
               rough = 0.95;
+              ao = 0.5;
             } else {
               const vary = hash2Periodic(Math.floor(u * cols + rowIdx * 0.5), rowIdx, 32, seed);
-              const grain = (nFine - 0.5) * 16;
-              r = 162 + vary * 44 + grain;
-              g = 76 + vary * 24 + grain * 0.6;
-              b = 54 + vary * 18 + grain * 0.5;
-              h = 0.72 + (nMid - 0.5) * 0.15;
-              rough = 0.86;
+              const grain = (nMicro - 0.5) * 20;
+              r = 158 + vary * 48 + grain;
+              g = 72 + vary * 26 + grain * 0.6;
+              b = 50 + vary * 20 + grain * 0.5;
+              h = 0.75 + (nMid - 0.5) * 0.18;
+              rough = 0.85;
+              ao = 0.82 + vary * 0.18;
             }
             break;
           }
           case 'wood': {
-            const planks = 5;
+            // Detailed furrowed wood planks / tree bark ridges
+            const planks = 6;
             const pu = (u * planks) % 1;
             const plankId = Math.floor(u * planks);
-            const grain = Math.sin(v * 28 + nLow * 10 + plankId * 3) * 0.5 + 0.5;
-            const gap = pu < 0.05;
-            const tone = (hash2Periodic(plankId, 3, 32, seed) - 0.5) * 24;
-            const base = gap ? 58 : 138 + tone + grain * 26;
+            const warp = (nLow - 0.5) * 14 + (nMid - 0.5) * 6;
+            const grain = Math.sin(v * 32 + warp + plankId * 3.7) * 0.5 + 0.5;
+            const groove = pu < 0.065 || Math.abs(Math.sin(u * Math.PI * 12 + nLow * 3)) < 0.06;
+            const tone = (hash2Periodic(plankId, 3, 32, seed) - 0.5) * 28;
+            const base = groove ? 56 : 138 + tone + grain * 28;
             r = base;
-            g = base * 0.74;
-            b = base * 0.48;
-            h = gap ? 0.1 : 0.55 + grain * 0.2;
-            rough = gap ? 0.95 : 0.74;
+            g = base * 0.72;
+            b = base * 0.46;
+            h = groove ? 0.1 : 0.56 + grain * 0.28;
+            rough = groove ? 0.96 : 0.76;
+            ao = groove ? 0.44 : 0.78 + grain * 0.22;
             break;
           }
           case 'facade': {
-            // Architectural glass/concrete curtain grid
+            // Architectural glass curtain wall with anodized aluminum mullions & interior depth
             const panesX = 4;
             const panesY = 4;
             const fu = (u * panesX) % 1;
             const fv = (v * panesY) % 1;
-            const mullion = fu < 0.1 || fv < 0.12 || fu > 0.9 || fv > 0.88;
+            const mullion = fu < 0.085 || fv < 0.1 || fu > 0.915 || fv > 0.9;
+            const spandrel = fv < 0.24 && !mullion;
             if (mullion) {
-              const frame = 205 + (nMid - 0.5) * 16;
+              const frame = 185 + (nMid - 0.5) * 14;
               r = frame;
-              g = frame + 4;
-              b = frame + 8;
-              h = 0.8;
-              rough = 0.55;
+              g = frame + 5;
+              b = frame + 10;
+              h = 0.85;
+              rough = 0.34;
+              ao = 0.88;
+              metal = 0.82;
+            } else if (spandrel) {
+              r = 44 + nLow * 16;
+              g = 56 + nLow * 16;
+              b = 72 + nLow * 18;
+              h = 0.45;
+              rough = 0.52;
+              ao = 0.72;
+              metal = 0.35;
             } else {
-              const skyGrad = 0.5 + (1 - fv) * 0.35 + (nLow - 0.5) * 0.2;
-              r = 72 + skyGrad * 46;
-              g = 112 + skyGrad * 58;
-              b = 148 + skyGrad * 68;
-              h = 0.22;
-              rough = 0.16;
+              const paneIdx = Math.floor(u * panesX) + Math.floor(v * panesY) * panesX;
+              const blindMask = hash2Periodic(paneIdx, 7, 32, seed) > 0.55 && fv > 0.62 ? 1 : 0;
+              const skyGrad = 0.45 + (1 - fv) * 0.42 + (nLow - 0.5) * 0.16;
+              r = 68 + skyGrad * 52 + blindMask * 24;
+              g = 114 + skyGrad * 64 + blindMask * 24;
+              b = 152 + skyGrad * 72 + blindMask * 18;
+              h = 0.2;
+              rough = 0.1;
+              ao = 0.92;
+              metal = 0.65;
             }
             break;
           }
@@ -291,6 +351,8 @@ export class ProceduralTextureGenerator {
         rgba[p + 3] = 255;
         heightField[idx] = h;
         roughField[idx] = rough;
+        aoField[idx] = ao;
+        if (metalField) metalField[idx] = metal;
       }
     }
 
@@ -318,12 +380,19 @@ export class ProceduralTextureGenerator {
 
     map.wrapS = THREE.RepeatWrapping;
     map.wrapT = THREE.RepeatWrapping;
-    map.anisotropy = 4;
+    map.anisotropy = this.anisotropy;
 
-    // Build normal map from tileable finite differences of heightField
-    const normalBytes = new Uint8Array(size * size * 4);
-    const roughBytes = new Uint8Array(size * size * 4);
-    const strength = kind === 'roof' || kind === 'stone' || kind === 'brick' ? 3.0 : 1.8;
+    // Build Normal, Roughness, AO, and Metalness maps
+    const normalBytes = new Uint8Array(total * 4);
+    const roughBytes = new Uint8Array(total * 4);
+    const aoBytes = new Uint8Array(total * 4);
+    const metalBytes = metalField ? new Uint8Array(total * 4) : null;
+    const strength =
+      kind === 'roof' || kind === 'stone' || kind === 'brick'
+        ? 3.4
+        : kind === 'wood'
+          ? 2.8
+          : 2.0;
 
     for (let y = 0; y < size; y++) {
       const ym = (y - 1 + size) % size;
@@ -351,6 +420,20 @@ export class ProceduralTextureGenerator {
         roughBytes[p + 1] = rv;
         roughBytes[p + 2] = rv;
         roughBytes[p + 3] = 255;
+
+        const av = clampByte(aoField[idx] * 255);
+        aoBytes[p] = av;
+        aoBytes[p + 1] = av;
+        aoBytes[p + 2] = av;
+        aoBytes[p + 3] = 255;
+
+        if (metalBytes && metalField) {
+          const mv = clampByte(metalField[idx] * 255);
+          metalBytes[p] = mv;
+          metalBytes[p + 1] = mv;
+          metalBytes[p + 2] = mv;
+          metalBytes[p + 3] = 255;
+        }
       }
     }
 
@@ -366,7 +449,22 @@ export class ProceduralTextureGenerator {
     roughnessMap.colorSpace = THREE.NoColorSpace;
     roughnessMap.needsUpdate = true;
 
-    const set: ProceduralTextureSet = { map, normalMap, roughnessMap };
+    const aoMap = new THREE.DataTexture(aoBytes, size, size, THREE.RGBAFormat);
+    aoMap.wrapS = THREE.RepeatWrapping;
+    aoMap.wrapT = THREE.RepeatWrapping;
+    aoMap.colorSpace = THREE.NoColorSpace;
+    aoMap.needsUpdate = true;
+
+    let metalnessMap: THREE.DataTexture | undefined;
+    if (metalBytes) {
+      metalnessMap = new THREE.DataTexture(metalBytes, size, size, THREE.RGBAFormat);
+      metalnessMap.wrapS = THREE.RepeatWrapping;
+      metalnessMap.wrapT = THREE.RepeatWrapping;
+      metalnessMap.colorSpace = THREE.NoColorSpace;
+      metalnessMap.needsUpdate = true;
+    }
+
+    const set: ProceduralTextureSet = { map, normalMap, roughnessMap, aoMap, metalnessMap };
     this.cache.set(key, set);
     return set;
   }
@@ -376,6 +474,8 @@ export class ProceduralTextureGenerator {
       set.map.dispose();
       set.normalMap.dispose();
       set.roughnessMap.dispose();
+      set.aoMap.dispose();
+      set.metalnessMap?.dispose();
     });
     this.cache.clear();
   }

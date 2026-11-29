@@ -95,7 +95,13 @@ export class ProceduralCollisionManager {
       if (!u.solid) continue;
       let w = 6;
       let h = 6;
-      if (u.kind === 'wall' || u.kind === 'fence' || u.kind === 'gate') {
+      if (u.kind === 'traffic_signal') {
+        w = 3.8;
+        h = 3.8;
+      } else if (u.kind === 'streetlight' || u.kind === 'traffic_sign' || u.kind === 'street_sign') {
+        w = 3.2;
+        h = 3.2;
+      } else if (u.kind === 'wall' || u.kind === 'fence' || u.kind === 'gate') {
         const len = u.length ?? 28;
         const isHoriz = Math.abs(Math.cos(u.rotation)) >= Math.abs(Math.sin(u.rotation));
         w = isHoriz ? len : 4;

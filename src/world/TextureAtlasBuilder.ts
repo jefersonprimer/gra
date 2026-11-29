@@ -82,116 +82,127 @@ function createVehicleTexture(scene: Phaser.Scene, spec: VehicleSpec): void {
 
   // Soft drop shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-  roundRect(ctx, x + 2, y + 3, len, wid, 6);
+  roundRect(ctx, x + 2, y + 3, len, wid, 5);
   ctx.fill();
 
-  // Tires (4 corners)
+  if (spec.category === 'motocicleta') {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + 2, y + wid * 0.3, 7, wid * 0.4);
+    ctx.fillRect(x + len - 9, y + wid * 0.3, 7, wid * 0.4);
+    ctx.fillStyle = spec.primaryColor;
+    roundRect(ctx, x + 4, y + 2, len - 8, wid - 4, 3);
+    ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x + 6, y + 3.5, 9, wid - 7);
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(x + len - 4, y + wid * 0.35, 2.5, wid * 0.3);
+    tex.refresh();
+    return;
+  }
+
+  // Tires
   ctx.fillStyle = '#0f172a';
-  const tireLen = Math.max(9, len * 0.19);
+  const tireLen = Math.max(8, Math.min(14, len * 0.16));
   ctx.fillRect(x + len * 0.14, y - 1.5, tireLen, 3);
-  ctx.fillRect(x + len * 0.67, y - 1.5, tireLen, 3);
+  ctx.fillRect(x + len * 0.68, y - 1.5, tireLen, 3);
   ctx.fillRect(x + len * 0.14, y + wid - 1.5, tireLen, 3);
-  ctx.fillRect(x + len * 0.67, y + wid - 1.5, tireLen, 3);
+  ctx.fillRect(x + len * 0.68, y + wid - 1.5, tireLen, 3);
 
   // Main chassis body
   ctx.fillStyle = spec.primaryColor;
-  roundRect(ctx, x, y, len, wid, spec.category === 'truck' || spec.category === 'van' ? 4 : 6);
+  const cornerR =
+    spec.category.startsWith('caminhao') || spec.category.startsWith('onibus') || spec.category === 'van'
+      ? 3
+      : 6;
+  roundRect(ctx, x, y, len, wid, cornerR);
   ctx.fill();
 
-  // Police two-tone white center doors
-  if (spec.id === 'police_cruiser') {
-    ctx.fillStyle = spec.secondaryColor;
-    ctx.fillRect(x + len * 0.28, y + 1, len * 0.42, wid - 2);
-  }
-
-  // Delivery truck separate cab/cargo seam
-  if (spec.id === 'delivery_truck') {
-    ctx.fillStyle = spec.secondaryColor;
-    roundRect(ctx, x + 2, y + 2, len * 0.68, wid - 4, 2);
+  if (spec.isArticulated) {
+    // Semi-trailer box + tractor separation
+    ctx.fillStyle = '#f1f5f9';
+    roundRect(ctx, x + 1, y + 1, len * 0.65, wid - 2, 2);
     ctx.fill();
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 4, y + 4, len * 0.64, wid - 8);
-  }
-
-  // Urban bus roof hatches & stripe
-  if (spec.id === 'urban_bus') {
+    ctx.fillStyle = spec.primaryColor;
+    ctx.fillRect(x + 2, y + wid * 0.36, len * 0.63, wid * 0.28);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + len * 0.87, y + 3, len * 0.08, wid - 6);
+  } else if (spec.id === 'mb_atego_bau') {
+    ctx.fillStyle = '#f8fafc';
+    roundRect(ctx, x + 2, y + 2, len * 0.66, wid - 4, 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + len * 0.8, y + 3, len * 0.11, wid - 6);
+  } else if (spec.id === 'mb_atego_cacamba') {
+    ctx.fillStyle = '#475569';
+    roundRect(ctx, x + 2, y + 2, len * 0.65, wid - 4, 2);
+    ctx.fill();
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(x + 5, y + 5, len * 0.56, wid - 10);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + len * 0.8, y + 3, len * 0.11, wid - 6);
+  } else if (spec.id === 'vw_constellation_tanque') {
+    ctx.fillStyle = '#cbd5e1';
+    roundRect(ctx, x + 2, y + 3, len * 0.64, wid - 6, 8);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(x + len * 0.28, y + 3, 5, wid - 6);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + len * 0.8, y + 3, len * 0.11, wid - 6);
+  } else if (spec.id === 'caminhao_bombeiros') {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(x + 6, y + 4, len * 0.58, 5);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x + 2, y + wid * 0.42, len - 4, 3);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + len * 0.78, y + 3, len * 0.12, wid - 6);
+  } else if (spec.category === 'onibus_urbano' || spec.category === 'onibus_rodoviario') {
     ctx.fillStyle = spec.secondaryColor;
-    ctx.fillRect(x + 6, y + 2, len - 14, 3);
-    ctx.fillRect(x + 6, y + wid - 5, len - 14, 3);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(x + 14, y + 7, 14, wid - 14);
-    ctx.fillRect(x + 42, y + 7, 14, wid - 14);
-  }
+    ctx.fillRect(x + 4, y + 2, len - 10, 3);
+    ctx.fillRect(x + 4, y + wid - 5, len - 10, 3);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(x + len * 0.2, y + 7, 14, wid - 14);
+    ctx.fillRect(x + len * 0.54, y + 7, 14, wid - 14);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + len - 7, y + 3, 5, wid - 6);
+  } else {
+    if (spec.id === 'viatura_brigada_militar' || spec.id === 'viatura_trailblazer') {
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(x + len * 0.22, y + 1, len * 0.48, wid - 2);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(x + len * 0.22, y + wid * 0.42, len * 0.48, 3);
+    }
+    if (spec.hasTruckBed) {
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(x + 3, y + 4, len * 0.36, wid - 8);
+    }
+    if (spec.id === 'ambulancia_samu') {
+      ctx.fillStyle = '#dc2626';
+      const cx = x + len * 0.34;
+      const cy = y + wid * 0.5;
+      ctx.fillRect(cx - 5, cy - 1.8, 10, 3.6);
+      ctx.fillRect(cx - 1.8, cy - 5, 3.6, 10);
+    }
 
-  // Pickup open cargo bed
-  if (spec.hasTruckBed) {
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(x + 3, y + 4, len * 0.38, wid - 8);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 3, y + 4, len * 0.38, wid - 8);
-  }
-
-  // Racing stripe
-  if (spec.hasRacingStripe) {
-    ctx.fillStyle = spec.secondaryColor;
-    ctx.fillRect(x + 2, y + wid * 0.38, len - 4, wid * 0.24);
-  }
-
-  // Cabin / Windshields (front faces RIGHT -> x + len)
-  if (spec.category !== 'truck' || spec.hasTruckBed) {
-    const cabX = spec.hasTruckBed ? x + len * 0.43 : x + len * 0.22;
-    const cabLen = spec.hasTruckBed ? len * 0.32 : spec.category === 'limo' ? len * 0.56 : len * 0.46;
+    const cabX = spec.hasTruckBed ? x + len * 0.42 : x + len * 0.2;
+    const cabLen = spec.hasTruckBed ? len * 0.34 : len * 0.48;
     ctx.fillStyle = '#0f172a';
     roundRect(ctx, cabX, y + 3, cabLen, wid - 6, 3);
     ctx.fill();
 
-    // Roof panel inside glass
-    ctx.fillStyle = spec.id === 'police_cruiser' ? '#f8fafc' : spec.primaryColor;
-    const roofInset = spec.category === 'van' || spec.id === 'ambulance' ? 4 : 6;
+    ctx.fillStyle = spec.isEmergency ? '#f8fafc' : spec.primaryColor;
+    const roofInset = spec.category === 'van' || spec.id === 'ambulancia_samu' ? 4 : 6;
     roundRect(ctx, cabX + roofInset, y + 4.5, Math.max(8, cabLen - roofInset * 2.2), wid - 9, 2);
     ctx.fill();
-  } else {
-    // Delivery truck front windshield
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(x + len * 0.78, y + 4, len * 0.12, wid - 8);
   }
 
-  // Taxi sign
-  if (spec.hasTaxiSign) {
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(x + len * 0.44, y + wid * 0.32, 6, wid * 0.36);
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + len * 0.44, y + wid * 0.32, 6, wid * 0.36);
-  }
-
-  // Ambulance red cross
-  if (spec.hasCrossEmblem) {
-    ctx.fillStyle = '#ef4444';
-    const cx = x + len * 0.36;
-    const cy = y + wid * 0.5;
-    ctx.fillRect(cx - 5, cy - 1.8, 10, 3.6);
-    ctx.fillRect(cx - 1.8, cy - 5, 3.6, 10);
-  }
-
-  // Police / Ambulance Lightbar
   if (spec.hasLightbar) {
-    const lx = x + len * 0.52;
+    const lx = spec.id === 'caminhao_bombeiros' ? x + len * 0.72 : x + len * 0.52;
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(lx, y + 5, 4, (wid - 10) / 2);
-    ctx.fillStyle = '#3b82f6';
+    ctx.fillStyle = spec.id === 'caminhao_bombeiros' ? '#f8fafc' : '#3b82f6';
     ctx.fillRect(lx, y + wid / 2, 4, (wid - 10) / 2);
   }
 
-  // Sports rear spoiler
-  if (spec.hasSpoiler) {
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(x + 2, y + 2, 4, wid - 4);
-  }
-
-  // Headlights (front = right edge) & Taillights (rear = left edge)
   ctx.fillStyle = '#fef9c3';
   ctx.fillRect(x + len - 2.5, y + 3, 2.5, 5);
   ctx.fillRect(x + len - 2.5, y + wid - 8, 2.5, 5);
@@ -200,10 +211,9 @@ function createVehicleTexture(scene: Phaser.Scene, spec: VehicleSpec): void {
   ctx.fillRect(x, y + 3, 2, 5);
   ctx.fillRect(x, y + wid - 8, 2, 5);
 
-  // Subtle body outline
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
   ctx.lineWidth = 1.2;
-  roundRect(ctx, x, y, len, wid, spec.category === 'truck' || spec.category === 'van' ? 4 : 6);
+  roundRect(ctx, x, y, len, wid, cornerR);
   ctx.stroke();
 
   tex.refresh();

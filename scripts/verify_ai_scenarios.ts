@@ -113,8 +113,8 @@ async function createSyntheticGridFixture() {
     roadNodes,
     sidewalks: [],
     parkedSpots: [
-      { x: 912, y: 1560, angle: Math.PI / 2, preferredTypes: ['sedan_classic'], regionX: 1, regionY: 1 },
-      { x: 1488, y: 1240, angle: -Math.PI / 2, preferredTypes: ['sports_gt'], regionX: 1, regionY: 1 },
+      { x: 912, y: 1560, angle: Math.PI / 2, preferredTypes: ['vw_gol'], regionX: 1, regionY: 1 },
+      { x: 1488, y: 1240, angle: -Math.PI / 2, preferredTypes: ['chevrolet_onix'], regionX: 1, regionY: 1 },
     ],
     hospitalPos: { x: 1000, y: 1800 },
     policeStationPos: { x: 2200, y: 1000 },
@@ -135,9 +135,9 @@ async function runAllScenarios() {
   {
     const lights = new TrafficLightSystem(mockScene, map);
     const traffic = new TrafficSystem(mockScene, map, mockRegionMgr, roadGraph, lights);
-    const c1 = traffic.spawnVehicle('sports_gt', 700, 1026, 0, 'civilian');
-    const c2 = traffic.spawnVehicle('urban_bus', 840, 1026, 0, 'civilian');
-    const c3 = traffic.spawnVehicle('sedan_classic', 560, 1026, 0, 'civilian');
+    const c1 = traffic.spawnVehicle('chevrolet_onix', 700, 1026, 0, 'civilian');
+    const c2 = traffic.spawnVehicle('marcopolo_torino', 840, 1026, 0, 'civilian');
+    const c3 = traffic.spawnVehicle('vw_gol', 560, 1026, 0, 'civilian');
 
     for (let s = 0; s < 180; s++) {
       lights.update(1 / 60, 800, 1000);
@@ -161,7 +161,7 @@ async function runAllScenarios() {
     while (lights.getVehicleSignal('n_2_2', 0) !== 'red') {
       lights.update(0.2, 1000, 1000);
     }
-    const car = traffic.spawnVehicle('sedan_classic', 820, 1026, 0, 'civilian');
+    const car = traffic.spawnVehicle('vw_gol', 820, 1026, 0, 'civilian');
     let stoppedOnRed = false;
     for (let s = 0; s < 240; s++) {
       lights.update(1 / 60, 1000, 1000);
@@ -218,8 +218,8 @@ async function runAllScenarios() {
     while (lights.getVehicleSignal('n_2_2', 0) !== 'green') {
       lights.update(0.2, 1000, 1000);
     }
-    const stalled = traffic.spawnVehicle('van_cargo', 820, 1026, 0, 'none');
-    const driver = traffic.spawnVehicle('sports_gt', 710, 1026, 0, 'civilian');
+    const stalled = traffic.spawnVehicle('renault_master', 820, 1026, 0, 'none');
+    const driver = traffic.spawnVehicle('fiat_toro', 710, 1026, 0, 'civilian');
     let sawOvertakeOrAvoid = false;
     for (let s = 0; s < 360; s++) {
       lights.update(1 / 60, 800, 1000);
@@ -239,7 +239,7 @@ async function runAllScenarios() {
     const lights = new TrafficLightSystem(mockScene, map);
     const pedSys = new PedestrianSystem(mockScene, map, mockRegionMgr, lights);
     const traffic = new TrafficSystem(mockScene, map, mockRegionMgr, roadGraph, lights);
-    const parked = traffic.spawnVehicle('sedan_classic', 1150, 935, 0, 'none');
+    const parked = traffic.spawnVehicle('fiat_uno', 1150, 935, 0, 'none');
     pedSys.update(1 / 60, 1150, 935, -9999, -9999, [parked], []);
     const ped = pedSys.getAll()[0];
     if (ped) {
@@ -274,10 +274,10 @@ async function runAllScenarios() {
   {
     const lights = new TrafficLightSystem(mockScene, map);
     const traffic = new TrafficSystem(mockScene, map, mockRegionMgr, roadGraph, lights);
-    const eCar = traffic.spawnVehicle('sedan_classic', 820, 1026, 0, 'civilian');
-    const wCar = traffic.spawnVehicle('taxi_cab', 1180, 974, Math.PI, 'civilian');
-    const sCar = traffic.spawnVehicle('pickup_4x4', 974, 820, Math.PI / 2, 'civilian');
-    const nCar = traffic.spawnVehicle('compact_hatch', 1026, 1180, -Math.PI / 2, 'civilian');
+    const eCar = traffic.spawnVehicle('vw_gol', 820, 1026, 0, 'civilian');
+    const wCar = traffic.spawnVehicle('chevrolet_onix', 1180, 974, Math.PI, 'civilian');
+    const sCar = traffic.spawnVehicle('toyota_hilux', 974, 820, Math.PI / 2, 'civilian');
+    const nCar = traffic.spawnVehicle('honda_cg_160_titan', 1026, 1180, -Math.PI / 2, 'civilian');
 
     for (let s = 0; s < 1500; s++) {
       lights.update(1 / 60, 1000, 1000);

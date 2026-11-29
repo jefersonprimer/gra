@@ -429,12 +429,12 @@ export function GameHud({
           )}
         </div>
 
-        {/* Bottom-Right: Vehicle Speed & Condition */}
-        <div className="min-w-[180px] flex justify-end">
+        {/* Bottom-Right: Vehicle Speed, Condition & Controls */}
+        <div className="min-w-[196px] flex justify-end">
           {hud.inVehicle && hud.vehicleName && (
-            <div className="rounded border border-slate-700/80 bg-[#0d1017]/92 px-3.5 py-2 min-w-[180px]">
+            <div className="rounded border border-slate-700/80 bg-[#0d1017]/92 px-3.5 py-2 min-w-[196px]">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="font-display text-sm font-bold text-slate-100 truncate max-w-[120px]">
+                <span className="font-display text-sm font-bold text-slate-100 truncate max-w-[130px]">
                   {hud.vehicleName}
                 </span>
                 <span className="font-mono-tabular text-base font-bold text-amber-300">
@@ -452,6 +452,22 @@ export function GameHud({
                   }`}
                   style={{ transform: `scaleX(${Math.max(0, hud.vehicleHealthPct / 100)})` }}
                 />
+              </div>
+              {hud.vehicleFuelPct !== undefined && (
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-mono-tabular text-slate-400">
+                  <span>COMBUSTÍVEL</span>
+                  <span>{hud.vehicleFuelPct}%</span>
+                </div>
+              )}
+              <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-slate-800 pt-1 text-[10px] font-mono-tabular">
+                <span className={hud.vehicleHeadlightsOn ? 'text-amber-300 font-bold' : 'text-slate-500'}>
+                  [L] FAROL {hud.vehicleHeadlightsOn ? 'ON' : 'OFF'}
+                </span>
+                {hud.vehicleHasSiren && (
+                  <span className={hud.vehicleSirenOn ? 'text-red-400 font-bold animate-pulse' : 'text-slate-500'}>
+                    [G] SIRENE {hud.vehicleSirenOn ? 'ON' : 'OFF'}
+                  </span>
+                )}
               </div>
             </div>
           )}

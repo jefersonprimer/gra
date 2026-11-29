@@ -6,23 +6,27 @@ import {
   addEntranceDoor,
   addPartBox,
   addRoof,
+  addRooftopAntenna,
   addSignBoard,
   addWindowGridOnFace,
 } from './BuildingParts';
 import { proceduralMaterialLibrary } from './MaterialLibrary';
-import type { ProceduralBuildingPlacement } from './ProceduralWorldTypes';
+import type { LodTier, ProceduralBuildingPlacement } from './ProceduralWorldTypes';
 
 /**
- * Generates multi-story apartment blocks, commercial towers, office buildings, and mixed midrises
- * with podium/lobby, repeating floor cornices, balconies, glass curtain walls, and detailed rooftops.
+ * Generates multi-story apartment blocks, commercial towers, office buildings, and mixed midrises (3–15 floors)
+ * at real-world metric scale (groundH = 38u, upperFloorH = 28u => 15 floors ≈ 440u tall).
  */
-export function buildProceduralHighrise(b: ProceduralBuildingPlacement): THREE.Group {
+export function buildProceduralHighrise(
+  b: ProceduralBuildingPlacement,
+  lod: LodTier = 'near'
+): THREE.Group {
   const group = new THREE.Group();
-  const w = Math.max(26, b.w);
-  const d = Math.max(26, b.d);
-  const floors = Math.max(3, b.floors);
-  const groundH = 14.5;
-  const upperFloorH = 10.5;
+  const w = Math.max(28, b.w);
+  const d = Math.max(28, b.d);
+  const floors = Math.max(3, Math.min(15, b.floors));
+  const groundH = 38.0;
+  const upperFloorH = 28.0;
   const upperFloors = floors - 1;
   const towerH = upperFloors * upperFloorH;
 
@@ -31,82 +35,120 @@ export function buildProceduralHighrise(b: ProceduralBuildingPlacement): THREE.G
     isGlassTower ? 'facade' : b.wallMaterial,
     b.wallColor,
     {
-      repeatX: Math.max(1, Math.round(w / 28)),
-      repeatY: Math.max(1, Math.round(floors / 2)),
-      metalness: isGlassTower ? 0.38 : 0.05,
-      roughness: isGlassTower ? 0.28 : 0.82,
+      repeatX: Math.max(2, Math.round(w / 24)),
+      repeatY: Math.max(2, upperFloors),
+      metalness: isGlassTower ? 0.65 : 0.06,
+      roughness: isGlassTower ? 0.22 : 0.82,
     }
   );
   const podiumMat = proceduralMaterialLibrary.getSurfaceMaterial('concrete', 0x334155, {
-    repeatX: 2,
+    repeatX: 3,
     repeatY: 1,
   });
-  const corniceMat = proceduralMaterialLibrary.getSolidMaterial(0xe2e8f0, { roughness: 0.65 });
-  const accentMat = proceduralMaterialLibrary.getSolidMaterial(b.accentColor, { roughness: 0.55 });
+  const corniceMat = proceduralMaterialLibrary.getSolidMaterial(0xe2e8f0, { roughness: 0.62 });
+  const accentMat = proceduralMaterialLibrary.getSolidMaterial(b.accentColor, { roughness: 0.52 });
+  const mullionMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0x1e293b);
 
   // 1. Ground-floor podium / commercial base (térreo comercial / hall)
   addPartBox(group, w, groundH, d, 0, groundH * 0.5, 0, podiumMat);
-  addPartBox(group, w + 2.4, 2.2, d + 2.4, 0, groundH + 0.5, 0, accentMat, { castShadow: false });
-  addEntranceDoor(group, 0, d * 0.5, Math.min(14, w * 0.3), 10.5, b.accentColor, true, true);
+  addPartBox(group, w + 3.2, 2.8, d + 3.2, 0, groundH + 0.6, 0, accentMat, { castShadow: false });
+  addEntranceDoor(group, 0, d * 0.5, Math.min(18, w * 0.34), 25.0, b.accentColor, true, true, {
+    lod,
+  });
+
+  // Ground floor storefronts/lobby glazing
+  addWindowGridOnFace(group, 'south', w, 0, groundH, d * 0.5, Math.max(2, Math.floor(w / 18)), 0.55, b.seed, {
+    lod,
+  });
 
   if (b.archetype === 'mixed_midrise' || b.archetype === 'commercial_tower') {
-    addSignBoard(group, 0, groundH - 1.5, d * 0.5 + 1.5, Math.min(26, w * 0.55), 4.2, 0x0f172a, b.accentColor);
+    addSignBoard(
+      group,
+      0,
+      groundH - 4.5,
+      d * 0.5 + 1.8,
+      Math.min(34, w * 0.65),
+      6.2,
+      0x0f172a,
+      b.accentColor
+    );
   }
 
   // 2. Stepped tower shaft (recuo de torre para prédio alto)
-  const setback = floors >= 6 ? 3.5 : 1.2;
-  const tw = Math.max(18, w - setback * 2);
-  const td = Math.max(18, d - setback * 2);
+  const setback = floors >= 6 ? 4.2 : 1.6;
+  const tw = Math.max(20, w - setback * 2);
+  const td = Math.max(20, d - setback * 2);
 
   addPartBox(group, tw, towerH, td, 0, groundH + towerH * 0.5, 0, wallMat);
 
-  // Horizontal slab cornices + window rows + balconies
-  const winFront = Math.max(2, Math.min(6, Math.floor(tw / 12)));
-  const winSide = Math.max(2, Math.min(6, Math.floor(td / 12)));
-  const maxRenderedWinFloors = Math.min(upperFloors, 7); // cap detail rows for crispness & perf
-
-  for (let i = 0; i < upperFloors; i++) {
-    const fy = groundH + i * upperFloorH;
-    addPartBox(group, tw + 1.4, 1.1, td + 1.4, 0, fy, 0, corniceMat, { castShadow: false });
-
-    if (!isGlassTower && i < maxRenderedWinFloors) {
-      addWindowGridOnFace(group, 'south', tw, fy, upperFloorH, td * 0.5, winFront, 0.35, b.seed + i);
-      addWindowGridOnFace(group, 'north', tw, fy, upperFloorH, td * 0.5, winFront, 0.25, b.seed + 7 + i);
-      addWindowGridOnFace(group, 'east', td, fy, upperFloorH, tw * 0.5, winSide, 0.22, b.seed + 13 + i);
-      addWindowGridOnFace(group, 'west', td, fy, upperFloorH, tw * 0.5, winSide, 0.22, b.seed + 19 + i);
-    }
-
-    // Residential balconies on apartment buildings
-    if (
-      (b.archetype === 'apartment_block' || b.archetype === 'mixed_midrise') &&
-      b.hasBalcony &&
-      i < 6 &&
-      tw > 24
-    ) {
-      addBalcony(group, -tw * 0.24, fy + 1.0, td * 0.5 + 2.4, tw * 0.34, 4.8);
-      addBalcony(group, tw * 0.24, fy + 1.0, td * 0.5 + 2.4, tw * 0.34, 4.8);
+  // Vertical architectural fins on glass/office towers
+  if (isGlassTower && lod === 'near') {
+    const fins = Math.max(2, Math.floor(tw / 16));
+    for (let f = 0; f < fins; f++) {
+      const fx = ((f + 1) / (fins + 1) - 0.5) * (tw - 6);
+      addPartBox(group, 1.3, towerH, 1.8, fx, groundH + towerH * 0.5, td * 0.5 + 0.6, mullionMat, {
+        castShadow: false,
+      });
+      addPartBox(group, 1.3, towerH, 1.8, fx, groundH + towerH * 0.5, -td * 0.5 - 0.6, mullionMat, {
+        castShadow: false,
+      });
     }
   }
 
-  // 3. Detailed Rooftop (platibanda, casa de máquinas, caixa d'água, condensadoras, heliponto)
+  // Horizontal slab cornices + recessed reflective windows + balconies
+  const winFront = Math.max(2, Math.min(6, Math.floor(tw / 16)));
+  const winSide = Math.max(2, Math.min(6, Math.floor(td / 16)));
+  const maxWinFloors = lod === 'near' ? Math.min(upperFloors, 14) : Math.min(upperFloors, 5);
+
+  for (let i = 0; i < upperFloors; i++) {
+    const fy = groundH + i * upperFloorH;
+    addPartBox(group, tw + 2.0, 1.8, td + 2.0, 0, fy, 0, corniceMat, { castShadow: false });
+
+    if (!isGlassTower && i < maxWinFloors) {
+      addWindowGridOnFace(group, 'south', tw, fy, upperFloorH, td * 0.5, winFront, 0.35, b.seed + i, { lod });
+      addWindowGridOnFace(group, 'north', tw, fy, upperFloorH, td * 0.5, winFront, 0.25, b.seed + 7 + i, { lod });
+      if (lod === 'near') {
+        addWindowGridOnFace(group, 'east', td, fy, upperFloorH, tw * 0.5, winSide, 0.22, b.seed + 13 + i, { lod });
+        addWindowGridOnFace(group, 'west', td, fy, upperFloorH, tw * 0.5, winSide, 0.22, b.seed + 19 + i, { lod });
+      }
+    }
+
+    // Residential balconies on apartment & mixed buildings
+    if (
+      (b.archetype === 'apartment_block' || b.archetype === 'mixed_midrise') &&
+      b.hasBalcony &&
+      tw > 28 &&
+      (lod === 'near' || i < 5)
+    ) {
+      addBalcony(group, -tw * 0.24, fy + 1.5, td * 0.5 + 3.8, tw * 0.34, 7.6, 0x334155, lod);
+      addBalcony(group, tw * 0.24, fy + 1.5, td * 0.5 + 3.8, tw * 0.34, 7.6, 0x334155, lod);
+    }
+  }
+
+  // 3. Detailed Rooftop (platibanda, casa de máquinas, caixa d'água, condensadoras, antenas, heliponto)
   const roofY = groundH + towerH;
-  addRoof(group, 'flat_slab', tw, td, roofY, 6, b.roofColor, 'concrete', b.accentColor);
+  addRoof(group, 'flat_slab', tw, td, roofY, 12, b.roofColor, 'concrete', b.accentColor, { lod });
 
   // Elevator penthouse / casa de máquinas
-  const pentW = tw * 0.34;
-  const pentD = td * 0.34;
-  addPartBox(group, pentW, 8.5, pentD, -tw * 0.14, roofY + 6.2, -td * 0.12, corniceMat);
-  addBrazilianWaterTank(group, tw * 0.24, roofY + 2.2, -td * 0.2);
-  addAcCondenserUnits(group, -tw * 0.22, roofY + 2.2, td * 0.22, 2);
+  const pentW = tw * 0.36;
+  const pentD = td * 0.36;
+  const pentH = 19.0;
+  addPartBox(group, pentW, pentH, pentD, -tw * 0.14, roofY + 2.8 + pentH * 0.5, -td * 0.12, corniceMat);
+  addBrazilianWaterTank(group, tw * 0.24, roofY + 2.8, -td * 0.2);
+
+  if (lod === 'near') {
+    addAcCondenserUnits(group, -tw * 0.24, roofY + 2.8, td * 0.22, 2);
+    addRooftopAntenna(group, -tw * 0.14, roofY + 2.8 + pentH, -td * 0.12, floors >= 8 ? 32 : 22, floors >= 8);
+  }
 
   // Helipad on tall commercial/office towers
   if (floors >= 7 && w >= 36 && d >= 36) {
     const padMat = proceduralMaterialLibrary.getSolidMaterial(0x1e293b, { roughness: 0.7 });
     const yellowMat = proceduralMaterialLibrary.getSolidMaterial(0xfacc15, { roughness: 0.5 });
-    addPartBox(group, 16, 0.8, 16, 0, roofY + 2.5, 0, padMat, { castShadow: false });
-    addPartBox(group, 2, 1.0, 9, -3.5, roofY + 2.7, 0, yellowMat, { castShadow: false });
-    addPartBox(group, 2, 1.0, 9, 3.5, roofY + 2.7, 0, yellowMat, { castShadow: false });
-    addPartBox(group, 7, 1.0, 2, 0, roofY + 2.7, 0, yellowMat, { castShadow: false });
+    addPartBox(group, 22, 1.0, 22, 0, roofY + 3.2, 0, padMat, { castShadow: false });
+    addPartBox(group, 2.6, 1.2, 12.5, -4.5, roofY + 3.5, 0, yellowMat, { castShadow: false });
+    addPartBox(group, 2.6, 1.2, 12.5, 4.5, roofY + 3.5, 0, yellowMat, { castShadow: false });
+    addPartBox(group, 9.5, 1.2, 2.6, 0, roofY + 3.5, 0, yellowMat, { castShadow: false });
   }
 
   group.rotation.y = -b.rotation;

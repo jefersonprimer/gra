@@ -54,11 +54,13 @@ export type TreeSpecies =
   | 'araucaria'
   | 'palmeira'
   | 'urbana_copa'
-  | 'figueira';
+  | 'figueira'
+  | 'pinheiro';
 
 export type VegetationKind =
   | 'tree'
   | 'bush'
+  | 'hedge'
   | 'grass_tuft'
   | 'flower_bed'
   | 'ornamental_pot'
@@ -105,6 +107,9 @@ export interface ProceduralBuildingPlacement {
   hasYard: boolean;
   hasWalls: boolean;
   hasBalcony: boolean;
+  hasShutter?: boolean;
+  hasGutter?: boolean;
+  variantStyle?: number;
   label?: string;
   bairro?: string;
   regionX: number;

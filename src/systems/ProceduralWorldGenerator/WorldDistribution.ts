@@ -674,24 +674,24 @@ export class ProceduralWorldDistribution {
                 const hrRoll = rng();
                 if (hrRoll < 0.35) {
                   archetype = 'apartment_block';
-                  w = 42 + rng() * 14;
-                  d = 32 + rng() * 10;
-                  levels = 4 + Math.floor(rng() * 5);
+                  w = 46 + rng() * 18;
+                  d = 34 + rng() * 12;
+                  levels = 4 + Math.floor(rng() * 12); // 4 to 15 floors
                 } else if (hrRoll < 0.65) {
                   archetype = 'commercial_tower';
-                  w = 40 + rng() * 12;
-                  d = 32 + rng() * 10;
-                  levels = 5 + Math.floor(rng() * 5);
+                  w = 44 + rng() * 16;
+                  d = 34 + rng() * 12;
+                  levels = 5 + Math.floor(rng() * 10); // 5 to 14 floors
                 } else if (hrRoll < 0.85) {
                   archetype = 'office_building';
-                  w = 38 + rng() * 12;
-                  d = 30 + rng() * 8;
-                  levels = 4 + Math.floor(rng() * 4);
+                  w = 42 + rng() * 16;
+                  d = 32 + rng() * 10;
+                  levels = 4 + Math.floor(rng() * 9); // 4 to 12 floors
                 } else {
                   archetype = 'mixed_midrise';
-                  w = 38 + rng() * 10;
-                  d = 30 + rng() * 8;
-                  levels = 3 + Math.floor(rng() * 2);
+                  w = 40 + rng() * 12;
+                  d = 32 + rng() * 8;
+                  levels = 3 + Math.floor(rng() * 3); // 3 to 5 floors
                 }
               } else if ((isDowntown && roll < 0.72) || (!isDowntown && roll < 0.14)) {
                 category = 'commercial';
@@ -731,33 +731,33 @@ export class ProceduralWorldDistribution {
                 const rRoll = rng();
                 if (rRoll < 0.16) {
                   archetype = 'house_small';
-                  w = 20 + rng() * 5;
-                  d = 17 + rng() * 4;
+                  w = 26 + rng() * 6;
+                  d = 22 + rng() * 5;
                 } else if (rRoll < 0.34) {
                   archetype = 'house_medium';
-                  w = 26 + rng() * 6;
-                  d = 20 + rng() * 5;
+                  w = 30 + rng() * 8;
+                  d = 24 + rng() * 6;
                 } else if (rRoll < 0.48) {
                   archetype = 'house_large';
-                  w = 34 + rng() * 8;
-                  d = 26 + rng() * 6;
+                  w = 38 + rng() * 10;
+                  d = 28 + rng() * 8;
                 } else if (rRoll < 0.64) {
                   archetype = 'house_sobrado';
-                  w = 28 + rng() * 7;
-                  d = 22 + rng() * 6;
+                  w = 32 + rng() * 8;
+                  d = 25 + rng() * 7;
                   levels = 2;
                 } else if (rRoll < 0.78) {
                   archetype = 'house_garage';
-                  w = 30 + rng() * 7;
-                  d = 22 + rng() * 5;
+                  w = 34 + rng() * 8;
+                  d = 25 + rng() * 6;
                 } else if (rRoll < 0.9) {
                   archetype = 'house_walled';
-                  w = 28 + rng() * 6;
-                  d = 22 + rng() * 5;
+                  w = 32 + rng() * 7;
+                  d = 25 + rng() * 6;
                 } else {
                   archetype = 'house_yard';
-                  w = 30 + rng() * 7;
-                  d = 24 + rng() * 5;
+                  w = 34 + rng() * 8;
+                  d = 26 + rng() * 6;
                 }
               }
 
@@ -798,15 +798,32 @@ export class ProceduralWorldDistribution {
       }
     }
 
-    // 4. Generate Procedural Vegetation (Trees, Bushes, Grass Tufts, Flowers, Planters)
+    // 4. Generate Procedural Vegetation (Trees, Bushes, Hedges, Grass Tufts, Flowers, Planters)
     if (opts.enableVegetation && opts.vegetationDensity > 0) {
       const vegMult = Math.max(0.1, Math.min(2.0, opts.vegetationDensity));
+
+      // Spatial index of building entrances so sidewalk trees never block doors
+      const entranceZones = new SpatialBucketIndex<{ x: number; y: number }>(120);
+      for (const b of buildings) {
+        const doorDist = b.d * 0.5 + 10;
+        const ex = b.x - Math.sin(b.rotation) * doorDist;
+        const ey = b.y + Math.cos(b.rotation) * doorDist;
+        entranceZones.insertPoint(ex, ey, { x: ex, y: ey });
+      }
+      const isNearBuildingEntrance = (px: number, py: number, minDist = 18): boolean => {
+        const near = entranceZones.queryRadius(px, py, minDist + 4);
+        for (const e of near) {
+          if (Math.hypot(e.x - px, e.y - py) < minDist) return true;
+        }
+        return false;
+      };
 
       const tryAddVeg = (v: ProceduralVegetationPlacement): boolean => {
         if (v.x < 12 || v.y < 12 || v.x > map.width - 12 || v.y > map.height - 12) return false;
         if (isOnWater(v.x, v.y)) return false;
-        if (isOnRoad(v.x, v.y, v.kind === 'tree' ? 6 : 2)) return false;
-        if (isInsideBuilding(v.x, v.y, v.kind === 'tree' ? 6 : 2)) return false;
+        if (isOnRoad(v.x, v.y, v.kind === 'tree' ? 7 : 3)) return false;
+        if (isInsideBuilding(v.x, v.y, v.kind === 'tree' ? 7 : 2)) return false;
+        if (v.kind === 'tree' && isNearBuildingEntrance(v.x, v.y, 18)) return false;
         vegetation.push(v);
         return true;
       };
@@ -1053,6 +1070,43 @@ export class ProceduralWorldDistribution {
           }
         }
       }
+
+      // 4d. Residential lot gardens (hedges, bushes, flower beds, and yard trees near houses)
+      for (const b of buildings) {
+        if (b.category !== 'residential' || !isInScope(b.x, b.y, b.bairro)) continue;
+        if (!b.hasYard && !b.hasWalls && rng() > 0.42) continue;
+
+        const sin = Math.sin(b.rotation);
+        const cos = Math.cos(b.rotation);
+        const rightX = cos;
+        const rightY = sin;
+        const frontX = -sin;
+        const frontY = cos;
+        const rx = b.regionX;
+        const ry = b.regionY;
+
+        if (rng() < 0.65) {
+          const sideSign = rng() < 0.5 ? 1 : -1;
+          const fx = b.x + rightX * (b.w * 0.34 * sideSign) + frontX * (b.d * 0.5 + 4);
+          const fy = b.y + rightY * (b.w * 0.34 * sideSign) + frontY * (b.d * 0.5 + 4);
+          tryAddVeg({
+            id: `veg_h_${uidCounter++}`,
+            kind: rng() < 0.6 ? 'hedge' : 'flower_bed',
+            x: fx,
+            y: fy,
+            scale: 0.72 + rng() * 0.28,
+            heightScale: 0.9,
+            rotation: b.rotation,
+            tintColor: rng() < 0.5 ? 0x166534 : 0x15803d,
+            densityWeight: 0.45,
+            bairro: b.bairro,
+            regionX: rx,
+            regionY: ry,
+            seed: Math.floor(rng() * 100000),
+            solid: false,
+          });
+        }
+      }
     }
 
     // 5. Generate Urban Objects (Streetlights, Traffic Signals, Signs, Hydrants, Bins, Benches, Shelters, Manholes, Speed Bumps)
@@ -1068,45 +1122,123 @@ export class ProceduralWorldDistribution {
         urbanObjects.push(u);
       };
 
-      // 5a. Functional Traffic Signals linked 1:1 to map.trafficSignals
-      if (map.trafficSignals) {
-        const halfRw = (map.roadWidth || 52) * 0.5 + 8;
-        for (const sig of map.trafficSignals) {
-          const bairro = resolveBairro(sig.x, sig.y);
-          if (!isInScope(sig.x, sig.y, bairro)) continue;
-          const rx = Math.floor(sig.x / regionSize);
-          const ry = Math.floor(sig.y / regionSize);
-          pushUrban({
-            id: `uo_sig_ew1_${sig.id}`,
-            kind: 'traffic_signal',
-            x: sig.x - halfRw,
-            y: sig.y + halfRw,
-            rotation: 0,
-            scale: 1,
-            signalNodeId: sig.nodeId,
-            signalAxis: 'ew',
-            bairro,
-            regionX: rx,
-            regionY: ry,
-            seed: Math.floor(rng() * 10000),
-            solid: true,
-          });
-          pushUrban({
-            id: `uo_sig_ns1_${sig.id}`,
-            kind: 'traffic_signal',
-            x: sig.x + halfRw,
-            y: sig.y - halfRw,
-            rotation: Math.PI / 2,
-            scale: 1,
-            signalNodeId: sig.nodeId,
-            signalAxis: 'ns',
-            bairro,
-            regionX: rx,
-            regionY: ry,
-            seed: Math.floor(rng() * 10000),
-            solid: true,
-          });
+      // 5a. Functional Traffic Signals linked 1:1 to map.trafficSignals (or roadNodes on grid maps)
+      const signalAnchors: Array<{ id: string; nodeId: string; x: number; y: number }> =
+        map.trafficSignals && map.trafficSignals.length > 0
+          ? map.trafficSignals.map((s) => ({ id: s.id, nodeId: s.nodeId, x: s.x, y: s.y }))
+          : map.roadNodes.map((n) => ({ id: `grid_sig_${n.id}`, nodeId: n.id, x: n.x, y: n.y }));
+
+      const pedNodeGrid = new SpatialBucketIndex<{ x: number; y: number }>(120);
+      if (map.pedNodes) {
+        for (const pn of map.pedNodes) {
+          pedNodeGrid.insertPoint(pn.x, pn.y, pn);
         }
+      }
+
+      const defaultHalfRw = (map.roadWidth || 52) * 0.5;
+      const defaultCornerOffset = defaultHalfRw + (map.sidewalkWidth || 28) * 0.5;
+
+      const isNearPedWaitingNode = (px: number, py: number): boolean => {
+        if (map.pedNodes && map.pedNodes.length > 0) {
+          const nearbyPeds = pedNodeGrid.queryRadius(px, py, 16);
+          for (const pn of nearbyPeds) {
+            if (Math.hypot(pn.x - px, pn.y - py) < 11) return true;
+          }
+        }
+        return false;
+      };
+
+      const findSafeSignalCorner = (
+        cx: number,
+        cy: number,
+        dirX: number,
+        dirY: number,
+        baseDist: number
+      ): { x: number; y: number; solid: boolean } => {
+        const radii = [baseDist, baseDist + 6, baseDist + 12, baseDist + 18];
+        const tangentialShifts: Array<[number, number]> = [
+          [0, 0],
+          [dirX * 6, 0],
+          [0, dirY * 6],
+          [-dirX * 5, dirY * 5],
+          [dirX * 5, -dirY * 5],
+        ];
+        for (const r of radii) {
+          for (const [tx, ty] of tangentialShifts) {
+            const px = cx + dirX * r + tx;
+            const py = cy + dirY * r + ty;
+            if (
+              !isOnRoad(px, py, 6) &&
+              !isInsideBuilding(px, py, 2) &&
+              !isNearPedWaitingNode(px, py)
+            ) {
+              return { x: px, y: py, solid: true };
+            }
+          }
+        }
+        // Fallback: clear of road even if slightly near ped node, or non-solid if tight street
+        for (const r of radii) {
+          const px = cx + dirX * r;
+          const py = cy + dirY * r;
+          if (!isOnRoad(px, py, 4) && !isInsideBuilding(px, py, 1.5)) {
+            return { x: px, y: py, solid: !isNearPedWaitingNode(px, py) };
+          }
+        }
+        return { x: cx + dirX * baseDist, y: cy + dirY * baseDist, solid: false };
+      };
+
+      for (const sig of signalAnchors) {
+        const bairro = resolveBairro(sig.x, sig.y);
+        if (!isInScope(sig.x, sig.y, bairro)) continue;
+        const rx = Math.floor(sig.x / regionSize);
+        const ry = Math.floor(sig.y / regionSize);
+
+        // Compute local road half-width from intersecting road segments so wide avenues never get poles inside lanes
+        let localHalfW = defaultHalfRw;
+        const nearSegs = roadSegGrid.queryRadius(sig.x, sig.y, 75);
+        for (const seg of nearSegs) {
+          if (distToSegSq(sig.x, sig.y, seg.ax, seg.ay, seg.bx, seg.by) < 55 * 55) {
+            if (seg.halfWidth > localHalfW) localHalfW = seg.halfWidth;
+          }
+        }
+        // Step past asphalt and past grid pedestrian corner nodes (~roadWidth*0.5 + sidewalkWidth*0.5)
+        const baseDist = Math.max(localHalfW + 11, defaultCornerOffset + 4);
+
+        // EW pole: SW corner (-, +), boom extends North (-PI/2) over EW roadway, signal heads face East/West
+        const ewPos = findSafeSignalCorner(sig.x, sig.y, -1, 1, baseDist);
+        pushUrban({
+          id: `uo_sig_ew1_${sig.id}`,
+          kind: 'traffic_signal',
+          x: ewPos.x,
+          y: ewPos.y,
+          rotation: -Math.PI / 2,
+          scale: 1,
+          signalNodeId: sig.nodeId,
+          signalAxis: 'ew',
+          bairro,
+          regionX: rx,
+          regionY: ry,
+          seed: Math.floor(rng() * 10000),
+          solid: ewPos.solid,
+        });
+
+        // NS pole: NW corner (-, -), boom extends East (0) over NS roadway, signal heads face North/South
+        const nsPos = findSafeSignalCorner(sig.x, sig.y, -1, -1, baseDist);
+        pushUrban({
+          id: `uo_sig_ns1_${sig.id}`,
+          kind: 'traffic_signal',
+          x: nsPos.x,
+          y: nsPos.y,
+          rotation: 0,
+          scale: 1,
+          signalNodeId: sig.nodeId,
+          signalAxis: 'ns',
+          bairro,
+          regionX: rx,
+          regionY: ry,
+          seed: Math.floor(rng() * 10000),
+          solid: nsPos.solid,
+        });
       }
 
       // 5b. Road corridor furniture (streetlights, hydrants, trash bins, street signs, manholes, speed bumps, bus shelters)
@@ -1564,8 +1696,10 @@ export class ProceduralWorldDistribution {
 
     let floors = Math.max(1, rawLevels || 1);
     if (archetype === 'house_sobrado') floors = Math.max(2, floors);
-    if (category === 'highrise') floors = Math.max(3, Math.min(11, floors < 3 ? 3 + Math.floor(rng() * 5) : floors));
-    if (archetype === 'hospital') floors = Math.max(3, Math.min(5, floors));
+    if (category === 'highrise') {
+      floors = Math.max(3, Math.min(15, floors < 3 ? 3 + Math.floor(rng() * 10) : floors));
+    }
+    if (archetype === 'hospital') floors = Math.max(3, Math.min(6, floors));
 
     const roofStyles: RoofStyle[] =
       category === 'residential'
@@ -1577,12 +1711,21 @@ export class ProceduralWorldDistribution {
 
     const wallMaterials: ProceduralMaterialKind[] =
       category === 'residential'
-        ? rng() < 0.22
+        ? rng() < 0.24
           ? ['brick']
           : ['wall']
         : category === 'highrise'
           ? ['concrete', 'facade']
           : ['wall', 'concrete'];
+
+    const heightPx =
+      category === 'highrise'
+        ? 38 + (floors - 1) * 28 + 12
+        : category === 'commercial'
+          ? 36 + (floors - 1) * 28 + 9
+          : category === 'public'
+            ? floors * 29 + 12
+            : floors * 28.5 + (roofStyle === 'flat_slab' ? 7 : 18);
 
     return {
       id,
@@ -1594,7 +1737,7 @@ export class ProceduralWorldDistribution {
       w: Math.round(w * 10) / 10,
       d: Math.round(d * 10) / 10,
       floors,
-      heightPx: floors * 11 + (roofStyle === 'flat_slab' ? 4 : 8),
+      heightPx: Math.round(heightPx),
       rotation,
       roofStyle,
       wallColor,
@@ -1606,6 +1749,9 @@ export class ProceduralWorldDistribution {
       hasYard: archetype === 'house_yard' || archetype === 'house_walled' || (category === 'residential' && rng() < 0.45),
       hasWalls: archetype === 'house_walled' || (category === 'residential' && rng() < 0.5),
       hasBalcony: archetype === 'house_sobrado' || archetype === 'apartment_block' || archetype === 'mixed_midrise',
+      hasShutter: category === 'residential' && archetype !== 'house_small' && rng() < 0.72,
+      hasGutter: rng() < 0.85,
+      variantStyle: Math.floor(rng() * 3),
       label,
       bairro,
       regionX: Math.floor(x / regionSize),
@@ -1618,15 +1764,17 @@ export class ProceduralWorldDistribution {
   private pickTreeSpecies(isForest: boolean, rng: () => number): TreeSpecies {
     const r = rng();
     if (isForest) {
-      if (r < 0.35) return 'araucaria';
-      if (r < 0.65) return 'figueira';
-      if (r < 0.82) return 'urbana_copa';
+      if (r < 0.28) return 'araucaria';
+      if (r < 0.52) return 'figueira';
+      if (r < 0.72) return 'pinheiro';
+      if (r < 0.86) return 'urbana_copa';
       return rng() < 0.5 ? 'ipe_amarelo' : 'ipe_roxo';
     }
-    if (r < 0.42) return 'urbana_copa';
-    if (r < 0.58) return 'ipe_amarelo';
-    if (r < 0.72) return 'ipe_roxo';
-    if (r < 0.86) return 'palmeira';
+    if (r < 0.36) return 'urbana_copa';
+    if (r < 0.52) return 'ipe_amarelo';
+    if (r < 0.66) return 'ipe_roxo';
+    if (r < 0.78) return 'palmeira';
+    if (r < 0.87) return 'pinheiro';
     if (r < 0.94) return 'araucaria';
     return 'figueira';
   }
@@ -1635,6 +1783,7 @@ export class ProceduralWorldDistribution {
     if (species === 'ipe_amarelo') return rng() < 0.5 ? 0xfacc15 : 0xeab308;
     if (species === 'ipe_roxo') return rng() < 0.5 ? 0xc084fc : 0xa855f7;
     if (species === 'araucaria') return rng() < 0.5 ? 0x1e5631 : 0x14532d;
+    if (species === 'pinheiro') return rng() < 0.5 ? 0x1b4d3e : 0x164e3b;
     if (species === 'palmeira') return rng() < 0.5 ? 0x3f8f29 : 0x4d7c0f;
     return [0x2d8a4e, 0x228b22, 0x15803d, 0x3a7d44][Math.floor(rng() * 4)];
   }

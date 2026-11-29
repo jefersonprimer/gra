@@ -220,7 +220,7 @@ export function createStarterCityMap(name = 'Costa Dourada (Starter)'): CityMapD
     x: 35 * ts,
     y: 15 * ts,
     angle: 0,
-    preferredTypes: ['sports_gt', 'muscle_v8'],
+    preferredTypes: ['chevrolet_onix', 'fiat_toro'],
     regionX: Math.floor((35 * ts) / map.regionSize),
     regionY: Math.floor((15 * ts) / map.regionSize),
   });

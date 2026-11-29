@@ -31,7 +31,7 @@ function roundRect(
 }
 
 function drawVehiclePreview(ctx: CanvasRenderingContext2D, spec: VehicleSpec): void {
-  const scale = Math.min(46 / spec.length, 38 / spec.width);
+  const scale = Math.min(48 / spec.length, 34 / spec.width);
   const len = spec.length * scale;
   const wid = spec.width * scale;
   const x = (64 - len) * 0.5;
@@ -41,32 +41,42 @@ function drawVehiclePreview(ctx: CanvasRenderingContext2D, spec: VehicleSpec): v
   roundRect(ctx, x + 2, y + 3, len, wid, 4);
   ctx.fill();
 
+  if (spec.category === 'motocicleta') {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + 1, y + wid * 0.3, 6, wid * 0.4);
+    ctx.fillRect(x + len - 7, y + wid * 0.3, 6, wid * 0.4);
+    ctx.fillStyle = spec.primaryColor;
+    roundRect(ctx, x + 3, y + 1, len - 6, wid - 2, 3);
+    ctx.fill();
+    return;
+  }
+
   ctx.fillStyle = '#0f172a';
-  const tireLen = Math.max(5, len * 0.19);
+  const tireLen = Math.max(4, len * 0.16);
   ctx.fillRect(x + len * 0.14, y - 1.5, tireLen, 2.5);
   ctx.fillRect(x + len * 0.67, y - 1.5, tireLen, 2.5);
   ctx.fillRect(x + len * 0.14, y + wid - 1, tireLen, 2.5);
   ctx.fillRect(x + len * 0.67, y + wid - 1, tireLen, 2.5);
 
   ctx.fillStyle = spec.primaryColor;
-  roundRect(ctx, x, y, len, wid, 4);
+  roundRect(ctx, x, y, len, wid, 3.5);
   ctx.fill();
 
-  if (spec.id === 'police_cruiser') {
-    ctx.fillStyle = spec.secondaryColor;
-    ctx.fillRect(x + len * 0.28, y + 1, len * 0.42, wid - 2);
+  if (spec.id === 'viatura_brigada_militar' || spec.id === 'viatura_trailblazer') {
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(x + len * 0.25, y + 1, len * 0.45, wid - 2);
   }
-  if (spec.hasRacingStripe) {
-    ctx.fillStyle = spec.secondaryColor;
-    ctx.fillRect(x + 2, y + wid * 0.38, len - 4, wid * 0.24);
+  if (spec.hasTruckBed) {
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(x + 2, y + 3, len * 0.35, wid - 6);
   }
 
   ctx.fillStyle = '#0f172a';
-  roundRect(ctx, x + len * 0.24, y + 2.5, len * 0.44, wid - 5, 2.5);
+  roundRect(ctx, x + len * 0.24, y + 2.5, len * 0.44, wid - 5, 2);
   ctx.fill();
 
-  ctx.fillStyle = spec.id === 'police_cruiser' ? '#f8fafc' : spec.primaryColor;
-  roundRect(ctx, x + len * 0.31, y + 3.8, len * 0.27, wid - 7.6, 2);
+  ctx.fillStyle = spec.isEmergency ? '#f8fafc' : spec.primaryColor;
+  roundRect(ctx, x + len * 0.31, y + 3.8, len * 0.27, wid - 7.6, 1.5);
   ctx.fill();
 
   if (spec.hasLightbar) {
@@ -148,7 +158,7 @@ export function getAssetPreviewDataUrl(item: AssetCatalogItem): string {
 
   const p = item.payload;
   if (p.kind === 'vehicle') {
-    const spec = VEHICLE_CATALOG[p.specId] ?? VEHICLE_CATALOG.sedan_classic;
+    const spec = VEHICLE_CATALOG[p.specId] ?? VEHICLE_CATALOG.vw_gol;
     drawVehiclePreview(ctx, spec);
   } else if (p.kind === 'npc') {
     drawNpcPreview(ctx, p.npcKind);

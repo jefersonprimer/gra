@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { CityMapData } from '../../world/districts/DistrictTypes';
+import { proceduralWorldGenerator } from '../ProceduralWorldGenerator/ProceduralWorldGenerator';
 import type { CardinalDir } from './RoadGraph';
 
 export type SignalColor = 'green' | 'yellow' | 'red';
@@ -14,8 +15,8 @@ interface IntersectionSignalState {
   pedCanCrossHorizontalRoad: boolean; // Crosswalks on left/right of intersection (vertical walk)
   pedCanCrossVerticalRoad: boolean;   // Crosswalks on top/bottom of intersection (horizontal walk)
   visualGroup: Phaser.GameObjects.Container | null;
-  ewPods: Phaser.GameObjects.Arc[];
-  nsPods: Phaser.GameObjects.Arc[];
+  ewPods: Array<{ red: Phaser.GameObjects.Arc; yellow: Phaser.GameObjects.Arc; green: Phaser.GameObjects.Arc }>;
+  nsPods: Array<{ red: Phaser.GameObjects.Arc; yellow: Phaser.GameObjects.Arc; green: Phaser.GameObjects.Arc }>;
 }
 
 const CYCLE_EW_GREEN = 7.0;
@@ -125,17 +126,37 @@ export class TrafficLightSystem {
         sig.pedCanCrossHorizontalRoad = false;
       }
 
-      // Render signal indicator pods only for intersections within camera neighborhood
+      // 3D cantilever semáforos handle visuals when WebGL viewport is mounted;
+      // only render compact 2D fallback housings if Three.js viewport is unavailable.
+      const has3DViewport = proceduralWorldGenerator.isViewportMounted();
+      if (has3DViewport) {
+        if (sig.visualGroup) {
+          sig.visualGroup.destroy();
+          sig.visualGroup = null;
+          sig.ewPods = [];
+          sig.nsPods = [];
+        }
+        return;
+      }
+
       const dist = Math.hypot(sig.x - focusX, sig.y - focusY);
       if (dist < 900) {
         if (!sig.visualGroup) {
           this.createSignalVisuals(sig);
         }
         sig.visualGroup!.setVisible(true);
-        const ewHex = this.colorToHex(sig.ewSignal);
-        const nsHex = this.colorToHex(sig.nsSignal);
-        sig.ewPods.forEach((p) => p.setFillStyle(ewHex, 0.95));
-        sig.nsPods.forEach((p) => p.setFillStyle(nsHex, 0.95));
+        const applyState = (
+          pods: Array<{ red: Phaser.GameObjects.Arc; yellow: Phaser.GameObjects.Arc; green: Phaser.GameObjects.Arc }>,
+          state: SignalColor
+        ) => {
+          for (const p of pods) {
+            p.red.setFillStyle(state === 'red' ? 0xef4444 : 0x3b0d0d, state === 'red' ? 1 : 0.65);
+            p.yellow.setFillStyle(state === 'yellow' ? 0xfacc15 : 0x3f2e05, state === 'yellow' ? 1 : 0.65);
+            p.green.setFillStyle(state === 'green' ? 0x22c55e : 0x072b16, state === 'green' ? 1 : 0.65);
+          }
+        };
+        applyState(sig.ewPods, sig.ewSignal);
+        applyState(sig.nsPods, sig.nsSignal);
       } else if (sig.visualGroup) {
         sig.visualGroup.setVisible(false);
       }
@@ -162,26 +183,30 @@ export class TrafficLightSystem {
       : sig.pedCanCrossVerticalRoad;
   }
 
-  private colorToHex(c: SignalColor): number {
-    if (c === 'green') return 0x22c55e;
-    if (c === 'yellow') return 0xfacc15;
-    return 0xef4444;
-  }
-
   private createSignalVisuals(sig: IntersectionSignalState): void {
-    const halfRw = this.map.roadWidth * 0.5 + 5;
+    const halfRw = this.map.roadWidth * 0.5 + 12;
     const container = this.scene.add.container(sig.x, sig.y).setDepth(15);
 
-    const makePod = (x: number, y: number) => {
-      const housing = this.scene.add.circle(x, y, 5.5, 0x0f172a, 0.95);
-      housing.setStrokeStyle(1, 0x475569, 0.9);
-      const bulb = this.scene.add.circle(x, y, 3.6, 0x22c55e, 0.95);
-      container.add([housing, bulb]);
-      return bulb;
+    const makeHousing = (x: number, y: number, horizontal: boolean) => {
+      const box = this.scene.add.rectangle(
+        x,
+        y,
+        horizontal ? 13 : 5.5,
+        horizontal ? 5.5 : 13,
+        0x111827,
+        0.95
+      );
+      box.setStrokeStyle(1, 0xeab308, 0.85);
+      const d = 3.8;
+      const red = this.scene.add.circle(horizontal ? x - d : x, horizontal ? y : y - d, 1.5, 0xef4444, 1);
+      const yellow = this.scene.add.circle(x, y, 1.5, 0x3f2e05, 0.7);
+      const green = this.scene.add.circle(horizontal ? x + d : x, horizontal ? y : y + d, 1.5, 0x072b16, 0.7);
+      container.add([box, red, yellow, green]);
+      return { red, yellow, green };
     };
 
-    sig.ewPods.push(makePod(-halfRw, halfRw), makePod(halfRw, -halfRw));
-    sig.nsPods.push(makePod(-halfRw, -halfRw), makePod(halfRw, halfRw));
+    sig.ewPods.push(makeHousing(-halfRw, halfRw, true), makeHousing(halfRw, -halfRw, true));
+    sig.nsPods.push(makeHousing(-halfRw, -halfRw, false), makeHousing(halfRw, halfRw, false));
 
     sig.visualGroup = container;
   }

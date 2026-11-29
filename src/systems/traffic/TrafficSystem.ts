@@ -106,7 +106,7 @@ export class TrafficSystem {
     angle: number,
     occupant: 'none' | 'civilian' | 'police' | 'mission_target' = 'none'
   ): VehicleEntity {
-    const spec = VEHICLE_CATALOG[specId] ?? VEHICLE_CATALOG.sedan_classic;
+    const spec = VEHICLE_CATALOG[specId] ?? VEHICLE_CATALOG.vw_gol;
     const veh = new VehicleEntity(
       this.scene,
       `veh_${this.nextId++}`,
@@ -188,9 +188,13 @@ export class TrafficSystem {
       if (!this.regionManager.isRegionActive(spot.regionX, spot.regionY)) continue;
       if (this.vehicles.length >= dynamicCap + 8) break;
 
+      const validTypes = spot.preferredTypes.filter(
+        (id) => VEHICLE_CATALOG[id] && !VEHICLE_CATALOG[id].isEmergency
+      );
       const pick =
-        spot.preferredTypes[Math.floor(Math.random() * spot.preferredTypes.length)] ??
-        'sedan_classic';
+        validTypes[Math.floor(Math.random() * validTypes.length)] ??
+        CIVILIAN_TRAFFIC_POOL[Math.floor(Math.random() * CIVILIAN_TRAFFIC_POOL.length)] ??
+        'vw_gol';
       this.spawnVehicle(pick, spot.x, spot.y, spot.angle, 'none');
       this.spawnedParkedKeys.add(key);
     }
@@ -264,11 +268,16 @@ export class TrafficSystem {
   }
 
   private pickPersonality(category: string): DriverPersonality {
-    if (category === 'sports' || category === 'muscle') {
-      return Math.random() < 0.65 ? 'aggressive' : 'normal';
+    if (category === 'motocicleta' || category === 'picape_moderna') {
+      return Math.random() < 0.55 ? 'aggressive' : 'normal';
     }
-    if (category === 'truck' || category === 'van') {
-      return Math.random() < 0.6 ? 'cautious' : 'normal';
+    if (
+      category === 'van' ||
+      category.startsWith('caminhao') ||
+      category === 'carreta' ||
+      category.startsWith('onibus')
+    ) {
+      return Math.random() < 0.65 ? 'cautious' : 'normal';
     }
     const r = Math.random();
     if (r < 0.25) return 'cautious';
@@ -687,6 +696,31 @@ export class TrafficSystem {
       }
     }
 
+    // Check nearby roadside poles/props so turning or bypassing vehicles steer cleanly around them
+    const nearbyCurbProps = this.regionManager.queryNearbySolidBuildings(
+      veh.x,
+      veh.y,
+      veh.collisionRadius + 46
+    );
+    let poleSteerBias = 0;
+    for (let i = 0; i < nearbyCurbProps.length; i++) {
+      const box = nearbyCurbProps[i];
+      if (box.w > 18 || box.h > 18) continue;
+      const px = box.x + box.w * 0.5;
+      const py = box.y + box.h * 0.5;
+      const dx = px - veh.x;
+      const dy = py - veh.y;
+      const f = dx * fwdX + dy * fwdY;
+      const l = dx * rightX + dy * rightY;
+      const poleHalf = Math.max(box.w, box.h) * 0.5;
+      if (f > 0 && f < veh.collisionRadius + 34 && Math.abs(l) < veh.spec.width * 0.5 + poleHalf + 6) {
+        poleSteerBias += l >= 0 ? -0.55 : 0.55;
+      }
+    }
+    if (poleSteerBias !== 0) {
+      obstacleOffsetSteer = Phaser.Math.Clamp(obstacleOffsetSteer + poleSteerBias, -0.85, 0.85);
+    }
+
     // 2. Traffic Signal & Intersection Gridlock Prevention (ONLY at stop_line before entering intersection!)
     let signalHold = false;
     let signalSlow = false;
@@ -790,11 +824,12 @@ export class TrafficSystem {
       (drv.panicTimer > 0 ? veh.spec.maxSpeed * 0.92 : drv.cruiseSpeed) * weatherSpeedMult;
     let nextState: DriverBehaviorState = 'Driving';
 
-    // Reduce speed naturally before turns
+    // Reduce speed naturally before turns (heavier trucks/buses brake more before corners)
     const wpAngle = Math.atan2(wp.y - veh.y, wp.x - veh.x);
     const turnAngleMag = Math.abs(Phaser.Math.Angle.Wrap(wpAngle - veh.angle));
     if (wp.kind === 'turn_arc' || turnAngleMag > 0.35) {
-      desiredSpeed = Math.min(desiredSpeed, 138);
+      const turnCap = veh.spec.length >= 72 ? 114 : veh.spec.category === 'motocicleta' ? 156 : 138;
+      desiredSpeed = Math.min(desiredSpeed, turnCap);
       nextState = 'Turning';
     }
 
@@ -880,7 +915,8 @@ export class TrafficSystem {
     const desiredAngle = Math.atan2(targetY - veh.y, targetX - veh.x);
     const angleDiff = Phaser.Math.Angle.Wrap(desiredAngle - veh.angle);
     const steer = Phaser.Math.Clamp(
-      angleDiff * 2.4 + (nextState === 'Avoiding' ? obstacleOffsetSteer : 0),
+      angleDiff * 2.4 +
+        (nextState === 'Avoiding' ? obstacleOffsetSteer : poleSteerBias !== 0 && desiredSpeed > 5 ? poleSteerBias : 0),
       -1,
       1
     );

@@ -128,54 +128,72 @@ function runTextureAndGeometryChecks() {
   for (const mat of materials) {
     const texSet = proceduralTextureGenerator.getTextureSet(mat);
     assert(
-      Boolean(texSet.map && texSet.normalMap && texSet.roughnessMap),
-      `TextureSet for ${mat} must include diffuse, normal, & roughness maps`
+      Boolean(texSet.map && texSet.normalMap && texSet.roughnessMap && texSet.aoMap),
+      `TextureSet for ${mat} must include diffuse, normal, roughness, & AO maps`
     );
   }
+
+  const measureHeight = (obj: THREE.Object3D): number => {
+    const box = new THREE.Box3().setFromObject(obj);
+    return box.max.y - box.min.y;
+  };
 
   const allArchetypes = Object.keys(ARCHETYPE_LABELS_PT) as BuildingArchetype[];
   let totalArchMeshes = 0;
   for (let i = 0; i < allArchetypes.length; i++) {
     const arch = allArchetypes[i];
-    const obj = proceduralBuildingGenerator.buildBuilding(
-      {
-        id: `test_${arch}`,
-        category:
-          arch.startsWith('house')
-            ? 'residential'
-            : ['hospital', 'school', 'city_hall', 'health_clinic', 'fire_station', 'police_station', 'prison'].includes(arch)
-              ? 'public'
-              : ['apartment_block', 'commercial_tower', 'office_building', 'mixed_midrise'].includes(arch)
-                ? 'highrise'
-                : 'commercial',
-        archetype: arch,
-        x: 500,
-        y: 500,
-        w: 44,
-        d: 34,
-        floors: arch === 'commercial_tower' ? 9 : arch === 'house_sobrado' ? 2 : 1,
-        heightPx: 40,
-        rotation: 0.25,
-        roofStyle: arch === 'gas_station' ? 'canopy' : arch === 'warehouse' ? 'sawtooth' : 'gable',
-        wallColor: 0xe2e8f0,
-        roofColor: 0x933a24,
-        accentColor: 0xf59e0b,
-        wallMaterial: 'wall',
-        roofMaterial: 'roof',
-        hasGarage: true,
-        hasYard: true,
-        hasWalls: true,
-        hasBalcony: true,
-        regionX: 0,
-        regionY: 0,
-        seed: 100 + i,
-        solid: true,
-      },
-      'near'
-    );
-    totalArchMeshes += assertValidGeometry(obj, `building_${arch}`);
+    const placement = {
+      id: `test_${arch}`,
+      category: (
+        arch.startsWith('house')
+          ? 'residential'
+          : ['hospital', 'school', 'city_hall', 'health_clinic', 'fire_station', 'police_station', 'prison'].includes(arch)
+            ? 'public'
+            : ['apartment_block', 'commercial_tower', 'office_building', 'mixed_midrise'].includes(arch)
+              ? 'highrise'
+              : 'commercial'
+      ) as 'residential' | 'public' | 'highrise' | 'commercial',
+      archetype: arch,
+      x: 500,
+      y: 500,
+      w: 44,
+      d: 34,
+      floors: arch === 'commercial_tower' ? 15 : arch === 'house_sobrado' ? 2 : 1,
+      heightPx: arch === 'commercial_tower' ? 442 : arch === 'house_sobrado' ? 74 : 46,
+      rotation: 0.25,
+      roofStyle: (arch === 'gas_station' ? 'canopy' : arch === 'warehouse' ? 'sawtooth' : 'gable') as 'canopy' | 'sawtooth' | 'gable',
+      wallColor: 0xe2e8f0,
+      roofColor: 0x933a24,
+      accentColor: 0xf59e0b,
+      wallMaterial: 'wall' as const,
+      roofMaterial: 'roof' as const,
+      hasGarage: true,
+      hasYard: true,
+      hasWalls: true,
+      hasBalcony: true,
+      hasShutter: true,
+      hasGutter: true,
+      regionX: 0,
+      regionY: 0,
+      seed: 100 + i,
+      solid: true,
+    };
+
+    const nearObj = proceduralBuildingGenerator.buildBuilding(placement, 'near');
+    totalArchMeshes += assertValidGeometry(nearObj, `building_${arch}_near`);
+    const midObj = proceduralBuildingGenerator.buildBuilding(placement, 'mid');
+    assertValidGeometry(midObj, `building_${arch}_mid`);
+    const farObj = proceduralBuildingGenerator.buildBuilding(placement, 'far');
+    assertValidGeometry(farObj, `building_${arch}_far`);
+
+    const h = measureHeight(nearObj);
+    if (arch === 'house_medium') {
+      assert(h >= 40 && h <= 100, `house_medium realistic height expected 40..100u, got ${h.toFixed(1)}`);
+    } else if (arch === 'commercial_tower') {
+      assert(h >= 380, `15-floor commercial_tower expected >=380u, got ${h.toFixed(1)}`);
+    }
   }
-  console.log(`   Verified all ${allArchetypes.length} building archetypes (${totalArchMeshes} composite sub-meshes).`);
+  console.log(`   Verified all ${allArchetypes.length} building archetypes across near/mid/far LODs (${totalArchMeshes} composite sub-meshes).`);
 
   const speciesList: TreeSpecies[] = [
     'ipe_amarelo',
@@ -184,14 +202,24 @@ function runTextureAndGeometryChecks() {
     'palmeira',
     'urbana_copa',
     'figueira',
+    'pinheiro',
   ];
   for (const sp of speciesList) {
     const tpl = proceduralTreeGenerator.getTemplate(sp);
     assert(tpl.trunkGeo.getAttribute('position').count > 0, `Tree ${sp} trunk vertices > 0`);
     assert(tpl.canopyGeo.getAttribute('position').count > 0, `Tree ${sp} canopy vertices > 0`);
+    assert(Boolean(tpl.trunkGeo.getAttribute('uv2')), `Tree ${sp} trunk must have uv2 for aoMap`);
+    assert(Boolean(tpl.canopyGeo.getAttribute('uv2')), `Tree ${sp} canopy must have uv2 for aoMap`);
+    assert(Boolean(tpl.canopyGeo.getAttribute('color')), `Tree ${sp} canopy must have baked vertex AO color attribute`);
+    const treeBox = new THREE.Box3().setFromBufferAttribute(tpl.canopyGeo.getAttribute('position') as THREE.BufferAttribute);
+    assert(treeBox.max.y >= 50, `Tree ${sp} realistic height expected >=50u, got ${treeBox.max.y.toFixed(1)}`);
   }
-  assert(proceduralGrassGenerator.getBushGeometry().getAttribute('position').count > 0, 'Bush vertices > 0');
-  assert(proceduralGrassGenerator.getGrassTuftGeometry().getAttribute('position').count > 0, 'Grass tuft vertices > 0');
+  const bushGeo = proceduralGrassGenerator.getBushGeometry();
+  const hedgeGeo = proceduralGrassGenerator.getHedgeGeometry();
+  const grassGeo = proceduralGrassGenerator.getGrassTuftGeometry();
+  assert(bushGeo.getAttribute('position').count > 0 && Boolean(bushGeo.getAttribute('color')), 'Bush vertices & vertex colors > 0');
+  assert(hedgeGeo.getAttribute('position').count > 0 && Boolean(hedgeGeo.getAttribute('color')), 'Hedge vertices & vertex colors > 0');
+  assert(grassGeo.getAttribute('position').count > 0 && Boolean(grassGeo.getAttribute('color')), 'Grass tuft vertices & vertex colors > 0');
   const fl = proceduralGrassGenerator.getFlowerGeometries();
   assert(fl.stemGeo.getAttribute('position').count > 0 && fl.headGeo.getAttribute('position').count > 0, 'Flower vertices > 0');
   const pot = proceduralGrassGenerator.getOrnamentalPlanterGeometries();
@@ -222,7 +250,7 @@ function runTextureAndGeometryChecks() {
       y: 100,
       rotation: 0,
       scale: 1,
-      length: 24,
+      length: 30,
       regionX: 0,
       regionY: 0,
       seed: 1,
@@ -238,8 +266,14 @@ function runTextureAndGeometryChecks() {
           ? proceduralTrafficObjectGenerator.buildStandaloneTrafficObject(placement)
           : proceduralRoadObjectGenerator.buildStandaloneObject(placement);
     assertValidGeometry(obj, `urban_${uk}`);
+    const uh = measureHeight(obj);
+    if (uk === 'streetlight') {
+      assert(uh >= 55, `streetlight realistic height expected >=55u, got ${uh.toFixed(1)}`);
+    } else if (uk === 'traffic_signal') {
+      assert(uh >= 45, `traffic_signal cantilever realistic height expected >=45u, got ${uh.toFixed(1)}`);
+    }
   }
-  console.log(`   Verified ${speciesList.length} tree species, 4 ground plant types, ${urbanKinds.length} urban objects.`);
+  console.log(`   Verified ${speciesList.length} tree species, 5 ground plant types, ${urbanKinds.length} urban objects.`);
 }
 
 function runFredericoWorldChecks() {
@@ -318,6 +352,26 @@ function runFredericoWorldChecks() {
   }
   assert(vegOnWater === 0, `No vegetation should overlap water (found ${vegOnWater})`);
   assert(vegOnRoad === 0, `No vegetation should overlap road surface (found ${vegOnRoad})`);
+
+  let solidSignalsOnRoad = 0;
+  for (const u of data.urbanObjects) {
+    if (u.kind !== 'traffic_signal' || !u.solid) continue;
+    for (const seg of roadSegs) {
+      const minX = Math.min(seg.ax, seg.bx) - seg.halfW;
+      const maxX = Math.max(seg.ax, seg.bx) + seg.halfW;
+      const minY = Math.min(seg.ay, seg.by) - seg.halfW;
+      const maxY = Math.max(seg.ay, seg.by) + seg.halfW;
+      if (u.x < minX || u.x > maxX || u.y < minY || u.y > maxY) continue;
+      if (distToSegSq(u.x, u.y, seg.ax, seg.ay, seg.bx, seg.by) < seg.halfW * seg.halfW) {
+        solidSignalsOnRoad++;
+        break;
+      }
+    }
+  }
+  assert(
+    solidSignalsOnRoad === 0,
+    `No solid traffic_signal should sit inside road asphalt (found ${solidSignalsOnRoad})`
+  );
 
   // Verify access points & collisions sync
   const hospAp = data.accessPoints.find((ap) => ap.actionKind === 'heal');

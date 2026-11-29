@@ -180,7 +180,7 @@ export class MissionSystem {
 
     if (def.kind === 'vehicle_theft' && def.pickupPos) {
       this.targetVehicle = ctx.spawnVehicle(
-        def.targetVehicleSpec ?? 'supercar_f1',
+        def.targetVehicleSpec ?? 'chevrolet_onix',
         def.pickupPos.x,
         def.pickupPos.y,
         0
@@ -188,7 +188,7 @@ export class MissionSystem {
       this.targetVehicle.missionTag = def.id;
     } else if (def.kind === 'pursuit' && def.pickupPos) {
       this.targetVehicle = ctx.spawnVehicle(
-        def.targetVehicleSpec ?? 'muscle_v8',
+        def.targetVehicleSpec ?? 'toyota_hilux',
         def.pickupPos.x,
         def.pickupPos.y,
         0

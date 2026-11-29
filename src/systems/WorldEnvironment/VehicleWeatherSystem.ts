@@ -91,35 +91,38 @@ export class VehicleWeatherSystem {
 
     const halfW = viewW * 0.62;
     const halfH = viewH * 0.62;
-    const showLights = headlightFactor > 0.06;
     let used = 0;
 
     for (let i = 0; i < vehicles.length && used < MAX_VEHICLE_EFFECTS; i++) {
       const v = vehicles[i];
       if (v.destroyed) continue;
       const isOccupied = v.occupant !== 'none';
-      if (!isOccupied) continue;
+      if (!isOccupied && v.headlightsMode !== 'on') continue;
       if (Math.abs(v.x - camX) > halfW || Math.abs(v.y - camY) > halfH) continue;
 
       const cos = Math.cos(v.angle);
       const sin = Math.sin(v.angle);
       const halfLen = v.spec.length * 0.5;
+      const lightsActive = v.areHeadlightsOn(headlightFactor);
+      const effectiveConeStrength = v.headlightsMode === 'on' ? Math.max(0.72, headlightFactor) : headlightFactor;
 
       // Headlights & Taillights
-      if (showLights) {
+      if (lightsActive && effectiveConeStrength > 0.06) {
         const hl = this.headlightPool[used];
         hl.setPosition(v.x + cos * (halfLen - 2), v.y + sin * (halfLen - 2));
         hl.setRotation(v.angle);
-        hl.setScale(0.85 + headlightFactor * 0.25, (v.spec.width / 22) * 0.92);
-        hl.setAlpha(Math.min(0.66, headlightFactor * 0.64));
+        const coneWidthScale =
+          v.spec.category === 'motocicleta' ? 0.55 : (v.spec.width / 22) * 0.92;
+        hl.setScale(0.85 + effectiveConeStrength * 0.25, coneWidthScale);
+        hl.setAlpha(Math.min(0.66, effectiveConeStrength * 0.64));
         hl.setVisible(true);
 
         const tl = this.taillightPool[used];
         tl.setPosition(v.x - cos * (halfLen + 1), v.y - sin * (halfLen + 1));
         tl.setRotation(v.angle);
-        tl.setScale(0.75, v.spec.width / 22);
-        const brakingBoost = v.speed < 25 ? 1.25 : 0.85;
-        tl.setAlpha(Math.min(0.68, headlightFactor * 0.48 * brakingBoost));
+        tl.setScale(0.75, v.spec.category === 'motocicleta' ? 0.45 : v.spec.width / 22);
+        const brakingBoost = v.isBraking || v.speed < 25 ? 1.25 : 0.85;
+        tl.setAlpha(Math.min(0.68, effectiveConeStrength * 0.48 * brakingBoost));
         tl.setVisible(true);
       } else {
         this.headlightPool[used].setVisible(false);

@@ -12,6 +12,9 @@ export class ProceduralMaterialLibrary {
   private signalRedOn: THREE.MeshStandardMaterial | null = null;
   private signalYellowOn: THREE.MeshStandardMaterial | null = null;
   private signalGreenOn: THREE.MeshStandardMaterial | null = null;
+  private signalRedOff: THREE.MeshStandardMaterial | null = null;
+  private signalYellowOff: THREE.MeshStandardMaterial | null = null;
+  private signalGreenOff: THREE.MeshStandardMaterial | null = null;
   private signalBulbOff: THREE.MeshStandardMaterial | null = null;
 
   // Dynamic night-lit architectural & urban materials
@@ -41,18 +44,22 @@ export class ProceduralMaterialLibrary {
       emissive?: number;
       emissiveIntensity?: number;
       side?: THREE.Side;
+      seed?: number;
     }
   ): THREE.MeshStandardMaterial {
-    const rx = opts?.repeatX ?? 1;
-    const ry = opts?.repeatY ?? 1;
-    const key = `surf:${kind}:${colorHex}:${rx}:${ry}:${opts?.metalness ?? 0}:${opts?.roughness ?? 1}:${opts?.emissive ?? 0}`;
+    const rx = Math.max(1, opts?.repeatX ?? 1);
+    const ry = Math.max(1, opts?.repeatY ?? 1);
+    const seed = opts?.seed ?? 101;
+    const key = `surf:${kind}:${colorHex}:${rx}:${ry}:${opts?.metalness ?? 0}:${opts?.roughness ?? 1}:${opts?.emissive ?? 0}:${seed}`;
     const existing = this.surfaceMaterials.get(key);
     if (existing) return existing;
 
-    const tex = proceduralTextureGenerator.getTextureSet(kind, 101, 128);
+    const tex = proceduralTextureGenerator.getTextureSet(kind, seed, 256);
     let map = tex.map;
     let normalMap = tex.normalMap;
     let roughnessMap = tex.roughnessMap;
+    let aoMap = tex.aoMap;
+    let metalnessMap = tex.metalnessMap;
     if (rx !== 1 || ry !== 1) {
       map = tex.map.clone();
       map.repeat.set(rx, ry);
@@ -63,17 +70,30 @@ export class ProceduralMaterialLibrary {
       roughnessMap = tex.roughnessMap.clone();
       roughnessMap.repeat.set(rx, ry);
       roughnessMap.needsUpdate = true;
+      aoMap = tex.aoMap.clone();
+      aoMap.repeat.set(rx, ry);
+      aoMap.needsUpdate = true;
+      if (tex.metalnessMap) {
+        metalnessMap = tex.metalnessMap.clone();
+        metalnessMap.repeat.set(rx, ry);
+        metalnessMap.needsUpdate = true;
+      }
     }
 
-    const baseRoughness = opts?.roughness ?? (kind === 'facade' ? 0.25 : 0.85);
-    const baseMetalness = opts?.metalness ?? (kind === 'facade' ? 0.35 : 0.04);
+    const baseRoughness = opts?.roughness ?? (kind === 'facade' ? 0.24 : kind === 'roof' ? 0.72 : 0.86);
+    const baseMetalness = opts?.metalness ?? (kind === 'facade' ? 0.65 : 0.04);
     const mat = new THREE.MeshStandardMaterial({
       color: colorHex,
       map,
       normalMap,
+      normalScale: new THREE.Vector2(kind === 'facade' ? 0.75 : 1.15, kind === 'facade' ? 0.75 : 1.15),
       roughnessMap,
+      aoMap,
+      aoMapIntensity: kind === 'facade' ? 0.55 : 0.75,
+      ...(metalnessMap ? { metalnessMap } : {}),
       roughness: baseRoughness,
       metalness: baseMetalness,
+      envMapIntensity: kind === 'facade' ? 1.45 : 0.85,
       emissive: opts?.emissive ?? 0x000000,
       emissiveIntensity: opts?.emissiveIntensity ?? 0,
       side: opts?.side ?? THREE.FrontSide,
@@ -115,15 +135,43 @@ export class ProceduralMaterialLibrary {
     return mat;
   }
 
+  getArchitecturalMetalMaterial(colorHex = 0x334155): THREE.MeshStandardMaterial {
+    const key = `arch_metal:${colorHex}`;
+    const existing = this.surfaceMaterials.get(key);
+    if (existing) return existing;
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      roughness: 0.28,
+      metalness: 0.78,
+      envMapIntensity: 1.3,
+    });
+    this.surfaceMaterials.set(key, mat);
+    return mat;
+  }
+
+  getBarkMaterial(colorHex = 0x5c3d28): THREE.MeshStandardMaterial {
+    return this.getSurfaceMaterial('wood', colorHex, {
+      repeatX: 2,
+      repeatY: 4,
+      roughness: 0.94,
+      metalness: 0.01,
+      seed: 419,
+    });
+  }
+
   getWindowGlassMaterial(lit = false): THREE.MeshStandardMaterial {
     const key = lit ? 'glass_lit' : 'glass_day';
     const existing = this.surfaceMaterials.get(key);
     if (existing) return existing;
 
-    const mat = new THREE.MeshStandardMaterial({
-      color: lit ? 0xfef08a : 0x3b6e8c,
-      roughness: 0.14,
-      metalness: 0.48,
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: lit ? 0xfef08a : 0x2a5772,
+      roughness: 0.09,
+      metalness: 0.52,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.55,
       emissive: lit ? 0xf59e0b : 0x0b1f2d,
       emissiveIntensity: lit ? 0.18 : 0.08,
     });
@@ -156,7 +204,7 @@ export class ProceduralMaterialLibrary {
 
     const mat = new THREE.MeshStandardMaterial({
       color: colorHex,
-      roughness: 0.38,
+      roughness: 0.36,
       metalness: 0.12,
       emissive: emissiveColorHex,
       emissiveIntensity: dayIntensity,
@@ -201,18 +249,23 @@ export class ProceduralMaterialLibrary {
     });
   }
 
-  getFoliageMaterial(baseColor = 0xffffff, swayStrength = 1.6): THREE.MeshStandardMaterial {
-    const key = `foliage:${baseColor}:${swayStrength}`;
+  getFoliageMaterial(baseColor = 0xffffff, swayStrength = 1.6, useVertexColors = true): THREE.MeshStandardMaterial {
+    const key = `foliage:${baseColor}:${swayStrength}:${useVertexColors ? 1 : 0}`;
     const existing = this.surfaceMaterials.get(key);
     if (existing) return existing;
 
-    const tex = proceduralTextureGenerator.getTextureSet('grass', 307, 128);
+    const tex = proceduralTextureGenerator.getTextureSet('grass', 307, 256);
     const mat = new THREE.MeshStandardMaterial({
       color: baseColor,
       map: tex.map,
       normalMap: tex.normalMap,
-      roughness: 0.86,
+      roughnessMap: tex.roughnessMap,
+      aoMap: tex.aoMap,
+      aoMapIntensity: 0.65,
+      roughness: 0.78,
       metalness: 0.02,
+      vertexColors: useVertexColors,
+      side: THREE.DoubleSide,
     });
 
     mat.onBeforeCompile = (shader) => {
@@ -234,17 +287,18 @@ export class ProceduralMaterialLibrary {
              float phase = position.x * 0.04 + position.z * 0.04;
            #endif
            float gust = sin(uTime * 1.9 + phase) * 0.65 + cos(uTime * 1.1 + phase * 0.7) * 0.35;
-           transformed.x += gust * ${swayStrength.toFixed(2)} * clamp(hFactor * 0.04, 0.0, 1.0);
-           transformed.z += cos(uTime * 1.5 + phase) * ${(swayStrength * 0.6).toFixed(2)} * clamp(hFactor * 0.04, 0.0, 1.0);`
+           float swayAmp = clamp(hFactor * 0.024, 0.0, 1.35);
+           transformed.x += gust * ${swayStrength.toFixed(2)} * swayAmp;
+           transformed.z += cos(uTime * 1.5 + phase) * ${(swayStrength * 0.6).toFixed(2)} * swayAmp;`
         );
     };
-    mat.customProgramCacheKey = () => `foliage_sway_${swayStrength}`;
+    mat.customProgramCacheKey = () => `foliage_sway_${swayStrength}_${useVertexColors ? 1 : 0}`;
     this.surfaceMaterials.set(key, mat);
     return mat;
   }
 
   getGrassBladeMaterial(baseColor = 0xffffff): THREE.MeshStandardMaterial {
-    return this.getFoliageMaterial(baseColor, 2.4);
+    return this.getFoliageMaterial(baseColor, 2.2, true);
   }
 
   getWaterShaderMaterial(): THREE.ShaderMaterial {
@@ -291,14 +345,17 @@ export class ProceduralMaterialLibrary {
     return mat;
   }
 
-  getSignalBulbMaterial(color: 'red' | 'yellow' | 'green' | 'off'): THREE.MeshStandardMaterial {
+  getSignalBulbMaterial(
+    color: 'red' | 'yellow' | 'green' | 'off' | 'off-red' | 'off-yellow' | 'off-green'
+  ): THREE.MeshStandardMaterial {
     if (color === 'red') {
       if (!this.signalRedOn) {
         this.signalRedOn = new THREE.MeshStandardMaterial({
-          color: 0xff3b30,
-          emissive: 0xef4444,
-          emissiveIntensity: 1.8,
-          roughness: 0.2,
+          color: 0xff453a,
+          emissive: 0xff2d20,
+          emissiveIntensity: 2.4,
+          roughness: 0.16,
+          metalness: 0.05,
         });
       }
       return this.signalRedOn;
@@ -306,10 +363,11 @@ export class ProceduralMaterialLibrary {
     if (color === 'yellow') {
       if (!this.signalYellowOn) {
         this.signalYellowOn = new THREE.MeshStandardMaterial({
-          color: 0xfacc15,
+          color: 0xfde047,
           emissive: 0xf59e0b,
-          emissiveIntensity: 1.7,
-          roughness: 0.2,
+          emissiveIntensity: 2.25,
+          roughness: 0.16,
+          metalness: 0.05,
         });
       }
       return this.signalYellowOn;
@@ -317,19 +375,56 @@ export class ProceduralMaterialLibrary {
     if (color === 'green') {
       if (!this.signalGreenOn) {
         this.signalGreenOn = new THREE.MeshStandardMaterial({
-          color: 0x22c55e,
-          emissive: 0x16a34a,
-          emissiveIntensity: 1.8,
-          roughness: 0.2,
+          color: 0x4ade80,
+          emissive: 0x22c55e,
+          emissiveIntensity: 2.4,
+          roughness: 0.16,
+          metalness: 0.05,
         });
       }
       return this.signalGreenOn;
+    }
+    if (color === 'off-red') {
+      if (!this.signalRedOff) {
+        this.signalRedOff = new THREE.MeshStandardMaterial({
+          color: 0x451212,
+          emissive: 0x180404,
+          emissiveIntensity: 0.15,
+          roughness: 0.28,
+          metalness: 0.15,
+        });
+      }
+      return this.signalRedOff;
+    }
+    if (color === 'off-yellow') {
+      if (!this.signalYellowOff) {
+        this.signalYellowOff = new THREE.MeshStandardMaterial({
+          color: 0x473308,
+          emissive: 0x181002,
+          emissiveIntensity: 0.15,
+          roughness: 0.28,
+          metalness: 0.15,
+        });
+      }
+      return this.signalYellowOff;
+    }
+    if (color === 'off-green') {
+      if (!this.signalGreenOff) {
+        this.signalGreenOff = new THREE.MeshStandardMaterial({
+          color: 0x0b3620,
+          emissive: 0x02140a,
+          emissiveIntensity: 0.15,
+          roughness: 0.28,
+          metalness: 0.15,
+        });
+      }
+      return this.signalGreenOff;
     }
     if (!this.signalBulbOff) {
       this.signalBulbOff = new THREE.MeshStandardMaterial({
         color: 0x1e293b,
         emissive: 0x000000,
-        roughness: 0.65,
+        roughness: 0.55,
       });
     }
     return this.signalBulbOff;
@@ -348,10 +443,16 @@ export class ProceduralMaterialLibrary {
     this.signalRedOn?.dispose();
     this.signalYellowOn?.dispose();
     this.signalGreenOn?.dispose();
+    this.signalRedOff?.dispose();
+    this.signalYellowOff?.dispose();
+    this.signalGreenOff?.dispose();
     this.signalBulbOff?.dispose();
     this.signalRedOn = null;
     this.signalYellowOn = null;
     this.signalGreenOn = null;
+    this.signalRedOff = null;
+    this.signalYellowOff = null;
+    this.signalGreenOff = null;
     this.signalBulbOff = null;
   }
 }

@@ -199,8 +199,10 @@ class AudioSynthService {
     });
   }
 
-  tickSiren(wantedLevel: number, nearestPoliceDist: number): void {
-    if (wantedLevel <= 0 || nearestPoliceDist > 900) return;
+  tickSiren(wantedLevel: number, nearestPoliceDist: number, emergencyDist = Infinity): void {
+    const activeDist =
+      wantedLevel > 0 ? Math.min(nearestPoliceDist, emergencyDist) : emergencyDist;
+    if (activeDist > 900) return;
     const nowMs = performance.now();
     if (nowMs - this.lastSirenTime < 900) return;
     this.lastSirenTime = nowMs;
@@ -208,7 +210,7 @@ class AudioSynthService {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const vol = Math.max(0.015, Math.min(0.08, (1 - nearestPoliceDist / 900) * 0.08));
+    const vol = Math.max(0.015, Math.min(0.08, (1 - activeDist / 900) * 0.08));
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();

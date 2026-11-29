@@ -24,6 +24,8 @@ import { PoliceSystem, type PoliceBustedInfo } from '../../systems/police/Police
 import { RoadGraph } from '../../systems/traffic/RoadGraph';
 import { TrafficLightSystem } from '../../systems/traffic/TrafficLightSystem';
 import { TrafficSystem } from '../../systems/traffic/TrafficSystem';
+import { EmergencyDispatchSystem } from '../../systems/emergency/EmergencyDispatchSystem';
+import { isPoliceVehicleId } from '../../systems/vehicles/VehicleCatalog';
 import { WEAPON_DEFS, WeaponSystem } from '../../systems/weapons/WeaponSystem';
 import { createStarterCityMap } from '../../editor/MapTemplates';
 import { BUILTIN_FREDERICO_MAP_ID, loadFredericoPlayableMap } from '../../systems/city/OsmToPlayableMap';
@@ -54,6 +56,7 @@ export class Gta1Scene extends Phaser.Scene {
   private pedSys!: PedestrianSystem;
   private trafficSys!: TrafficSystem;
   private policeSys!: PoliceSystem;
+  private emergencySys!: EmergencyDispatchSystem;
   private missionSys!: MissionSystem;
   private gpsMgr!: GPSManager;
   private routeRenderer!: RouteRenderer;
@@ -155,6 +158,7 @@ export class Gta1Scene extends Phaser.Scene {
     this.pedSys?.clearAll();
     this.trafficSys?.clearAll();
     this.policeSys?.clearAll();
+    this.emergencySys?.clearAll();
     this.missionSys?.clearAll();
     this.trafficLights?.destroyAll();
     this.routeRenderer?.destroy();
@@ -196,6 +200,12 @@ export class Gta1Scene extends Phaser.Scene {
       this.trafficLights,
       this.regionMgr,
       (x, y) => this.lookupStreetAt(x, y).streetName
+    );
+    this.emergencySys = new EmergencyDispatchSystem(
+      this,
+      this.map,
+      this.roadGraph,
+      this.trafficLights
     );
 
     this.missionSys = new MissionSystem(this, []);
@@ -514,6 +524,7 @@ export class Gta1Scene extends Phaser.Scene {
     this.pedSys.spawnPlacedNpcs();
     this.trafficSys.clearAll();
     this.policeSys.clearAll();
+    this.emergencySys.clearAll();
     this.missionSys.clearAll();
 
     for (const drop of this.dynamicCashDrops) drop.sprite.destroy();
@@ -534,8 +545,9 @@ export class Gta1Scene extends Phaser.Scene {
 
     // Spawn starter rides safely off buildings & intersections
     if (this.map.roadCenters.length > 0) {
-      this.trafficSys.spawnVehicle('taxi_cab', startX + 85, startY + 56, 0, 'none');
-      this.trafficSys.spawnVehicle('muscle_v8', startX + 85, startY - 56, Math.PI, 'none');
+      this.trafficSys.spawnVehicle('chevrolet_onix', startX + 85, startY + 56, 0, 'none');
+      this.trafficSys.spawnVehicle('fiat_toro', startX + 85, startY - 56, Math.PI, 'none');
+      this.trafficSys.spawnVehicle('honda_cg_160_titan', startX - 75, startY + 56, 0, 'none');
     } else {
       this.spawnSafeStarterVehiclesNear(startX, startY);
     }
@@ -548,7 +560,7 @@ export class Gta1Scene extends Phaser.Scene {
   }
 
   private spawnSafeStarterVehiclesNear(startX: number, startY: number): void {
-    const specs = ['taxi_cab', 'muscle_v8'] as const;
+    const specs = ['chevrolet_onix', 'fiat_toro', 'honda_cg_160_titan'] as const;
     const candidates: Array<{ x: number; y: number; angle: number }> = [];
 
     const startNode = this.roadGraph.nodeList.length > 0
@@ -732,6 +744,23 @@ export class Gta1Scene extends Phaser.Scene {
       if (veh.destroyed) {
         this.exitCurrentVehicle();
       } else {
+        if (input.toggleHeadlightsJustPressed) {
+          const autoFactor = worldEnvironment.getState().lights.vehicleHeadlightFactor;
+          const nowOn = veh.toggleHeadlights(autoFactor);
+          eventBus.emit('toast_message', {
+            text: nowOn ? 'Faróis ligados' : 'Faróis desligados',
+            tone: 'info',
+          });
+        }
+        if (input.toggleSirenJustPressed && veh.spec.hasLightbar) {
+          veh.sirenActive = !veh.sirenActive;
+          audioSynth.playRadioChirp();
+          eventBus.emit('toast_message', {
+            text: veh.sirenActive ? 'Sirene e giroflex ligados' : 'Sirene desligada',
+            tone: 'info',
+          });
+        }
+
         const throttle = (input.accelerate ? 1 : 0) - (input.brake ? 1 : 0);
         const steer = (input.steerRight ? 1 : 0) - (input.steerLeft ? 1 : 0);
         veh.updatePhysics(
@@ -741,6 +770,17 @@ export class Gta1Scene extends Phaser.Scene {
           this.map.height,
           (sx, sy, fire) => this.spawnSmokeParticle(sx, sy, fire)
         );
+
+        // Auto-refuel gently when stopped next to an intact gas pump
+        if (veh.speed < 25 && veh.fuelLiters < veh.spec.fuelTankLiters * 0.98) {
+          for (const pump of this.map.gasPumps) {
+            if (!pump.destroyed && Math.hypot(veh.x - pump.x, veh.y - pump.y) < 58) {
+              veh.fuelLiters = Math.min(veh.spec.fuelTankLiters, veh.fuelLiters + veh.spec.fuelTankLiters * 0.35 * dt);
+              break;
+            }
+          }
+        }
+
         if (input.hornHeld) audioSynth.playHorn();
         this.player.syncInVehicle();
       }
@@ -883,7 +923,18 @@ export class Gta1Scene extends Phaser.Scene {
         surrenderPressed: input.surrenderJustPressed,
       }
     );
-    audioSynth.tickSiren(this.policeSys.wantedLevel, policeRes.nearestPoliceDist);
+    const emgRes = this.emergencySys.update(
+      dt,
+      this.player.x,
+      this.player.y,
+      this.getAllVehicles()
+    );
+    const playerSirenDist =
+      this.player.currentVehicle && this.player.currentVehicle.sirenActive
+        ? 0
+        : Infinity;
+    const minEmgSirenDist = Math.min(emgRes.nearestEmergencySirenDist, playerSirenDist);
+    audioSynth.tickSiren(this.policeSys.wantedLevel, policeRes.nearestPoliceDist, minEmgSirenDist);
     if (policeRes.newReports.length > 0 || policeRes.enteredSearch || policeRes.regainedVisual) {
       audioSynth.playRadioChirp();
     }
@@ -977,6 +1028,8 @@ export class Gta1Scene extends Phaser.Scene {
     }
     const cx = cam.scrollX + cam.width * 0.5;
     const cy = cam.scrollY + cam.height * 0.5;
+    const headlightFactor = worldEnvironment.getState().lights.vehicleHeadlightFactor;
+    const renderVehicles = this.getAllVehicles().map((v) => v.toRenderState(headlightFactor));
     proceduralWorldGenerator.renderFrame(
       {
         centerX: cx,
@@ -987,7 +1040,8 @@ export class Gta1Scene extends Phaser.Scene {
         pitchDeg: 70,
         yawDeg: 0,
       },
-      (nodeId, axis) => this.trafficLights.getSignalAxisState(nodeId, axis)
+      (nodeId, axis) => this.trafficLights.getSignalAxisState(nodeId, axis),
+      renderVehicles
     );
   }
 
@@ -996,7 +1050,8 @@ export class Gta1Scene extends Phaser.Scene {
   private getAllVehicles(): VehicleEntity[] {
     const traffic = this.trafficSys.getVehicles();
     const cruisers = this.policeSys.getCruisers();
-    return [...traffic, ...cruisers];
+    const emergency = this.emergencySys ? this.emergencySys.getVehicles() : [];
+    return [...traffic, ...cruisers, ...emergency];
   }
 
   private handleEnterOrExitVehicle(): void {
@@ -1007,7 +1062,7 @@ export class Gta1Scene extends Phaser.Scene {
 
     const all = this.getAllVehicles();
     let best: VehicleEntity | null = null;
-    let bestDist = 60;
+    let bestDist = 66;
 
     for (const v of all) {
       if (v.destroyed) continue;
@@ -1023,8 +1078,12 @@ export class Gta1Scene extends Phaser.Scene {
       return;
     }
 
-    const wasOccupied = best.occupant === 'civilian' || best.occupant === 'police';
-    const isPoliceCruiser = best.spec.id === 'police_cruiser';
+    const wasOccupied =
+      best.occupant === 'civilian' ||
+      best.occupant === 'police' ||
+      best.occupant === 'firefighter' ||
+      best.occupant === 'paramedic';
+    const isPoliceCruiser = isPoliceVehicleId(best.spec.id);
     if (wasOccupied || isPoliceCruiser) {
       this.trafficSys.releaseDriver(best.id);
       this.reportPlayerCrime(
@@ -1137,14 +1196,24 @@ export class Gta1Scene extends Phaser.Scene {
 
   private resolveAllVehicleCollisions(): void {
     const all = this.getAllVehicles();
+    const circlesByVeh = all.map((v) => v.getCollisionCircles());
 
     // 1. Vehicle vs Solid Buildings & Gas Pumps
-    for (const v of all) {
-      const walls = this.regionMgr.queryNearbySolidBuildings(v.x, v.y, v.collisionRadius + 16);
-      const res = resolveCircleVsRects(v.x, v.y, v.collisionRadius, walls);
-      if (res.collided) {
-        v.x += res.pushX;
-        v.y += res.pushY;
+    for (let vi = 0; vi < all.length; vi++) {
+      const v = all[vi];
+      const circles = circlesByVeh[vi];
+      const queryR = Math.max(v.collisionRadius, v.spec.length * 0.55) + 18;
+      const walls = this.regionMgr.queryNearbySolidBuildings(v.x, v.y, queryR);
+      let hitWall = false;
+      for (const c of circles) {
+        const res = resolveCircleVsRects(c.x, c.y, c.r, walls);
+        if (res.collided) {
+          v.x += res.pushX;
+          v.y += res.pushY;
+          hitWall = true;
+        }
+      }
+      if (hitWall) {
         const speedBefore = v.speed;
         v.vx *= -0.22;
         v.vy *= -0.22;
@@ -1167,43 +1236,66 @@ export class Gta1Scene extends Phaser.Scene {
       if (v.speed > 75) {
         for (const pump of this.map.gasPumps) {
           if (pump.destroyed) continue;
-          if (Math.hypot(v.x - pump.x, v.y - pump.y) < v.collisionRadius + 12) {
+          if (circles.some((c) => Math.hypot(c.x - pump.x, c.y - pump.y) < c.r + 12)) {
             this.detonateGasPump(pump);
           }
         }
       }
     }
 
-    // 2. Vehicle vs Vehicle collisions
+    // 2. Vehicle vs Vehicle collisions (multi-circle accurate for trucks, buses & carretas)
     for (let i = 0; i < all.length; i++) {
       const a = all[i];
+      const circlesA = circlesByVeh[i];
       for (let j = i + 1; j < all.length; j++) {
         const b = all[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const minDist = a.collisionRadius + b.collisionRadius;
-        const distSq = dx * dx + dy * dy;
-        if (distSq < minDist * minDist && distSq > 0.001) {
-          const dist = Math.sqrt(distSq);
-          const nx = dx / dist;
-          const ny = dy / dist;
-          const overlap = minDist - dist;
+        if (
+          Math.abs(a.x - b.x) > (a.spec.length + b.spec.length) * 0.65 ||
+          Math.abs(a.y - b.y) > (a.spec.length + b.spec.length) * 0.65
+        ) {
+          continue;
+        }
+        const circlesB = circlesByVeh[j];
 
+        let maxOverlap = 0;
+        let hitNx = 0;
+        let hitNy = 0;
+        for (let caIdx = 0; caIdx < circlesA.length; caIdx++) {
+          const ca = circlesA[caIdx];
+          for (let cbIdx = 0; cbIdx < circlesB.length; cbIdx++) {
+            const cb = circlesB[cbIdx];
+            const dx = cb.x - ca.x;
+            const dy = cb.y - ca.y;
+            const minDist = ca.r + cb.r;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < minDist * minDist && distSq > 0.001) {
+              const dist = Math.sqrt(distSq);
+              const overlap = minDist - dist;
+              if (overlap > maxOverlap) {
+                maxOverlap = overlap;
+                hitNx = dx / dist;
+                hitNy = dy / dist;
+              }
+            }
+          }
+        }
+
+        if (maxOverlap > 0) {
           const totalMass = a.spec.mass + b.spec.mass;
-          a.x -= nx * overlap * (b.spec.mass / totalMass);
-          a.y -= ny * overlap * (b.spec.mass / totalMass);
-          b.x += nx * overlap * (a.spec.mass / totalMass);
-          b.y += ny * overlap * (a.spec.mass / totalMass);
+          a.x -= hitNx * maxOverlap * (b.spec.mass / totalMass);
+          a.y -= hitNy * maxOverlap * (b.spec.mass / totalMass);
+          b.x += hitNx * maxOverlap * (a.spec.mass / totalMass);
+          b.y += hitNy * maxOverlap * (a.spec.mass / totalMass);
 
           const relVx = a.vx - b.vx;
           const relVy = a.vy - b.vy;
-          const impactSpeed = Math.abs(relVx * nx + relVy * ny);
+          const impactSpeed = Math.abs(relVx * hitNx + relVy * hitNy);
 
           const impulse = impactSpeed * 0.65;
-          a.vx -= nx * impulse * (b.spec.mass / totalMass);
-          a.vy -= ny * impulse * (b.spec.mass / totalMass);
-          b.vx += nx * impulse * (a.spec.mass / totalMass);
-          b.vy += ny * impulse * (a.spec.mass / totalMass);
+          a.vx -= hitNx * impulse * (b.spec.mass / totalMass);
+          a.vy -= hitNy * impulse * (b.spec.mass / totalMass);
+          b.vx += hitNx * impulse * (a.spec.mass / totalMass);
+          b.vy += hitNy * impulse * (a.spec.mass / totalMass);
 
           if (impactSpeed > 110) {
             this.trafficSys.notifyCollision(a.id);
@@ -1229,13 +1321,15 @@ export class Gta1Scene extends Phaser.Scene {
     // 3. Player Vehicle vs Pedestrians & Officers
     const pVeh = this.player.currentVehicle;
     if (pVeh && pVeh.speed > 75) {
+      const pCircles = pVeh.getCollisionCircles();
       for (const ped of this.pedSys.getAll()) {
         if (!ped.alive) continue;
-        if (Math.hypot(ped.x - pVeh.x, ped.y - pVeh.y) < pVeh.collisionRadius + ped.radius) {
+        if (pCircles.some((c) => Math.hypot(ped.x - c.x, ped.y - c.y) < c.r + ped.radius)) {
           const killed = ped.damage(100);
           audioSynth.playCrash(0.45);
           this.reportPlayerCrime('hit_and_run', ped.x, ped.y);
           this.pedSys.scareNear(ped.x, ped.y, 280);
+          this.emergencySys.reportMedicalIncident(ped.x, ped.y, all);
           if (killed) this.spawnCashDrop(ped.x, ped.y, 35);
         }
       }
@@ -1243,7 +1337,7 @@ export class Gta1Scene extends Phaser.Scene {
       const hostiles = [...this.policeSys.getOfficers(), ...this.missionSys.getMissionEnemies()];
       for (const h of hostiles) {
         if (!h.alive) continue;
-        if (Math.hypot(h.x - pVeh.x, h.y - pVeh.y) < pVeh.collisionRadius + h.radius) {
+        if (pCircles.some((c) => Math.hypot(h.x - c.x, h.y - c.y) < c.r + h.radius)) {
           h.damage(100);
           audioSynth.playCrash(0.5);
           if (h.role === 'police') this.reportPlayerCrime('attack_police', h.x, h.y);
@@ -1313,6 +1407,7 @@ export class Gta1Scene extends Phaser.Scene {
             const killed = p.damage(b.damage);
             this.reportPlayerCrime(killed ? 'murder_npc' : 'assault_npc', p.x, p.y);
             this.pedSys.scareNear(p.x, p.y, 300);
+            this.emergencySys.reportMedicalIncident(p.x, p.y, vehicles);
             if (killed) this.spawnCashDrop(p.x, p.y, 30);
             this.weaponSys.deactivateBullet(b);
             consumed = true;
@@ -1458,6 +1553,8 @@ export class Gta1Scene extends Phaser.Scene {
     for (const h of [...this.policeSys.getOfficers(), ...this.missionSys.getMissionEnemies()]) {
       if (h.alive && Math.hypot(h.x - x, h.y - y) < blastRadius) h.damage(100);
     }
+
+    this.emergencySys?.reportFireIncident(x, y, this.getAllVehicles());
   }
 
   private spawnSmokeParticle(x: number, y: number, isFire: boolean): void {
@@ -1704,6 +1801,12 @@ export class Gta1Scene extends Phaser.Scene {
       vehicleName: veh ? veh.spec.name : null,
       vehicleHealthPct: veh ? Math.round((veh.health / veh.spec.maxHealth) * 100) : 0,
       vehicleSpeedKmh: veh ? Math.round(veh.speed * 0.32) : 0,
+      vehicleFuelPct: veh ? Math.round((veh.fuelLiters / veh.spec.fuelTankLiters) * 100) : undefined,
+      vehicleHeadlightsOn: veh
+        ? veh.areHeadlightsOn(worldEnvironment.getState().lights.vehicleHeadlightFactor)
+        : undefined,
+      vehicleSirenOn: veh ? veh.sirenActive : undefined,
+      vehicleHasSiren: veh ? Boolean(veh.spec.hasLightbar) : undefined,
       missionTitle: mission?.title ?? null,
       missionObjective: mission?.objectiveText ?? null,
       missionTimerSec: mission?.timerSec !== null && mission?.timerSec !== undefined

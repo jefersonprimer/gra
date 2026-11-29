@@ -991,10 +991,14 @@ export class PoliceSystem {
     const roadAngle = Math.atan2(edge.dirVec.y, edge.dirVec.x);
     const perpAngle = roadAngle + Math.PI / 2;
 
+    const cruiserSpec =
+      this.dispatch.wantedLevel >= 3
+        ? VEHICLE_CATALOG.viatura_trailblazer
+        : VEHICLE_CATALOG.viatura_brigada_militar;
     const cruiser = new VehicleEntity(
       this.scene,
       `copcar_${this.nextId++}`,
-      VEHICLE_CATALOG.police_cruiser,
+      cruiserSpec,
       node.x,
       node.y,
       perpAngle,
@@ -1717,10 +1721,15 @@ export class PoliceSystem {
 
     if (!found) return;
 
+    const useTrailblazer =
+      this.dispatch.wantedLevel >= 2 && (this.cruisers.length % 2 === 1 || this.dispatch.wantedLevel >= 4);
+    const cruiserSpec = useTrailblazer
+      ? VEHICLE_CATALOG.viatura_trailblazer
+      : VEHICLE_CATALOG.viatura_brigada_militar;
     const cruiser = new VehicleEntity(
       this.scene,
       `copcar_${this.nextId++}`,
-      VEHICLE_CATALOG.police_cruiser,
+      cruiserSpec,
       sx,
       sy,
       angle,

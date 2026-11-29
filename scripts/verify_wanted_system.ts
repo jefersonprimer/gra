@@ -227,11 +227,11 @@ async function runWantedVerification() {
   {
     const police = new PoliceSystem(mockScene, map, roadGraph, lights, regionMgr);
     const traffic = new TrafficSystem(mockScene, map, regionMgr, roadGraph, lights);
-    const carA = traffic.spawnVehicle('sedan_classic', centerNode.x, centerNode.y, 0, 'none');
+    const carA = traffic.spawnVehicle('vw_gol', centerNode.x, centerNode.y, 0, 'none');
     carA.occupant = 'player';
     const hideX = testBuilding.x - 28;
     const hideY = testBuilding.y + testBuilding.h * 0.5;
-    const carB = traffic.spawnVehicle('compact_hatch', hideX - 24, hideY, 0, 'none');
+    const carB = traffic.spawnVehicle('fiat_uno', hideX - 24, hideY, 0, 'none');
 
     const cop = new PoliceEntity(mockScene, 'cop_car_chase', 'police', centerNode.x - 90, centerNode.y);
     cop.angle = 0;
@@ -384,7 +384,7 @@ async function runWantedVerification() {
   {
     const police = new PoliceSystem(mockScene, map, roadGraph, lights, regionMgr);
     const traffic = new TrafficSystem(mockScene, map, regionMgr, roadGraph, lights);
-    const stolenCar = traffic.spawnVehicle('sports_gt', centerNode.x, centerNode.y, 0, 'none');
+    const stolenCar = traffic.spawnVehicle('chevrolet_onix', centerNode.x, centerNode.y, 0, 'none');
     stolenCar.occupant = 'player';
     const cop = new PoliceEntity(mockScene, 'cop_arrest', 'police', centerNode.x + 55, centerNode.y);
     cop.angle = Math.PI;

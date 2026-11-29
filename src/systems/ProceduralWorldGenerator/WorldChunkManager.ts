@@ -128,8 +128,9 @@ export class WorldChunkManager {
     this.projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projScreenMatrix);
 
-    const desiredLod: LodTier = zoom < 0.34 ? 'far' : 'near';
+    const desiredLod: LodTier = zoom < 0.3 ? 'far' : zoom < 0.56 ? 'mid' : 'near';
     const keepKeys = new Set<string>();
+    const pendingMounts: Array<{ key: string; bucket: ChunkBucketData; lod: LodTier; distSq: number; swap: boolean }> = [];
 
     for (let dy = -ringRadius; dy <= ringRadius; dy++) {
       for (let dx = -ringRadius; dx <= ringRadius; dx++) {
@@ -140,29 +141,46 @@ export class WorldChunkManager {
         if (!bucket) continue;
 
         CHUNK_BOX.min.set(bucket.boundsMinX - 80, -10, bucket.boundsMinZ - 80);
-        CHUNK_BOX.max.set(bucket.boundsMaxX + 80, 260, bucket.boundsMaxZ + 80);
+        CHUNK_BOX.max.set(bucket.boundsMaxX + 80, 640, bucket.boundsMaxZ + 80);
         if (!this.frustum.intersectsBox(CHUNK_BOX)) {
           continue;
         }
         keepKeys.add(key);
 
         const existing = this.activeChunks.get(key);
+        const manhattan = Math.abs(dx) + Math.abs(dy);
         const chunkLod: LodTier =
-          desiredLod === 'far' || Math.abs(dx) > 1 || Math.abs(dy) > 1 ? 'far' : 'near';
-        if (!existing) {
-          this.mountChunk(key, bucket, chunkLod);
-        } else if (existing.lod !== chunkLod) {
-          this.unloadChunk(key);
-          this.mountChunk(key, bucket, chunkLod);
+          desiredLod === 'far' || Math.abs(dx) > 1 || Math.abs(dy) > 1
+            ? 'far'
+            : desiredLod === 'mid' || manhattan > 1
+              ? 'mid'
+              : 'near';
+        if (!existing || existing.lod !== chunkLod) {
+          pendingMounts.push({
+            key,
+            bucket,
+            lod: chunkLod,
+            distSq: dx * dx + dy * dy,
+            swap: Boolean(existing),
+          });
         }
       }
     }
 
-    // Unload distant or off-frustum chunks
+    // Unload distant or off-frustum chunks first to free memory immediately
     for (const key of Array.from(this.activeChunks.keys())) {
       if (!keepKeys.has(key)) {
         this.unloadChunk(key);
       }
+    }
+
+    // Progressive mount budget: prioritize nearest chunks; allow up to 4 on initial frame
+    pendingMounts.sort((a, b) => a.distSq - b.distSq);
+    const maxMounts = this.activeChunks.size === 0 ? 4 : 2;
+    for (let i = 0; i < Math.min(pendingMounts.length, maxMounts); i++) {
+      const m = pendingMounts[i];
+      if (m.swap) this.unloadChunk(m.key);
+      this.mountChunk(m.key, m.bucket, m.lod);
     }
 
     // Update live 3-state traffic signal bulbs
@@ -215,9 +233,10 @@ export class WorldChunkManager {
       root.add(grp);
     }
 
-    // 2. Instanced Vegetation (Trees by species + Bushes + Grass + Flowers + Planters)
+    // 2. Instanced Vegetation (Trees by species + Bushes + Hedges + Grass + Flowers + Planters)
     const treesBySpecies = new Map<TreeSpecies, ProceduralVegetationPlacement[]>();
     const bushes: ProceduralVegetationPlacement[] = [];
+    const hedges: ProceduralVegetationPlacement[] = [];
     const grasses: ProceduralVegetationPlacement[] = [];
     const flowers: ProceduralVegetationPlacement[] = [];
     const planters: ProceduralVegetationPlacement[] = [];
@@ -233,6 +252,8 @@ export class WorldChunkManager {
         arr.push(v);
       } else if (v.kind === 'bush') {
         bushes.push(v);
+      } else if (v.kind === 'hedge') {
+        if (lod !== 'far') hedges.push(v);
       } else if (v.kind === 'grass_tuft') {
         if (lod === 'near') grasses.push(v);
       } else if (v.kind === 'flower_bed') {
@@ -242,11 +263,11 @@ export class WorldChunkManager {
       }
     }
 
-    const trunkMat = proceduralMaterialLibrary.getSurfaceMaterial('wood', 0x6b4423);
+    const trunkMat = proceduralMaterialLibrary.getBarkMaterial(0x5c3d28);
     treesBySpecies.forEach((items, species) => {
       if (items.length === 0) return;
       const tpl = proceduralTreeGenerator.getTemplate(species);
-      const canopyMat = proceduralMaterialLibrary.getFoliageMaterial(0xffffff, 1.4);
+      const canopyMat = proceduralMaterialLibrary.getFoliageMaterial(0xffffff, 1.4, true);
 
       const trunkInst = new THREE.InstancedMesh(tpl.trunkGeo, trunkMat, items.length);
       const canopyInst = new THREE.InstancedMesh(tpl.canopyGeo, canopyMat, items.length);
@@ -279,13 +300,25 @@ export class WorldChunkManager {
     if (bushes.length > 0) {
       const mesh = this.createVegetationInstance(
         proceduralGrassGenerator.getBushGeometry(),
-        proceduralMaterialLibrary.getFoliageMaterial(0xffffff, 1.0),
+        proceduralMaterialLibrary.getFoliageMaterial(0xffffff, 1.0, true),
         bushes,
         this.enableShadows && lod === 'near'
       );
       root.add(mesh);
       instancedMeshes.push(mesh);
       instanceCount += bushes.length;
+    }
+
+    if (hedges.length > 0) {
+      const mesh = this.createVegetationInstance(
+        proceduralGrassGenerator.getHedgeGeometry(),
+        proceduralMaterialLibrary.getFoliageMaterial(0xffffff, 0.7, true),
+        hedges,
+        this.enableShadows && lod === 'near'
+      );
+      root.add(mesh);
+      instancedMeshes.push(mesh);
+      instanceCount += hedges.length;
     }
 
     if (grasses.length > 0) {

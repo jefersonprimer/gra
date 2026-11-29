@@ -16,6 +16,8 @@ export interface InputSnapshot {
   surrenderJustPressed: boolean;
   robInteractJustPressed: boolean;
   hornHeld: boolean;
+  toggleHeadlightsJustPressed: boolean;
+  toggleSirenJustPressed: boolean;
   mouseScreenX: number;
   mouseScreenY: number;
 }
@@ -155,6 +157,8 @@ export class InputManager {
       surrenderJustPressed: this.justPressedKeys.has('KeyR'),
       robInteractJustPressed: this.justPressedKeys.has('KeyF'),
       hornHeld: this.heldKeys.has('KeyH') || this.heldKeys.has('KeyF'),
+      toggleHeadlightsJustPressed: this.justPressedKeys.has('KeyL'),
+      toggleSirenJustPressed: this.justPressedKeys.has('KeyG'),
       mouseScreenX: this.mouseX,
       mouseScreenY: this.mouseY,
     };

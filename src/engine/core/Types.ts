@@ -92,6 +92,10 @@ export interface HudSnapshot {
   vehicleName: string | null;
   vehicleHealthPct: number;
   vehicleSpeedKmh: number;
+  vehicleFuelPct?: number;
+  vehicleHeadlightsOn?: boolean;
+  vehicleSirenOn?: boolean;
+  vehicleHasSiren?: boolean;
   missionTitle: string | null;
   missionObjective: string | null;
   missionTimerSec: number | null;

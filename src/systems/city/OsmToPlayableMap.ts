@@ -666,8 +666,8 @@ function buildRoadAndPedestrianNetwork(
             angle,
             preferredTypes:
               e.roadType === 'avenue'
-                ? ['sedan_classic', 'taxi_cab', 'sports_gt', 'muscle_v8']
-                : ['compact_hatch', 'pickup_4x4', 'sedan_classic', 'van_cargo'],
+                ? ['chevrolet_onix', 'toyota_hilux', 'fiat_toro', 'vw_gol']
+                : ['fiat_uno', 'vw_saveiro', 'fiat_strada', 'renault_master'],
             regionX: Math.floor(px / 800),
             regionY: Math.floor(py / 800),
           });

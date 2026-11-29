@@ -1907,8 +1907,8 @@ export class MapEditorScene extends Phaser.Scene {
         hasBalcony = arch === 'apartment_block' || arch === 'mixed_midrise';
       } else {
         category = 'residential';
-        w = arch === 'house_small' ? 22 : arch === 'house_large' ? 38 : 30;
-        d = arch === 'house_small' ? 18 : arch === 'house_large' ? 30 : 24;
+        w = arch === 'house_small' ? 28 : arch === 'house_large' ? 44 : 34;
+        d = arch === 'house_small' ? 24 : arch === 'house_large' ? 32 : 26;
         floors = arch === 'house_sobrado' ? 2 : 1;
         roofStyle = arch === 'house_sobrado' ? 'hip' : 'gable';
         hasGarage = arch === 'house_garage' || arch === 'house_large';
@@ -1916,6 +1916,15 @@ export class MapEditorScene extends Phaser.Scene {
         hasWalls = arch === 'house_walled' || arch === 'house_sobrado';
         hasBalcony = arch === 'house_sobrado';
       }
+
+      const heightPx =
+        category === 'highrise'
+          ? 38 + Math.max(0, floors - 1) * 28 + 12
+          : category === 'commercial'
+            ? 36 + Math.max(0, floors - 1) * 28 + 9
+            : category === 'public'
+              ? floors * 29 + 12
+              : floors * 28.5 + (roofStyle === 'flat_slab' ? 7 : 18);
 
       const id = `pb_man_${this.nextUid++}`;
       const placement: ProceduralBuildingPlacement = {
@@ -1927,7 +1936,7 @@ export class MapEditorScene extends Phaser.Scene {
         w,
         d,
         floors,
-        heightPx: floors * 11 + (roofStyle === 'flat_slab' ? 4 : 8),
+        heightPx: Math.round(heightPx),
         rotation: 0,
         roofStyle,
         wallColor,
@@ -1939,6 +1948,8 @@ export class MapEditorScene extends Phaser.Scene {
         hasYard,
         hasWalls,
         hasBalcony,
+        hasShutter: category === 'residential' && arch !== 'house_small',
+        hasGutter: true,
         label: preset.label,
         regionX: rx,
         regionY: ry,
@@ -2404,7 +2415,7 @@ export class MapEditorScene extends Phaser.Scene {
         this.selection = {
           kind: 'parked_car',
           index: idx,
-          specId: sp.preferredTypes[0] ?? 'sports_gt',
+          specId: sp.preferredTypes[0] ?? 'vw_gol',
           x: sp.x,
           y: sp.y,
           angle: sp.angle,

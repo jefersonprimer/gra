@@ -72,6 +72,7 @@ import {
 } from '../../systems/ProceduralWorldGenerator/ProceduralWorldTypes';
 import { DEFAULT_ROAD_CONFIG, type RoadSurfaceStyle } from '../../systems/roads/RoadConfig';
 import type { NpcSpawnBehavior, NpcSpawnKind, TileTerrainType, ZoneKind } from '../../world/districts/DistrictTypes';
+import { VEHICLE_CATALOG } from '../../systems/vehicles/VehicleCatalog';
 import { AssetBrowserPanel } from './AssetBrowserPanel';
 
 interface MapEditorUIProps {
@@ -137,10 +138,12 @@ const PROC_VEG_PRESETS: Array<{ kindId: string; label: string }> = [
   { kindId: 'tree:ipe_amarelo', label: 'Ipê Amarelo' },
   { kindId: 'tree:ipe_roxo', label: 'Ipê Roxo' },
   { kindId: 'tree:araucaria', label: 'Araucária (Pinheiro)' },
+  { kindId: 'tree:pinheiro', label: 'Pinheiro / Cipreste' },
   { kindId: 'tree:palmeira', label: 'Palmeira Imperial' },
   { kindId: 'tree:urbana_copa', label: 'Árvore Urbana' },
   { kindId: 'tree:figueira', label: 'Figueira Grande' },
   { kindId: 'bush', label: 'Arbusto' },
+  { kindId: 'hedge', label: 'Cerca Viva' },
   { kindId: 'grass_tuft', label: 'Moita de Grama' },
   { kindId: 'flower_bed', label: 'Canteiro de Flores' },
   { kindId: 'ornamental_pot', label: 'Vaso Ornamental' },
@@ -2288,13 +2291,11 @@ export function MapEditorUI({
                     onChange={(e) => gameBridge.editorUpdateSelected({ specId: e.target.value })}
                     className="w-full rounded border border-slate-700 bg-[#141923] px-2 py-1 text-xs text-slate-100"
                   >
-                    <option value="sports_gt">Esportivo GT</option>
-                    <option value="taxi_cab">Táxi</option>
-                    <option value="police_cruiser">Viatura</option>
-                    <option value="muscle_v8">Muscle V8</option>
-                    <option value="sedan_std">Sedã</option>
-                    <option value="pickup_4x4">Pickup 4×4</option>
-                    <option value="ambulance">Ambulância</option>
+                    {Object.values(VEHICLE_CATALOG).map((spec) => (
+                      <option key={spec.id} value={spec.id}>
+                        {spec.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

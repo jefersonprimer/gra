@@ -25,6 +25,7 @@ export class PedestrianSystem {
   private nextId = 1;
   private spawnTimer = 0;
   private deadTimers = new Map<string, number>();
+  private stuckTrackers = new Map<string, { lastX: number; lastY: number; timer: number }>();
 
   constructor(
     scene: Phaser.Scene,
@@ -133,6 +134,7 @@ export class PedestrianSystem {
       const distFocus = Math.hypot(p.x - focusX, p.y - focusY);
 
       if (!p.alive) {
+        this.stuckTrackers.delete(p.id);
         const t = (this.deadTimers.get(p.id) ?? 0) + dt;
         this.deadTimers.set(p.id, t);
         if (t > 12 || distFocus > 1100) {
@@ -144,19 +146,21 @@ export class PedestrianSystem {
       }
 
       if (distFocus > (p.placedId ? 2400 : 1150)) {
+        this.stuckTrackers.delete(p.id);
         p.destroy();
         this.pedestrians.splice(i, 1);
         continue;
       }
 
+      const nearbyWalls = this.regionManager.queryNearbySolidBuildings(p.x, p.y, 32);
+
       if (distFocus < 760) {
-        this.updateNearPedestrian(dt, p, playerX, playerY, allVehicles);
+        this.updateNearPedestrian(dt, p, playerX, playerY, allVehicles, nearbyWalls);
       } else if (!p.fixedGuard) {
         this.updateDistantPedestrian(dt, p);
       }
 
-      // Resolve any solid building edge touches smoothly without trapping
-      const nearbyWalls = this.regionManager.queryNearbySolidBuildings(p.x, p.y, 32);
+      // Resolve any solid building/pole edge touches smoothly without trapping
       const res = resolveCircleVsRects(p.x, p.y, p.radius, nearbyWalls);
       if (res.collided) {
         p.x += res.pushX;
@@ -197,7 +201,8 @@ export class PedestrianSystem {
     p: PedestrianEntity,
     playerX: number,
     playerY: number,
-    vehicles: VehicleEntity[]
+    vehicles: VehicleEntity[],
+    nearbyWalls: Array<{ x: number; y: number; w: number; h: number }>
   ): void {
     this.ensureRoute(p);
     if (p.chatCooldown > 0) p.chatCooldown -= dt;
@@ -209,7 +214,7 @@ export class PedestrianSystem {
       const dx = p.x - p.fleeFromX;
       const dy = p.y - p.fleeFromY;
       const len = Math.hypot(dx, dy) || 1;
-      const sep = this.computeAvoidanceVector(p, playerX, playerY, vehicles, dx / len, dy / len);
+      const sep = this.computeAvoidanceVector(p, playerX, playerY, vehicles, nearbyWalls, dx / len, dy / len);
       const vx = (dx / len) * 145 + sep.x * 55;
       const vy = (dy / len) * 145 + sep.y * 55;
       p.applyMotion(dt, vx, vy, this.map.width, this.map.height);
@@ -372,10 +377,37 @@ export class PedestrianSystem {
     const weatherSpeedMult = worldEnvironment.getNpcWeatherBehavior().walkSpeedMult;
     const desiredSpeed =
       (isCrosswalk ? Math.max(66, p.baseWalkSpeed * 1.28) : p.baseWalkSpeed) * weatherSpeedMult;
-    const avoid = this.computeAvoidanceVector(p, playerX, playerY, vehicles, dirX, dirY);
+    const avoid = this.computeAvoidanceVector(p, playerX, playerY, vehicles, nearbyWalls, dirX, dirY);
 
     if (Math.hypot(avoid.x, avoid.y) > 0.15 && !isCrosswalk) {
       p.state = 'Avoiding';
+    }
+
+    // Anti-stuck check: if pedestrian makes almost no progress while walking/crossing, sidestep or advance waypoint
+    let tracker = this.stuckTrackers.get(p.id);
+    if (!tracker) {
+      tracker = { lastX: p.x, lastY: p.y, timer: 0 };
+      this.stuckTrackers.set(p.id, tracker);
+    }
+    if (Math.hypot(p.x - tracker.lastX, p.y - tracker.lastY) < 4) {
+      tracker.timer += dt;
+      if (tracker.timer > 0.85) {
+        tracker.timer = 0;
+        if (distToTarget < 24) {
+          p.routeIndex++;
+          if (p.routeIndex >= p.routeNodeIds.length) {
+            this.assignNewRoute(p, targetNode.id);
+          }
+          return;
+        }
+        // Apply clean perpendicular sidestep around obstacle
+        avoid.x += -dirY * 1.5;
+        avoid.y += dirX * 1.5;
+      }
+    } else {
+      tracker.lastX = p.x;
+      tracker.lastY = p.y;
+      tracker.timer = 0;
     }
 
     const vx = dirX * desiredSpeed + avoid.x * 64;
@@ -388,6 +420,7 @@ export class PedestrianSystem {
     playerX: number,
     playerY: number,
     vehicles: VehicleEntity[],
+    nearbyWalls: Array<{ x: number; y: number; w: number; h: number }>,
     dirX = 0,
     dirY = 0
   ): { x: number; y: number } {
@@ -408,13 +441,24 @@ export class PedestrianSystem {
 
       // Add perpendicular tangential sidestep if obstacle blocks forward travel
       const headOn = -(nx * dirX + ny * dirY);
-      if (headOn > 0.35) {
+      if (headOn > 0.25) {
         const cross = -ny * dirX + nx * dirY;
         const side = cross >= 0 ? 1 : -1;
-        ax += -ny * side * push * 1.15;
-        ay += nx * side * push * 1.15;
+        ax += -ny * side * push * 1.35;
+        ay += nx * side * push * 1.35;
       }
     };
+
+    // Avoid small urban props (traffic lights, streetlights, hydrants, benches, trees) cleanly
+    for (let i = 0; i < nearbyWalls.length; i++) {
+      const box = nearbyWalls[i];
+      if (box.w <= 20 && box.h <= 20) {
+        const cx = box.x + box.w * 0.5;
+        const cy = box.y + box.h * 0.5;
+        const obsR = Math.max(box.w, box.h) * 0.5;
+        addRepulsionWithSidestep(cx, cy, obsR + p.radius + 11, 1.9);
+      }
+    }
 
     // Avoid other pedestrians smoothly
     const peers = this.pedGrid.queryRadius(p.x, p.y, 28);
@@ -515,6 +559,7 @@ export class PedestrianSystem {
     for (const p of this.pedestrians) p.destroy();
     this.pedestrians = [];
     this.deadTimers.clear();
+    this.stuckTrackers.clear();
   }
 
   private get randomPedCount(): number {
