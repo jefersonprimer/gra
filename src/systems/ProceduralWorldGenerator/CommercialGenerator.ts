@@ -60,9 +60,15 @@ function buildRetailBuilding(
   // Main commercial shell
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
 
-  // Storefront fascia colors by commercial subtype
+  // Storefront fascia colors & readable Brazilian signage by commercial subtype
   let fasciaColor = b.accentColor;
   let stripeColor = 0xf8fafc;
+  const fallbackNames: Record<string, string[]> = {
+    market: ['SUPERMERCADO', 'MERCADO CENTRAL', 'ATACAREJO', 'EMPORIO BRASIL'],
+    pharmacy: ['FARMACIA SAO JOAO', 'DROGARIA CENTRAL', 'FARMA VIDA'],
+    restaurant: ['CHURRASCARIA', 'PADARIA & CAFE', 'RESTAURANTE GRILL', 'PIZZARIA'],
+    shop: ['LOJA CENTRO', 'MAGAZINE SUL', 'CASA & MODA', 'MERCADINHO'],
+  };
   if (b.archetype === 'market') {
     fasciaColor = 0x16a34a;
     stripeColor = 0xfacc15;
@@ -73,44 +79,53 @@ function buildRetailBuilding(
     fasciaColor = 0xb91c1c;
     stripeColor = 0xf59e0b;
   }
+  const namePool = fallbackNames[b.archetype] ?? fallbackNames.shop;
+  const signLabel = b.label?.trim() || namePool[Math.abs(b.seed) % namePool.length];
 
   // Sidewalk apron
-  const sidewalkMat = proceduralMaterialLibrary.getSurfaceMaterial('sidewalk', 0x94a3b8, {
+  const sidewalkMat = proceduralMaterialLibrary.getSurfaceMaterial('sidewalk', 0xc7c2b9, {
     repeatX: 3,
     repeatY: 1,
   });
   addPartBox(group, w + 5, 1.0, d + 8, 0, 0.5, 3, sidewalkMat, { castShadow: false });
 
-  // Illuminated storefront sign board (letreiro / fachada comercial)
+  // Illuminated storefront sign board (letreiro / fachada comercial) clear of roof cornice & awning
+  const doorW = Math.min(17, w * 0.38);
+  const hasStripedAwning = b.archetype === 'shop' || b.archetype === 'pharmacy';
   addSignBoard(
     group,
     0,
-    groundH - 4.2,
-    d * 0.5 + 1.4,
+    groundH - 5.6,
+    d * 0.5 + 2.0,
     Math.min(w - 4, w * 0.88),
-    7.2,
+    6.8,
     fasciaColor,
-    stripeColor
+    stripeColor,
+    signLabel
   );
 
-  // Glass entrance (27.5u tall) & vitrines
-  addEntranceDoor(group, 0, d * 0.5, Math.min(17, w * 0.38), 27.5, fasciaColor, true, true, { lod });
+  // Glass entrance (27.5u tall) & vitrines (omit door canopy when building already has striped awning)
+  addEntranceDoor(group, 0, d * 0.5, doorW, 27.5, fasciaColor, !hasStripedAwning, true, { lod });
   addWindowGridOnFace(group, 'south', w, 0, groundH - 7, d * 0.5, Math.max(2, Math.floor(w / 18)), 0.78, b.seed, {
     lod,
+    excludeSpan: { center: 0, width: doorW },
   });
 
-  if (b.archetype === 'shop' || b.archetype === 'pharmacy') {
+  if (hasStripedAwning) {
     // Striped Brazilian sidewalk awning (toldo at 29.5u clearance)
     const awningMat = proceduralMaterialLibrary.getSolidMaterial(fasciaColor, { roughness: 0.62 });
     const whiteMat = proceduralMaterialLibrary.getSolidMaterial(0xf8fafc, { roughness: 0.62 });
     const awningW = w * 0.8;
-    addPartBox(group, awningW, 1.8, 9.2, 0, 29.5, d * 0.5 + 4.6, awningMat, { rotX: 0.22 });
+    const tilt = 0.22;
+    addPartBox(group, awningW, 1.8, 9.2, 0, 29.5, d * 0.5 + 4.6, awningMat, { rotX: tilt });
     if (lod === 'near') {
       const stripes = Math.max(3, Math.floor(awningW / 8));
+      const normalOffY = Math.cos(tilt) * 0.75;
+      const normalOffZ = Math.sin(tilt) * 0.75;
       for (let i = 0; i < stripes; i++) {
         const sx = -awningW * 0.42 + (i / Math.max(1, stripes - 1)) * awningW * 0.84;
-        addPartBox(group, 2.4, 2.0, 9.3, sx, 29.6, d * 0.5 + 4.6, whiteMat, {
-          rotX: 0.22,
+        addPartBox(group, 2.4, 0.9, 9.3, sx, 29.5 + normalOffY, d * 0.5 + 4.6 + normalOffZ, whiteMat, {
+          rotX: tilt,
           castShadow: false,
         });
       }
@@ -118,15 +133,15 @@ function buildRetailBuilding(
   }
 
   if (b.archetype === 'pharmacy') {
-    // Glowing green pharmacy cross totem
+    // Glowing green pharmacy cross totem (distinct arm depths to prevent intersection flicker)
     const crossMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
       0x10b981,
       0x10b981,
       0.12,
       1.65
     );
-    addPartBox(group, 1.8, 7.2, 1.4, w * 0.38, h + 4.5, d * 0.5 + 1.4, crossMat);
-    addPartBox(group, 7.2, 1.8, 1.4, w * 0.38, h + 4.5, d * 0.5 + 1.4, crossMat);
+    addPartBox(group, 1.8, 7.2, 1.3, w * 0.38, h + 4.5, d * 0.5 + 1.4, crossMat);
+    addPartBox(group, 7.2, 1.8, 1.7, w * 0.38, h + 4.5, d * 0.5 + 1.4, crossMat);
   }
 
   if (b.archetype === 'restaurant' && lod === 'near') {
@@ -199,7 +214,17 @@ function buildGasStation(
   const storeZ = -d * 0.5 + storeD * 0.5 + 2;
   const storeMat = proceduralMaterialLibrary.getSurfaceMaterial('wall', 0xf1f5f9);
   addPartBox(group, storeW, storeH, storeD, 0, storeH * 0.5 + 0.8, storeZ, storeMat);
-  addSignBoard(group, 0, storeH - 4.0, storeZ + storeD * 0.5 + 1.2, storeW * 0.82, 5.8, brandColor, trimColor);
+  addSignBoard(
+    group,
+    0,
+    storeH - 4.4,
+    storeZ + storeD * 0.5 + 1.8,
+    storeW * 0.82,
+    6.0,
+    brandColor,
+    trimColor,
+    b.label?.trim() || 'POSTO CENTRAL'
+  );
   addEntranceDoor(group, 0, storeZ + storeD * 0.5, 14, 27.0, brandColor, true, true, { lod });
 
   // High cantilevered fuel canopy (y = 50u so 37u trucks clear comfortably!)
@@ -283,7 +308,17 @@ function buildWorkshopOrWarehouse(
   }
 
   if (isWorkshop) {
-    addSignBoard(group, 0, h - 4.5, d * 0.5 + 1.4, w * 0.76, 5.5, 0x1e293b, 0xf97316);
+    addSignBoard(
+      group,
+      0,
+      h - 4.8,
+      d * 0.5 + 1.8,
+      w * 0.76,
+      5.8,
+      0x1e293b,
+      0xf97316,
+      b.label?.trim() || 'AUTO MECANICA'
+    );
     if (lod === 'near') {
       const tireMat = proceduralMaterialLibrary.getSolidMaterial(0x0f172a, { roughness: 0.9 });
       addPartCylinder(group, 2.6, 6.4, w * 0.42, 3.2, d * 0.5 + 3.4, tireMat);
@@ -332,10 +367,20 @@ function buildDealership(
   // Glass showroom
   addPartBox(group, w, h, d * 0.78, 0, h * 0.5, -d * 0.08, glassMat);
   addPartBox(group, w + 3.0, 3.8, d * 0.82, 0, h + 1.5, -d * 0.08, frameMat);
-  addSignBoard(group, 0, h + 1.5, d * 0.34, w * 0.68, 6.4, 0x0f172a, 0x38bdf8);
+  addSignBoard(
+    group,
+    0,
+    h + 1.6,
+    d * 0.33 + 1.8,
+    w * 0.68,
+    6.6,
+    0x0f172a,
+    0x38bdf8,
+    b.label?.trim() || 'VEICULOS SEMINOVOS'
+  );
 
   if (lod === 'near') {
     addEntranceDoor(group, 0, d * 0.31, 17, 28, 0x38bdf8, false, true, { lod });
-    addPartBox(group, 18, 2.0, 10, -w * 0.24, 1.4, d * 0.44, frameMat, { castShadow: false });
+    addPartBox(group, 18, 2.0, 10, -w * 0.24, 1.4, d * 0.48, frameMat, { castShadow: false });
   }
 }

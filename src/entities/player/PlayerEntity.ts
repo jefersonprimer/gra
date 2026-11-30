@@ -20,6 +20,7 @@ import type { VehicleEntity } from '../vehicle/VehicleEntity';
 export interface PlayerFootOptions {
   sprintHeld?: boolean;
   jumpJustPressed?: boolean;
+  aimAtCursor?: boolean;
   queryWalls?: (x: number, y: number, radius: number) => Rect[];
 }
 
@@ -177,9 +178,22 @@ export class PlayerEntity {
       }
 
       const prevAngle = this.angle;
-      const targetAngle = Math.atan2(aimWorldY - this.y, aimWorldX - this.x);
-      this.angle = targetAngle;
-      const diff = Phaser.Math.Angle.Wrap(targetAngle - prevAngle);
+      const aimAtCursor = Boolean(options?.aimAtCursor);
+      if (aimAtCursor) {
+        const dx = aimWorldX - this.x;
+        const dy = aimWorldY - this.y;
+        if (dx * dx + dy * dy > 0.0001) {
+          this.angle = Math.atan2(dy, dx);
+        }
+      } else if (hasMove) {
+        const moveTargetAngle = Math.atan2(moveY, moveX);
+        this.angle = Phaser.Math.Angle.RotateTo(
+          prevAngle,
+          moveTargetAngle,
+          Math.min(Math.PI, 16 * dt)
+        );
+      }
+      const diff = Phaser.Math.Angle.Wrap(this.angle - prevAngle);
       this.turnRate = dt > 0.001 ? diff / dt : 0;
 
       moving = hasMove;
@@ -285,9 +299,9 @@ export class PlayerEntity {
         return {
           id: this.id,
           archetypeId: this.archetypeId,
-          x: this.currentVehicle.x - Math.cos(this.currentVehicle.angle) * 4.2,
-          y: this.currentVehicle.y - Math.sin(this.currentVehicle.angle) * 4.2,
-          zHeight: 1.6,
+          x: this.currentVehicle.x - Math.cos(this.currentVehicle.angle) * 4.4,
+          y: this.currentVehicle.y - Math.sin(this.currentVehicle.angle) * 4.4,
+          zHeight: 1.35,
           angle: this.currentVehicle.angle,
           animId: 'sit',
           animTimeScale: 1.0,

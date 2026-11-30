@@ -16,15 +16,15 @@ interface RegionChunk {
 let nextRegionInstanceId = 1;
 
 const TERRAIN_COLORS: Record<TileTerrainType, string> = {
-  empty: '#1a1e26',
-  grass: '#365334',
-  sidewalk: '#747b84',
-  road: '#262a31',
-  avenue: '#1f232a',
-  crosswalk: '#242830',
-  plaza: '#8a8478',
-  parking: '#2d3138',
-  water: '#1e4e79',
+  empty: '#457a38',
+  grass: '#48823c',
+  sidewalk: '#beb8af',
+  road: '#2d3036',
+  avenue: '#272a30',
+  crosswalk: '#2b2e34',
+  plaza: '#a49d92',
+  parking: '#3a3f47',
+  water: '#206f96',
 };
 
 /**
@@ -277,6 +277,8 @@ export class RegionManager {
 
     const hasOsm = Boolean(this.map.osmVectorBase);
 
+    const has3DWorld = Boolean(this.map.proceduralWorld);
+
     // 1. Base sidewalk/urban concrete, OSM vector city, or terrainGrid tiles
     if (this.map.terrainGrid && this.map.gridCols && this.map.gridRows && this.map.tileSize) {
       const ts = this.map.tileSize;
@@ -291,9 +293,9 @@ export class RegionManager {
         renderOsmBundleToCanvas(ctx, this.map.osmVectorBase, ox, oy, size, size, {
           drawBackground: true,
           drawMetricGrid: false,
-          drawBuildings: true,
-          drawLabels: true,
-          drawPois: true,
+          drawBuildings: !has3DWorld,
+          drawLabels: !has3DWorld,
+          drawPois: !has3DWorld,
           curbPaddingPx: 6,
           layerVisibility: this.map.osmLayerVisibility,
           roadLod: 'high',
@@ -301,7 +303,7 @@ export class RegionManager {
           roadOverrides: this.map.roadOverrides,
         });
       } else {
-        ctx.fillStyle = '#181c23';
+        ctx.fillStyle = '#457a38';
         ctx.fillRect(0, 0, size, size);
       }
 
@@ -387,9 +389,9 @@ export class RegionManager {
       renderOsmBundleToCanvas(ctx, this.map.osmVectorBase, ox, oy, size, size, {
         drawBackground: true,
         drawMetricGrid: false,
-        drawBuildings: true,
-        drawLabels: true,
-        drawPois: true,
+        drawBuildings: !has3DWorld,
+        drawLabels: !has3DWorld,
+        drawPois: !has3DWorld,
         curbPaddingPx: 6,
         layerVisibility: this.map.osmLayerVisibility,
         roadLod: 'high',
@@ -471,6 +473,10 @@ export class RegionManager {
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 2;
         ctx.strokeRect(bx + 4, by + 4, b.w - 8, b.h - 8);
+        continue;
+      }
+
+      if (has3DWorld) {
         continue;
       }
 

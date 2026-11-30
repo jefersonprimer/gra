@@ -173,7 +173,7 @@ export function PauseMenu({
           <span>Mouse + Clique: Mirar e atirar</span>
           <span>Q / Scroll: Trocar arma</span>
           <span>R: Render-se · F: Assaltar / Buzina</span>
-          <span>M: Mapa &amp; GPS · Espaço: Drift · ESC: Pausar</span>
+          <span>M: Mapa · T: Clima · Espaço: Drift · ESC: Pausar</span>
         </div>
       </div>
 

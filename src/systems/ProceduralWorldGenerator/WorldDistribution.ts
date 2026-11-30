@@ -381,7 +381,7 @@ export class ProceduralWorldDistribution {
           }
         }
       }
-      const candidates = roadSegGrid.queryRadius(x, y, 56 + extraPad);
+      const candidates = roadSegGrid.queryRadius(x, y, 96 + extraPad);
       for (const seg of candidates) {
         const rad = seg.halfWidth + extraPad;
         if (distToSegSq(x, y, seg.ax, seg.ay, seg.bx, seg.by) <= rad * rad) {
@@ -471,8 +471,17 @@ export class ProceduralWorldDistribution {
           const bairro = resolveBairro(obb.cx, obb.cy);
           if (!isInScope(obb.cx, obb.cy, bairro)) continue;
 
-          const nearbyPois = poiIndex.queryRadius(obb.cx, obb.cy, Math.max(obb.w, obb.d) * 0.65 + 24);
+          const nearbyPois = poiIndex.queryRadius(obb.cx, obb.cy, Math.max(obb.w, obb.d) * 0.65 + 28);
           const { category, archetype } = this.classifyOsmBuilding(osmB, nearbyPois, obb.w, obb.d, rng);
+          // Boost compact OSM footprints so houses/buildings have commanding 3D proportions vs vehicles
+          const minW = category === 'highrise' ? 56 : category === 'public' ? 54 : category === 'commercial' ? 46 : 42;
+          const minD = category === 'highrise' ? 42 : category === 'public' ? 40 : category === 'commercial' ? 36 : 34;
+          let scaledW = Math.min(180, Math.max(minW, obb.w * 1.28));
+          let scaledD = Math.min(180, Math.max(minD, obb.d * 1.28));
+          if (isOnRoad(obb.cx, obb.cy, Math.min(scaledW, scaledD) * 0.42)) {
+            scaledW = Math.max(24, obb.w);
+            scaledD = Math.max(22, obb.d);
+          }
           const bSeed = Math.floor(rng() * 100000);
           const built = this.createBuildingPlacement(
             `pb_osm_${osmB.id}_${uidCounter++}`,
@@ -481,8 +490,8 @@ export class ProceduralWorldDistribution {
             archetype,
             obb.cx,
             obb.cy,
-            obb.w,
-            obb.d,
+            scaledW,
+            scaledD,
             obb.angle,
             osmB.levels,
             osmB.name ?? nearbyPois[0]?.name ?? undefined,
@@ -651,11 +660,11 @@ export class ProceduralWorldDistribution {
           while (normAngle > Math.PI * 0.5) normAngle -= Math.PI;
           while (normAngle < -Math.PI * 0.5) normAngle += Math.PI;
 
-          for (let along = 28; along < segLen - 28; along += 64 + rng() * 18) {
+          for (let along = 36; along < segLen - 36; along += 86 + rng() * 22) {
             for (const side of [-1, 1] as const) {
-              if (rng() < 0.18) continue; // organic lot gaps & yards
-              const probeX = seg.ax + dx * along + nx * (seg.halfWidth + 28) * side;
-              const probeY = seg.ay + dy * along + ny * (seg.halfWidth + 28) * side;
+              if (rng() < 0.14) continue; // natural corner gardens & driveways
+              const probeX = seg.ax + dx * along + nx * (seg.halfWidth + 38) * side;
+              const probeY = seg.ay + dy * along + ny * (seg.halfWidth + 38) * side;
               const bairro = resolveBairro(probeX, probeY);
               if (!isInScope(probeX, probeY, bairro)) continue;
 
@@ -665,112 +674,112 @@ export class ProceduralWorldDistribution {
 
               let category: BuildingCategory = 'residential';
               let archetype: BuildingArchetype = 'house_medium';
-              let w = 32;
-              let d = 24;
+              let w = 54;
+              let d = 42;
               let levels = 1;
 
-              if (isDowntown && roll < 0.34) {
+              if (isDowntown && roll < 0.36) {
                 category = 'highrise';
                 const hrRoll = rng();
                 if (hrRoll < 0.35) {
                   archetype = 'apartment_block';
-                  w = 46 + rng() * 18;
-                  d = 34 + rng() * 12;
+                  w = 66 + rng() * 26;
+                  d = 48 + rng() * 16;
                   levels = 4 + Math.floor(rng() * 12); // 4 to 15 floors
                 } else if (hrRoll < 0.65) {
                   archetype = 'commercial_tower';
-                  w = 44 + rng() * 16;
-                  d = 34 + rng() * 12;
+                  w = 64 + rng() * 24;
+                  d = 46 + rng() * 16;
                   levels = 5 + Math.floor(rng() * 10); // 5 to 14 floors
                 } else if (hrRoll < 0.85) {
                   archetype = 'office_building';
-                  w = 42 + rng() * 16;
-                  d = 32 + rng() * 10;
+                  w = 62 + rng() * 22;
+                  d = 44 + rng() * 14;
                   levels = 4 + Math.floor(rng() * 9); // 4 to 12 floors
                 } else {
                   archetype = 'mixed_midrise';
-                  w = 40 + rng() * 12;
-                  d = 32 + rng() * 8;
+                  w = 58 + rng() * 18;
+                  d = 42 + rng() * 12;
                   levels = 3 + Math.floor(rng() * 3); // 3 to 5 floors
                 }
-              } else if ((isDowntown && roll < 0.72) || (!isDowntown && roll < 0.14)) {
+              } else if ((isDowntown && roll < 0.74) || (!isDowntown && roll < 0.16)) {
                 category = 'commercial';
                 const cRoll = rng();
                 if (cRoll < 0.28) {
                   archetype = 'shop';
-                  w = 30 + rng() * 10;
-                  d = 24 + rng() * 6;
+                  w = 48 + rng() * 14;
+                  d = 38 + rng() * 8;
                 } else if (cRoll < 0.44) {
                   archetype = 'restaurant';
-                  w = 34 + rng() * 10;
-                  d = 26 + rng() * 6;
+                  w = 54 + rng() * 14;
+                  d = 40 + rng() * 8;
                 } else if (cRoll < 0.58) {
                   archetype = 'pharmacy';
-                  w = 28 + rng() * 8;
-                  d = 24 + rng() * 6;
+                  w = 48 + rng() * 10;
+                  d = 38 + rng() * 8;
                 } else if (cRoll < 0.72) {
                   archetype = 'market';
-                  w = 44 + rng() * 14;
-                  d = 32 + rng() * 10;
+                  w = 68 + rng() * 18;
+                  d = 46 + rng() * 12;
                 } else if (cRoll < 0.84) {
                   archetype = 'workshop';
-                  w = 38 + rng() * 10;
-                  d = 28 + rng() * 8;
+                  w = 58 + rng() * 14;
+                  d = 42 + rng() * 10;
                 } else if (cRoll < 0.92) {
                   archetype = 'dealership';
-                  w = 44 + rng() * 10;
-                  d = 32 + rng() * 8;
+                  w = 66 + rng() * 16;
+                  d = 44 + rng() * 10;
                   levels = 2;
                 } else {
                   archetype = 'warehouse';
-                  w = 46 + rng() * 14;
-                  d = 34 + rng() * 10;
+                  w = 70 + rng() * 20;
+                  d = 48 + rng() * 12;
                 }
               } else {
                 category = 'residential';
                 const rRoll = rng();
                 if (rRoll < 0.16) {
                   archetype = 'house_small';
-                  w = 26 + rng() * 6;
-                  d = 22 + rng() * 5;
+                  w = 42 + rng() * 8;
+                  d = 34 + rng() * 6;
                 } else if (rRoll < 0.34) {
                   archetype = 'house_medium';
-                  w = 30 + rng() * 8;
-                  d = 24 + rng() * 6;
+                  w = 50 + rng() * 12;
+                  d = 40 + rng() * 8;
                 } else if (rRoll < 0.48) {
                   archetype = 'house_large';
-                  w = 38 + rng() * 10;
-                  d = 28 + rng() * 8;
+                  w = 62 + rng() * 16;
+                  d = 48 + rng() * 8;
                 } else if (rRoll < 0.64) {
                   archetype = 'house_sobrado';
-                  w = 32 + rng() * 8;
-                  d = 25 + rng() * 7;
+                  w = 56 + rng() * 12;
+                  d = 44 + rng() * 8;
                   levels = 2;
                 } else if (rRoll < 0.78) {
                   archetype = 'house_garage';
-                  w = 34 + rng() * 8;
-                  d = 25 + rng() * 6;
+                  w = 58 + rng() * 12;
+                  d = 42 + rng() * 8;
                 } else if (rRoll < 0.9) {
                   archetype = 'house_walled';
-                  w = 32 + rng() * 7;
-                  d = 25 + rng() * 6;
+                  w = 58 + rng() * 16;
+                  d = 46 + rng() * 10;
                 } else {
                   archetype = 'house_yard';
-                  w = 34 + rng() * 8;
-                  d = 26 + rng() * 6;
+                  w = 62 + rng() * 14;
+                  d = 48 + rng() * 10;
                 }
               }
 
               if (!categoryAllowed(category)) continue;
 
-              const cx = seg.ax + dx * along + nx * (seg.halfWidth + 16 + d * 0.54) * side;
-              const cy = seg.ay + dy * along + ny * (seg.halfWidth + 16 + d * 0.54) * side;
+              const cx = seg.ax + dx * along + nx * (seg.halfWidth + 22 + d * 0.52) * side;
+              const cy = seg.ay + dy * along + ny * (seg.halfWidth + 22 + d * 0.52) * side;
 
-              if (cx < 32 || cy < 32 || cx > map.width - 32 || cy > map.height - 32) continue;
+              if (cx < 40 || cy < 40 || cx > map.width - 40 || cy > map.height - 40) continue;
               const checkRad = Math.max(w, d) * 0.52;
               if (isOnWater(cx, cy) || isInParkOrPlaza(cx, cy)) continue;
-              if (isOnRoad(cx, cy, checkRad + 3)) continue;
-              if (isInsideBuilding(cx, cy, checkRad + 4)) continue;
+              if (isOnRoad(cx, cy, checkRad + 6)) continue;
+              if (isInsideBuilding(cx, cy, checkRad + 6)) continue;
 
               const bSeed = Math.floor(rng() * 100000);
               const built = this.createBuildingPlacement(
@@ -940,7 +949,7 @@ export class ProceduralWorldDistribution {
       }
 
       // 4b. Sidewalk trees & ornamental planters along roads (arborização urbana)
-      const treeSpacing = Math.max(95, Math.round(170 / vegMult));
+      const treeSpacing = Math.max(82, Math.round(138 / vegMult));
       let segAcc = 0;
       for (const seg of roadSegs) {
         if (seg.category === 'service' || seg.category === 'pedestrian') continue;
@@ -951,27 +960,28 @@ export class ProceduralWorldDistribution {
         const nx = -dy;
         const ny = dx;
 
+        const isAvenue = seg.category === 'highway' || seg.category === 'arterial';
         for (let d = 28; d < len - 24; d += treeSpacing) {
           segAcc++;
           const side = segAcc % 2 === 0 ? 1 : -1;
-          const offset = seg.halfWidth + 11;
+          const offset = seg.halfWidth + 13;
           const px = seg.ax + dx * d + nx * offset * side;
           const py = seg.ay + dy * d + ny * offset * side;
           const bairro = resolveBairro(px, py);
           if (!isInScope(px, py, bairro)) continue;
 
-          const species = this.pickTreeSpecies(false, rng);
+          const species = isAvenue && rng() < 0.52 ? 'palmeira' : this.pickTreeSpecies(false, rng);
           const rx = Math.floor(px / regionSize);
           const ry = Math.floor(py / regionSize);
-          if (rng() < 0.78) {
+          if (rng() < 0.82) {
             tryAddVeg({
               id: `veg_st_${uidCounter++}`,
               kind: 'tree',
               species,
               x: px,
               y: py,
-              scale: 0.72 + rng() * 0.36,
-              heightScale: 0.85 + rng() * 0.3,
+              scale: 0.78 + rng() * 0.36,
+              heightScale: 0.88 + rng() * 0.3,
               rotation: rng() * Math.PI * 2,
               tintColor: this.pickCanopyTint(species, rng),
               densityWeight: 1,
@@ -987,7 +997,7 @@ export class ProceduralWorldDistribution {
               kind: 'ornamental_pot',
               x: px,
               y: py,
-              scale: 0.9 + rng() * 0.25,
+              scale: 0.95 + rng() * 0.25,
               heightScale: 1,
               rotation: Math.atan2(dy, dx),
               tintColor: 0x16a34a,
@@ -1002,28 +1012,33 @@ export class ProceduralWorldDistribution {
         }
       }
 
-      // 4c. Ambient open-lot grass tufts & bushes so vacant terrain looks natural
-      const step = Math.max(115, Math.round(190 / vegMult));
+      // 4c. Coherent inner-block pocket groves, landscaped clearings & natural groundcover
+      // Eliminates large empty green voids while preserving walkable pockets & zero road overlaps
+      const step = Math.max(76, Math.round(112 / vegMult));
       const scopeBounds = this.getScopeScanBounds(map, opts, regionSize);
       for (let y = scopeBounds.minY + 40; y < scopeBounds.maxY - 40; y += step) {
         for (let x = scopeBounds.minX + 40; x < scopeBounds.maxX - 40; x += step) {
-          const jx = x + (rng() - 0.5) * step * 0.65;
-          const jy = y + (rng() - 0.5) * step * 0.65;
+          const jx = x + (rng() - 0.5) * step * 0.58;
+          const jy = y + (rng() - 0.5) * step * 0.58;
           const bairro = resolveBairro(jx, jy);
           if (!isInScope(jx, jy, bairro)) continue;
+          if (isOnWater(jx, jy) || isOnRoad(jx, jy, 14) || isInsideBuilding(jx, jy, 10)) continue;
+
           const rx = Math.floor(jx / regionSize);
           const ry = Math.floor(jy / regionSize);
           const roll = rng();
-          if (roll < 0.26) {
-            const species = this.pickTreeSpecies(false, rng);
-            tryAddVeg({
+
+          if (roll < 0.44) {
+            // Layered urban pocket grove: anchor canopy tree + 2..3 understory bushes/tufts/flowers
+            const species = this.pickTreeSpecies(rng() < 0.25, rng);
+            const treeOk = tryAddVeg({
               id: `veg_lot_${uidCounter++}`,
               kind: 'tree',
               species,
               x: jx,
               y: jy,
-              scale: 0.75 + rng() * 0.45,
-              heightScale: 0.85 + rng() * 0.3,
+              scale: 0.85 + rng() * 0.52,
+              heightScale: 0.88 + rng() * 0.36,
               rotation: rng() * Math.PI * 2,
               tintColor: this.pickCanopyTint(species, rng),
               densityWeight: 1,
@@ -1033,34 +1048,82 @@ export class ProceduralWorldDistribution {
               seed: Math.floor(rng() * 100000),
               solid: true,
             });
-          } else if (roll < 0.58) {
+            if (treeOk) {
+              const underCount = 2 + Math.floor(rng() * 2);
+              for (let k = 0; k < underCount; k++) {
+                const ang = rng() * Math.PI * 2;
+                const rad = 11 + rng() * 18;
+                const ux = jx + Math.cos(ang) * rad;
+                const uy = jy + Math.sin(ang) * rad;
+                const uRoll = rng();
+                tryAddVeg({
+                  id: `veg_u_${uidCounter++}`,
+                  kind: uRoll < 0.45 ? 'bush' : uRoll < 0.82 ? 'grass_tuft' : 'flower_bed',
+                  x: ux,
+                  y: uy,
+                  scale: 0.78 + rng() * 0.52,
+                  heightScale: 0.85 + rng() * 0.35,
+                  rotation: rng() * Math.PI * 2,
+                  tintColor:
+                    uRoll < 0.82
+                      ? rng() < 0.5
+                        ? 0x2f855a
+                        : 0x3f8f29
+                      : [0xf43f5e, 0xfacc15, 0xa855f7, 0xf97316][Math.floor(rng() * 4)],
+                  densityWeight: 0.4,
+                  bairro,
+                  regionX: rx,
+                  regionY: ry,
+                  seed: Math.floor(rng() * 100000),
+                  solid: false,
+                });
+              }
+            }
+          } else if (roll < 0.74) {
             tryAddVeg({
               id: `veg_lg_${uidCounter++}`,
               kind: 'grass_tuft',
               x: jx,
               y: jy,
-              scale: 0.8 + rng() * 0.5,
-              heightScale: 0.8 + rng() * 0.4,
+              scale: 0.9 + rng() * 0.55,
+              heightScale: 0.85 + rng() * 0.4,
               rotation: rng() * Math.PI * 2,
               tintColor: rng() < 0.5 ? 0x4d9b42 : 0x3f8f29,
-              densityWeight: 0.3,
+              densityWeight: 0.35,
               bairro,
               regionX: rx,
               regionY: ry,
               seed: Math.floor(rng() * 100000),
               solid: false,
             });
-          } else if (roll < 0.74) {
+          } else if (roll < 0.92) {
             tryAddVeg({
               id: `veg_lb_${uidCounter++}`,
               kind: 'bush',
               x: jx,
               y: jy,
-              scale: 0.7 + rng() * 0.5,
-              heightScale: 0.9,
+              scale: 0.8 + rng() * 0.55,
+              heightScale: 0.92,
               rotation: rng() * Math.PI * 2,
-              tintColor: 0x2f855a,
-              densityWeight: 0.5,
+              tintColor: rng() < 0.5 ? 0x2f855a : 0x228b22,
+              densityWeight: 0.55,
+              bairro,
+              regionX: rx,
+              regionY: ry,
+              seed: Math.floor(rng() * 100000),
+              solid: false,
+            });
+          } else {
+            tryAddVeg({
+              id: `veg_lf_${uidCounter++}`,
+              kind: 'flower_bed',
+              x: jx,
+              y: jy,
+              scale: 0.9 + rng() * 0.4,
+              heightScale: 1,
+              rotation: rng() * Math.PI * 2,
+              tintColor: [0xf43f5e, 0xfacc15, 0xa855f7, 0xf97316][Math.floor(rng() * 4)],
+              densityWeight: 0.45,
               bairro,
               regionX: rx,
               regionY: ry,
@@ -1071,10 +1134,10 @@ export class ProceduralWorldDistribution {
         }
       }
 
-      // 4d. Residential lot gardens (hedges, bushes, flower beds, and yard trees near houses)
+      // 4d. Residential lot gardens (hedges, bushes, flower beds, and backyard/corner shade trees)
       for (const b of buildings) {
         if (b.category !== 'residential' || !isInScope(b.x, b.y, b.bairro)) continue;
-        if (!b.hasYard && !b.hasWalls && rng() > 0.42) continue;
+        if (!b.hasYard && !b.hasWalls && rng() > 0.55) continue;
 
         const sin = Math.sin(b.rotation);
         const cos = Math.cos(b.rotation);
@@ -1085,17 +1148,18 @@ export class ProceduralWorldDistribution {
         const rx = b.regionX;
         const ry = b.regionY;
 
-        if (rng() < 0.65) {
+        // Front ornamental hedge or flower bed inside property line
+        if (rng() < 0.8) {
           const sideSign = rng() < 0.5 ? 1 : -1;
-          const fx = b.x + rightX * (b.w * 0.34 * sideSign) + frontX * (b.d * 0.5 + 4);
-          const fy = b.y + rightY * (b.w * 0.34 * sideSign) + frontY * (b.d * 0.5 + 4);
+          const fx = b.x + rightX * (b.w * 0.34 * sideSign) + frontX * (b.d * 0.5 + 6);
+          const fy = b.y + rightY * (b.w * 0.34 * sideSign) + frontY * (b.d * 0.5 + 6);
           tryAddVeg({
             id: `veg_h_${uidCounter++}`,
-            kind: rng() < 0.6 ? 'hedge' : 'flower_bed',
+            kind: rng() < 0.55 ? 'hedge' : 'flower_bed',
             x: fx,
             y: fy,
-            scale: 0.72 + rng() * 0.28,
-            heightScale: 0.9,
+            scale: 0.78 + rng() * 0.32,
+            heightScale: 0.95,
             rotation: b.rotation,
             tintColor: rng() < 0.5 ? 0x166534 : 0x15803d,
             densityWeight: 0.45,
@@ -1105,6 +1169,34 @@ export class ProceduralWorldDistribution {
             seed: Math.floor(rng() * 100000),
             solid: false,
           });
+        }
+
+        // Corner shade/palm tree inside residential yard
+        if ((b.hasYard || b.hasWalls) && rng() < 0.65) {
+          const cornerSign = rng() < 0.5 ? 1 : -1;
+          const backSign = rng() < 0.68 ? -1 : 1;
+          const tx = b.x + rightX * (b.w * 0.62 * cornerSign) + frontX * (b.d * 0.46 * backSign);
+          const ty = b.y + rightY * (b.w * 0.62 * cornerSign) + frontY * (b.d * 0.46 * backSign);
+          if (!isOnRoad(tx, ty, 14) && !isInsideBuilding(tx, ty, 8)) {
+            const species = rng() < 0.35 ? 'palmeira' : this.pickTreeSpecies(false, rng);
+            tryAddVeg({
+              id: `veg_yt_${uidCounter++}`,
+              kind: 'tree',
+              species,
+              x: tx,
+              y: ty,
+              scale: 0.72 + rng() * 0.3,
+              heightScale: 0.85 + rng() * 0.28,
+              rotation: rng() * Math.PI * 2,
+              tintColor: this.pickCanopyTint(species, rng),
+              densityWeight: 0.9,
+              bairro: b.bairro,
+              regionX: rx,
+              regionY: ry,
+              seed: Math.floor(rng() * 100000),
+              solid: true,
+            });
+          }
         }
       }
     }
@@ -1257,8 +1349,8 @@ export class ProceduralWorldDistribution {
 
         for (let d = 24; d < len - 18; d += lightSpacing) {
           const side = (roadIdx + Math.floor(d / lightSpacing)) % 2 === 0 ? 1 : -1;
-          const curbx = seg.ax + dx * d + nx * (seg.halfWidth + 7) * side;
-          const curby = seg.ay + dy * d + ny * (seg.halfWidth + 7) * side;
+          const curbx = seg.ax + dx * d + nx * (seg.halfWidth + 10) * side;
+          const curby = seg.ay + dy * d + ny * (seg.halfWidth + 10) * side;
           const bairro = resolveBairro(curbx, curby);
           if (!isInScope(curbx, curby, bairro)) continue;
           const rx = Math.floor(curbx / regionSize);
@@ -1280,12 +1372,12 @@ export class ProceduralWorldDistribution {
               solid: true,
             });
 
-            // Trash bin or hydrant or power box nearby
+            // Trash bin, bench, hydrant, power box, or bus shelter along sidewalk
             const roll = rng();
             const propX = curbx + dx * 12;
             const propY = curby + dy * 12;
             if (!isOnRoad(propX, propY, 1)) {
-              if (roll < 0.28) {
+              if (roll < 0.3) {
                 pushUrban({
                   id: `uo_bin_${uidCounter++}`,
                   kind: 'trash_bin',
@@ -1299,7 +1391,7 @@ export class ProceduralWorldDistribution {
                   seed: uidCounter,
                   solid: false,
                 });
-              } else if (roll < 0.42) {
+              } else if (roll < 0.44) {
                 pushUrban({
                   id: `uo_hyd_${uidCounter++}`,
                   kind: 'hydrant',
@@ -1313,7 +1405,21 @@ export class ProceduralWorldDistribution {
                   seed: uidCounter,
                   solid: true,
                 });
-              } else if (roll < 0.5) {
+              } else if (roll < 0.56) {
+                pushUrban({
+                  id: `uo_sbench_${uidCounter++}`,
+                  kind: 'bench',
+                  x: propX,
+                  y: propY,
+                  rotation: dirAngle + (side > 0 ? Math.PI : 0),
+                  scale: 1,
+                  bairro,
+                  regionX: rx,
+                  regionY: ry,
+                  seed: uidCounter,
+                  solid: true,
+                });
+              } else if (roll < 0.64) {
                 pushUrban({
                   id: `uo_pwr_${uidCounter++}`,
                   kind: 'power_box',
@@ -1327,7 +1433,7 @@ export class ProceduralWorldDistribution {
                   seed: uidCounter,
                   solid: true,
                 });
-              } else if (roll < 0.56 && (seg.category === 'arterial' || seg.category === 'highway')) {
+              } else if (roll < 0.71 && (seg.category === 'arterial' || seg.category === 'highway')) {
                 pushUrban({
                   id: `uo_bus_${uidCounter++}`,
                   kind: 'bus_shelter',

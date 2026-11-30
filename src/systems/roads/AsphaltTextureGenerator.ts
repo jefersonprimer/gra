@@ -18,13 +18,13 @@ function clampByte(n: number): number {
 
 /**
  * Generates seamless tileable procedural asphalt & road surface textures with zero external assets.
- * All speckles, pebbles, blotches, and cracks wrap toroidally across edges to eliminate seams.
+ * Upgraded to 512px with fine multi-scale stone aggregate, mineral variation, and natural weathering.
  */
 export function generateAsphaltTextureCanvas(
   surface: RoadSurfaceStyle,
   config: RoadGenerationConfig
 ): HTMLCanvasElement | null {
-  const size = 256;
+  const size = 512;
   const canvas = makeOffscreenCanvas(size, size);
   if (!canvas) return null;
   const ctx = canvas.getContext('2d');
@@ -41,26 +41,24 @@ export function generateAsphaltTextureCanvas(
   const rng = createSeededRng(config.seed + surfaceSeedOffset[surface]);
 
   const baseRgb: Record<RoadSurfaceStyle, [number, number, number]> = {
-    asphalt: [32, 36, 44],
-    aged_asphalt: [42, 46, 54],
-    concrete: [92, 97, 106],
-    paving_stones: [74, 78, 86],
-    unpaved: [86, 68, 54],
-    dirt: [92, 66, 48],
+    asphalt: [42, 45, 50],
+    aged_asphalt: [49, 52, 57],
+    concrete: [118, 121, 126],
+    paving_stones: [88, 90, 96],
+    unpaved: [114, 86, 62],
+    dirt: [118, 82, 54],
   };
   const [br, bg, bb] = baseRgb[surface];
 
-  // Pixel-level coherent multi-octave micro-granulation & aggregate stone noise
   const img = ctx.createImageData(size, size);
   const data = img.data;
   const grainAmp =
     surface === 'concrete'
-      ? 9 + config.asphaltGrain * 10
+      ? 11 + config.asphaltGrain * 12
       : surface === 'unpaved' || surface === 'dirt'
-        ? 14 + config.asphaltGrain * 18
-        : 10 + config.asphaltGrain * 18;
+        ? 18 + config.asphaltGrain * 20
+        : 14 + config.asphaltGrain * 22;
 
-  // Coarse tonal field (periodic trig + deterministic jitter so it tiles seamlessly!)
   const p1 = rng() * Math.PI * 2;
   const p2 = rng() * Math.PI * 2;
   const p3 = rng() * Math.PI * 2;
@@ -72,23 +70,26 @@ export function generateAsphaltTextureCanvas(
       const idx = (y * size + x) * 4;
 
       const lowFreq =
-        Math.sin(nx * 2 + p1) * Math.cos(ny * 2 + p2) * 4.5 +
-        Math.sin(nx * 4 - ny * 3 + p3) * 2.8;
+        Math.sin(nx * 2 + p1) * Math.cos(ny * 2 + p2) * 5.2 +
+        Math.sin(nx * 5 - ny * 4 + p3) * 3.1;
 
       const micro = (rng() - 0.5) * grainAmp;
-      const stoneSpike = rng() < 0.045 * (0.4 + config.asphaltGrain) ? (rng() > 0.45 ? 14 : -13) : 0;
-      const warmShift = surface === 'unpaved' || surface === 'dirt' ? (rng() - 0.5) * 8 : 0;
+      const stoneSpike =
+        rng() < 0.065 * (0.4 + config.asphaltGrain) ? (rng() > 0.42 ? 18 : -15) : 0;
+      const warmShift =
+        surface === 'unpaved' || surface === 'dirt'
+          ? (rng() - 0.5) * 10
+          : (rng() - 0.5) * 3;
 
-      const delta = lowFreq * (0.5 + config.wearIntensity * 0.7) + micro + stoneSpike;
+      const delta = lowFreq * (0.55 + config.wearIntensity * 0.7) + micro + stoneSpike;
       data[idx] = clampByte(br + delta + warmShift);
-      data[idx + 1] = clampByte(bg + delta + warmShift * 0.4);
-      data[idx + 2] = clampByte(bb + delta - warmShift * 0.5);
+      data[idx + 1] = clampByte(bg + delta + warmShift * 0.45);
+      data[idx + 2] = clampByte(bb + delta - warmShift * 0.4);
       data[idx + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
 
-  // Special interlocking stone pavers pattern
   if (surface === 'paving_stones') {
     const brickW = 16;
     const brickH = 10;
@@ -96,22 +97,21 @@ export function generateAsphaltTextureCanvas(
     for (let y = 0; y < size; y += brickH) {
       const shift = (rowIdx % 2) * (brickW * 0.5);
       for (let x = -brickW; x < size + brickW; x += brickW) {
-        const shade = Math.round((rng() - 0.5) * 16);
-        ctx.fillStyle = `rgb(${clampByte(82 + shade)}, ${clampByte(86 + shade)}, ${clampByte(93 + shade)})`;
+        const shade = Math.round((rng() - 0.5) * 20);
+        ctx.fillStyle = `rgb(${clampByte(96 + shade)}, ${clampByte(98 + shade)}, ${clampByte(103 + shade)})`;
         ctx.fillRect(x + shift + 1, y + 1, brickW - 2, brickH - 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
         ctx.fillRect(x + shift + 1, y + 1, brickW - 2, 1.5);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
         ctx.fillRect(x + shift + 1, y + brickH - 2, brickW - 2, 1);
       }
       rowIdx++;
     }
   }
 
-  // Concrete road slab expansion seams
   if (surface === 'concrete') {
     const step = 64;
-    ctx.strokeStyle = 'rgba(24, 28, 36, 0.42)';
+    ctx.strokeStyle = 'rgba(28, 32, 38, 0.44)';
     ctx.lineWidth = 1.5;
     for (let p = 0; p < size; p += step) {
       ctx.beginPath();
@@ -123,23 +123,22 @@ export function generateAsphaltTextureCanvas(
     }
   }
 
-  // Natural aggregate pebbles (toroidal wrap on X & Y for seamless tiling)
   const pebbleCount = Math.round(
-    (surface === 'unpaved' || surface === 'dirt' ? 190 : 120) * (0.35 + config.asphaltGrain)
+    (surface === 'unpaved' || surface === 'dirt' ? 440 : 340) * (0.35 + config.asphaltGrain)
   );
   for (let i = 0; i < pebbleCount; i++) {
     const px = rng() * size;
     const py = rng() * size;
-    const r = 0.7 + rng() * (surface === 'unpaved' ? 2.1 : 1.3);
-    const light = rng() > 0.45;
+    const r = 0.6 + rng() * (surface === 'unpaved' ? 2.1 : 1.25);
+    const light = rng() > 0.42;
     ctx.fillStyle =
       surface === 'unpaved' || surface === 'dirt'
         ? light
-          ? 'rgba(155, 128, 102, 0.28)'
-          : 'rgba(54, 40, 28, 0.34)'
+          ? 'rgba(175, 146, 114, 0.34)'
+          : 'rgba(62, 44, 28, 0.38)'
         : light
-          ? 'rgba(148, 163, 184, 0.14)'
-          : 'rgba(12, 15, 22, 0.24)';
+          ? 'rgba(176, 184, 196, 0.16)'
+          : 'rgba(14, 16, 20, 0.26)';
 
     for (const ox of [-size, 0, size]) {
       for (const oy of [-size, 0, size]) {
@@ -153,14 +152,13 @@ export function generateAsphaltTextureCanvas(
     }
   }
 
-  // Subtle bituminous stains & wear clouds (wrapped toroidally)
-  const stainCount = Math.round(14 * (0.2 + config.stainDensity));
+  const stainCount = Math.round(28 * (0.25 + config.stainDensity));
   for (let i = 0; i < stainCount; i++) {
     const sx = rng() * size;
     const sy = rng() * size;
-    const sr = 12 + rng() * 24;
+    const sr = 16 + rng() * 34;
     const dark = rng() > 0.32;
-    const alpha = (dark ? 0.09 : 0.055) * (0.4 + config.wearIntensity);
+    const alpha = (dark ? 0.11 : 0.065) * (0.45 + config.wearIntensity);
 
     for (const ox of [-size, 0, size]) {
       for (const oy of [-size, 0, size]) {
@@ -170,7 +168,7 @@ export function generateAsphaltTextureCanvas(
         const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, sr);
         grad.addColorStop(
           0,
-          dark ? `rgba(10, 12, 17, ${alpha.toFixed(3)})` : `rgba(118, 126, 140, ${alpha.toFixed(3)})`
+          dark ? `rgba(12, 13, 16, ${alpha.toFixed(3)})` : `rgba(130, 134, 142, ${alpha.toFixed(3)})`
         );
         grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = grad;
@@ -181,20 +179,17 @@ export function generateAsphaltTextureCanvas(
     }
   }
 
-  // Subtle baked micro-cracks on aged/standard asphalt
   if ((surface === 'asphalt' || surface === 'aged_asphalt') && config.crackIntensity > 0.08) {
-    const microCracks = Math.round(
-      (surface === 'aged_asphalt' ? 7 : 3) * config.crackIntensity
-    );
-    ctx.strokeStyle = 'rgba(10, 12, 18, 0.36)';
-    ctx.lineWidth = 0.9;
+    const microCracks = Math.round((surface === 'aged_asphalt' ? 14 : 6) * config.crackIntensity);
+    ctx.strokeStyle = 'rgba(12, 14, 18, 0.42)';
+    ctx.lineWidth = 0.95;
     for (let c = 0; c < microCracks; c++) {
       let cx = rng() * size;
       let cy = rng() * size;
       let ang = rng() * Math.PI * 2;
-      const steps = 4 + Math.floor(rng() * 5);
+      const steps = 5 + Math.floor(rng() * 6);
       for (let s = 0; s < steps; s++) {
-        const stepLen = 5 + rng() * 8;
+        const stepLen = 5 + rng() * 9;
         const nx = cx + Math.cos(ang) * stepLen;
         const ny = cy + Math.sin(ang) * stepLen;
         for (const ox of [-size, 0, size]) {
@@ -224,16 +219,13 @@ export function generateAsphaltTextureCanvas(
 }
 
 /**
- * Generates seamless rectangular concrete slab sidewalk texture with expansion joints,
- * subtle per-slab variation, corner chips, and weathering stains.
+ * Generates bright warm concrete interlocking paver ("bloquete" / bone-shape stone) sidewalk texture
+ * with crisp individual joints, bevel highlights, and natural weathering matching the Brazilian street refs.
  */
 export function generateSidewalkTextureCanvas(
   config: RoadGenerationConfig
 ): HTMLCanvasElement | null {
-  const slab = Math.max(10, Math.min(44, Math.round(config.sidewalkSlabSizePx)));
-  const count = Math.max(4, Math.round(192 / slab));
-  const size = slab * count;
-
+  const size = 192;
   const canvas = makeOffscreenCanvas(size, size);
   if (!canvas) return null;
   const ctx = canvas.getContext('2d');
@@ -241,68 +233,110 @@ export function generateSidewalkTextureCanvas(
 
   const rng = createSeededRng(config.seed + 777);
 
-  // Fine mineral concrete grain first
-  const img = ctx.createImageData(size, size);
-  const data = img.data;
-  for (let i = 0; i < data.length; i += 4) {
-    const n = (rng() - 0.5) * 14;
-    data[i] = clampByte(118 + n);
-    data[i + 1] = clampByte(123 + n);
-    data[i + 2] = clampByte(130 + n);
-    data[i + 3] = 255;
+  // Dark recessed mortar bed
+  ctx.fillStyle = '#736d65';
+  ctx.fillRect(0, 0, size, size);
+
+  const bw = 12;
+  const bh = 6;
+  let row = 0;
+  for (let y = 0; y < size; y += bh) {
+    const offset = (row % 2) * (bw * 0.5);
+    for (let x = -bw; x < size + bw; x += bw) {
+      const shade = Math.round((rng() - 0.5) * 18);
+      const warm = Math.round((rng() - 0.35) * 8);
+      const r = clampByte(192 + shade + warm);
+      const g = clampByte(186 + shade + warm * 0.6);
+      const b = clampByte(178 + shade);
+      const px = x + offset;
+
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillRect(px + 0.8, y + 0.7, bw - 1.5, bh - 1.4);
+
+      // Subtle bevel highlight & shadow for 3D interlocking block depth
+      ctx.fillStyle = 'rgba(255, 252, 246, 0.24)';
+      ctx.fillRect(px + 0.8, y + 0.7, bw - 1.5, 1.0);
+      ctx.fillStyle = 'rgba(42, 38, 34, 0.28)';
+      ctx.fillRect(px + 0.8, y + bh - 1.3, bw - 1.5, 0.8);
+    }
+    row++;
   }
-  ctx.putImageData(img, 0, 0);
 
-  // Rectangular concrete slabs with individual tonal jitter & 2.5D top-left sunlit lip
-  for (let row = 0; row < count; row++) {
-    for (let col = 0; col < count; col++) {
-      const sx = col * slab;
-      const sy = row * slab;
-      const toneJitter = Math.round((rng() - 0.5) * 14);
-      const warmTint = Math.round((rng() - 0.5) * 5);
-
-      ctx.fillStyle = `rgba(${clampByte(122 + toneJitter + warmTint)}, ${clampByte(127 + toneJitter + warmTint * 0.5)}, ${clampByte(133 + toneJitter)}, 0.72)`;
-      ctx.fillRect(sx + 1, sy + 1, slab - 2, slab - 2);
-
-      // Subtle concrete top-left sunlight edge & bottom-right joint shadow
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.fillRect(sx + 1, sy + 1, slab - 2, 1);
-      ctx.fillRect(sx + 1, sy + 1, 1, slab - 2);
-
-      // Occasional faint stain or corner scuff on slab
-      if (rng() < 0.28 * (0.3 + config.stainDensity)) {
-        const cx = sx + slab * (0.25 + rng() * 0.5);
-        const cy = sy + slab * (0.25 + rng() * 0.5);
-        const rad = slab * (0.25 + rng() * 0.3);
-        const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, rad);
-        g.addColorStop(0, 'rgba(30, 35, 42, 0.14)');
-        g.addColorStop(1, 'rgba(30, 35, 42, 0)');
+  // Subtle mineral dust & weathering blotches across pavers
+  const stainCount = 8;
+  for (let i = 0; i < stainCount; i++) {
+    const cx = rng() * size;
+    const cy = rng() * size;
+    const rad = 14 + rng() * 24;
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        const g = ctx.createRadialGradient(cx + ox, cy + oy, 1, cx + ox, cy + oy, rad);
+        g.addColorStop(0, 'rgba(65, 58, 52, 0.14)');
+        g.addColorStop(1, 'rgba(65, 58, 52, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.arc(cx + ox, cy + oy, rad, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-  }
-
-  // Expansion joints grid (crisp dark concrete grooves)
-  ctx.strokeStyle = 'rgba(36, 41, 49, 0.56)';
-  ctx.lineWidth = 1.25;
-  for (let i = 0; i <= count; i++) {
-    const pos = i * slab + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(pos, 0);
-    ctx.lineTo(pos, size);
-    ctx.moveTo(0, pos);
-    ctx.lineTo(size, pos);
-    ctx.stroke();
   }
 
   return canvas;
 }
 
 /**
- * Generates decorative cobblestone/brick paver texture for pedestrian plazas & walkways.
+ * Generates Copacabana black-and-white wave Portuguese mosaic ("pedra portuguesa") texture
+ * for major avenues, boulevards, and promenade sidewalks.
+ */
+export function generateCopacabanaPaverCanvas(
+  config: RoadGenerationConfig
+): HTMLCanvasElement | null {
+  const size = 128;
+  const canvas = makeOffscreenCanvas(size, size);
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const rng = createSeededRng(config.seed + 987);
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+
+  for (let y = 0; y < size; y++) {
+    const ny = (y / size) * Math.PI * 2;
+    const wave = Math.sin(ny * 2) * 14.0;
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const bandCoord = ((x + wave + size * 2) % 32) / 32;
+      const isDark = bandCoord < 0.48;
+      const edgeDist = Math.min(
+        Math.abs(bandCoord - 0.0),
+        Math.abs(bandCoord - 0.48),
+        Math.abs(bandCoord - 1.0)
+      );
+      const mortar = edgeDist < 0.045 ? -18 : 0;
+      const pebble = (rng() - 0.5) * 18;
+      const stoneGrid = ((x % 4 === 0) || (y % 4 === 0)) ? -10 : 4;
+
+      if (isDark) {
+        const v = clampByte(42 + pebble + stoneGrid + mortar);
+        data[idx] = v;
+        data[idx + 1] = clampByte(v + 2);
+        data[idx + 2] = clampByte(v + 6);
+      } else {
+        const v = clampByte(226 + pebble + stoneGrid * 0.7 + mortar);
+        data[idx] = clampByte(v + 4);
+        data[idx + 1] = clampByte(v);
+        data[idx + 2] = clampByte(v - 8);
+      }
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}
+
+/**
+ * Generates decorative cobblestone/brick plaza paver texture for pedestrian walkways & public squares.
  */
 export function generatePedestrianPaverCanvas(
   config: RoadGenerationConfig
@@ -314,7 +348,7 @@ export function generatePedestrianPaverCanvas(
   if (!ctx) return null;
 
   const rng = createSeededRng(config.seed + 911);
-  ctx.fillStyle = '#5c626d';
+  ctx.fillStyle = '#6c6862';
   ctx.fillRect(0, 0, size, size);
 
   const bw = 16;
@@ -323,10 +357,12 @@ export function generatePedestrianPaverCanvas(
   for (let y = 0; y < size; y += bh) {
     const offset = (row % 2) * (bw * 0.5);
     for (let x = -bw; x < size + bw; x += bw) {
-      const shade = Math.round((rng() - 0.5) * 16);
-      const warm = rng() < 0.25 ? 8 : 0;
-      ctx.fillStyle = `rgb(${clampByte(106 + shade + warm)}, ${clampByte(110 + shade + warm * 0.4)}, ${clampByte(118 + shade)})`;
+      const shade = Math.round((rng() - 0.5) * 18);
+      const warm = rng() < 0.35 ? 10 : 0;
+      ctx.fillStyle = `rgb(${clampByte(142 + shade + warm)}, ${clampByte(140 + shade + warm * 0.5)}, ${clampByte(138 + shade)})`;
       ctx.fillRect(x + offset + 0.8, y + 0.8, bw - 1.6, bh - 1.6);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(x + offset + 0.8, y + 0.8, bw - 1.6, 1.0);
     }
     row++;
   }

@@ -6,6 +6,8 @@ import {
   Maximize2,
   Navigation,
   Search,
+  ShieldAlert,
+  Star,
   Trash2,
   X,
   ZoomIn,
@@ -16,7 +18,17 @@ import type { HudSnapshot } from '../../engine/core/Types';
 import { renderOsmBundleToCanvas } from '../../systems/city/OsmCanvasRenderer';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import { MapWaypointController } from '../../systems/gps/MapWaypointController';
+import {
+  getPoliceAlertMix,
+  renderWantedAreaOnWorldMap,
+  resolveWantedArea,
+} from '../../systems/police/WantedMapRenderer';
 import type { CityMapData } from '../../world/districts/DistrictTypes';
+import {
+  drawGta6PoiIcon,
+  extractMapPois,
+  type MapPoiMarker,
+} from './PoiMapIcons';
 
 interface WorldMapModalProps {
   map: CityMapData;
@@ -65,6 +77,7 @@ function buildMapBackdropCanvas(map: CityMapData): {
       drawBuildings: true,
       drawLabels: true,
       drawPois: true,
+      drawPoiMarkers: false,
       curbPaddingPx: 6,
       layerVisibility: map.osmLayerVisibility,
       roadLod: 'overview',
@@ -142,37 +155,53 @@ function buildMapBackdropCanvas(map: CityMapData): {
     }
   }
 
-  // Hospital & Police markers
-  ctx.fillStyle = '#dc2626';
-  ctx.beginPath();
-  ctx.arc(map.hospitalPos.x, map.hospitalPos.y, 16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 18px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('+', map.hospitalPos.x, map.hospitalPos.y);
-
-  ctx.fillStyle = '#2563eb';
-  ctx.beginPath();
-  ctx.arc(map.policeStationPos.x, map.policeStationPos.y, 16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText('DP', map.policeStationPos.x, map.policeStationPos.y);
-
-  if (map.fireStationPos) {
-    ctx.fillStyle = '#ea580c';
-    ctx.beginPath();
-    ctx.arc(map.fireStationPos.x, map.fireStationPos.y, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('BM', map.fireStationPos.x, map.fireStationPos.y);
-  }
-
   ctx.restore();
   return { canvas, scale };
+}
+
+interface ScreenPoiHit {
+  poi: MapPoiMarker;
+  sx: number;
+  sy: number;
+  radius: number;
+}
+
+function drawPoiHoverTooltip(
+  ctx: CanvasRenderingContext2D,
+  item: ScreenPoiHit,
+  canvasW: number
+): void {
+  const { poi, sx, sy, radius } = item;
+  const title = poi.name;
+  const sub = poi.categoryLabel;
+
+  ctx.save();
+  ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+  const titleW = ctx.measureText(title).width;
+  ctx.font = '500 10px "Plus Jakarta Sans", sans-serif';
+  const subW = ctx.measureText(sub).width;
+
+  const boxW = Math.min(230, Math.max(titleW, subW) + 20);
+  const boxH = 38;
+  const clampedX = Math.max(boxW * 0.5 + 8, Math.min(canvasW - boxW * 0.5 - 8, sx));
+  const topY = sy - radius - boxH - 12 < 8 ? sy + radius + 10 : sy - radius - boxH - 10;
+
+  ctx.fillStyle = 'rgba(9, 11, 16, 0.94)';
+  ctx.fillRect(clampedX - boxW * 0.5, topY, boxW, boxH);
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.92)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(clampedX - boxW * 0.5, topY, boxW, boxH);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(title, clampedX, topY + 13, boxW - 14);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '500 10px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(sub, clampedX, topY + 27, boxW - 14);
+  ctx.restore();
 }
 
 export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
@@ -180,6 +209,7 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<MapWaypointController | null>(null);
   const backdropRef = useRef<{ canvas: HTMLCanvasElement; scale: number } | null>(null);
+  const visiblePoisRef = useRef<ScreenPoiHit[]>([]);
 
   const [zoomPct, setZoomPct] = useState(100);
   const [hoverInfo, setHoverInfo] = useState<{
@@ -187,86 +217,63 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
     y: number;
     streetName: string | null;
   } | null>(null);
+  const [hoveredPoi, setHoveredPoi] = useState<MapPoiMarker | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [renderTick, setRenderTick] = useState(0);
+  const [animNowMs, setAnimNowMs] = useState<number>(() => Date.now());
+  const isWanted = (hud.police?.wantedLevel ?? hud.wantedLevel ?? 0) > 0;
 
-  // Build quick-jump destination list from real OSM POIs + key city anchors
-  const destinations = useMemo<QuickDestination[]>(() => {
-    const list: QuickDestination[] = [
-      {
-        id: 'anchor_hospital',
-        name: 'Hospital Municipal',
-        categoryLabel: 'Saúde',
-        x: map.hospitalPos.x,
-        y: map.hospitalPos.y,
-      },
-      {
-        id: 'anchor_police',
-        name: 'Delegacia de Polícia',
-        categoryLabel: 'Segurança',
-        x: map.policeStationPos.x,
-        y: map.policeStationPos.y,
-      },
-      ...(map.fireStationPos
-        ? [
-            {
-              id: 'anchor_fire',
-              name: 'Corpo de Bombeiros (193)',
-              categoryLabel: 'Emergência',
-              x: map.fireStationPos.x,
-              y: map.fireStationPos.y,
-            },
-          ]
-        : []),
-    ];
-
-    if (map.gasPumps.length > 0) {
-      map.gasPumps.slice(0, 4).forEach((pump, idx) => {
-        list.push({
-          id: `pump_${pump.id}`,
-          name: `Posto de Combustível ${idx + 1}`,
-          categoryLabel: 'Posto',
-          x: pump.x,
-          y: pump.y,
-        });
-      });
-    }
-
-    const pois = map.osmVectorBase?.pois?.pois ?? [];
-    const seenNames = new Set<string>();
-    const catLabels: Record<string, string> = {
-      bank: 'Banco',
-      hospital: 'Hospital',
-      police: 'Polícia',
-      pharmacy: 'Farmácia',
-      school: 'Escola',
-      supermarket: 'Mercado',
-      gas_station: 'Posto',
-      religious: 'Igreja',
-      public_service: 'Serviço Público',
-      transport: 'Transporte',
-      hotel: 'Hotel',
-      restaurant: 'Restaurante',
-      neighborhood: 'Bairro',
+  useEffect(() => {
+    if (!isWanted) return;
+    let rafId = 0;
+    let lastTick = 0;
+    const step = (ts: number) => {
+      if (ts - lastTick >= 42) {
+        lastTick = ts;
+        setAnimNowMs(Date.now());
+      }
+      rafId = window.requestAnimationFrame(step);
     };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isWanted]);
 
+  const wantedArea = useMemo(
+    () => resolveWantedArea(hud.police, hud.playerPos),
+    [hud.police, hud.playerPos]
+  );
+
+  const mapPois = useMemo(() => extractMapPois(map), [map]);
+
+  // Build quick-jump destination list matching extracted POIs + neighborhoods
+  const destinations = useMemo<QuickDestination[]>(() => {
+    const list: QuickDestination[] = mapPois.map((p) => ({
+      id: p.id,
+      name: p.name,
+      categoryLabel: p.categoryLabel,
+      x: p.x,
+      y: p.y,
+    }));
+
+    const seenNames = new Set<string>(list.map((d) => `${d.categoryLabel}:${d.name}`));
+    const pois = map.osmVectorBase?.pois?.pois ?? [];
     for (const p of pois) {
-      if (!p.name || p.category === 'address' || p.category === 'traffic_infra') continue;
-      const key = `${p.category}:${p.name}`;
+      if (p.category !== 'neighborhood' || !p.name) continue;
+      const key = `Bairro:${p.name}`;
       if (seenNames.has(key)) continue;
       seenNames.add(key);
       list.push({
         id: p.id,
         name: p.name,
-        categoryLabel: catLabels[p.category] ?? 'Local',
+        categoryLabel: 'Bairro',
         x: p.x,
         y: p.y,
       });
-      if (list.length >= 60) break;
+      if (list.length >= 80) break;
     }
 
     return list;
-  }, [map]);
+  }, [map, mapPois]);
 
   const filteredDestinations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -373,35 +380,18 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(topLeft.x, topLeft.y, drawnW, drawnH);
 
-    // 1b. Police Search Zone (when police lost visual contact and are sweeping area)
-    if (
-      hud.police &&
-      hud.police.wantedLevel > 0 &&
-      hud.police.phase === 'SEARCH' &&
-      hud.police.searchZone
-    ) {
-      const sz = hud.police.searchZone;
-      const sc = ctrl.worldToScreen(sz.center.x, sz.center.y);
-      const sr = sz.radius * zoom;
-      ctx.save();
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
-      ctx.beginPath();
-      ctx.arc(sc.x, sc.y, sr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 6]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
-      ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('ÁREA DE BUSCA POLICIAL', sc.x, sc.y - sr - 8);
-      ctx.restore();
-    }
+    // 1b. GTA 6-style Wanted Area (both PURSUIT and SEARCH phases)
+    renderWantedAreaOnWorldMap(
+      ctx,
+      wantedArea,
+      (wx, wy) => ctrl.worldToScreen(wx, wy),
+      zoom,
+      animNowMs
+    );
 
-    // 2. Minimap entity dots (missions, police, roadblocks, last_known, enemies)
+    // 2. Minimap entity dots (police & emergency vehicles concealed from map)
     for (const dot of hud.minimapDots) {
+      if (dot.kind === 'police' || dot.kind === 'ambulance' || dot.kind === 'fire_truck') continue;
       const sp = ctrl.worldToScreen(dot.x, dot.y);
       if (dot.kind === 'mission_start') {
         ctx.fillStyle = '#facc15';
@@ -419,14 +409,6 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.5;
         ctx.stroke();
-      } else if (dot.kind === 'police') {
-        ctx.fillStyle = '#3b82f6';
-        ctx.fillRect(sp.x - 4.5, sp.y - 3.5, 4.5, 7);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(sp.x, sp.y - 3.5, 4.5, 7);
-        ctx.strokeStyle = '#f8fafc';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(sp.x - 4.5, sp.y - 3.5, 9, 7);
       } else if (dot.kind === 'roadblock') {
         ctx.strokeStyle = '#f59e0b';
         ctx.lineWidth = 2.5;
@@ -446,19 +428,6 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, 3, 0, Math.PI * 2);
         ctx.fill();
-      } else if (dot.kind === 'ambulance') {
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(sp.x - 4.5, sp.y - 3.5, 9, 7);
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(sp.x - 1.5, sp.y - 2.5, 3, 5);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(sp.x - 4.5, sp.y - 3.5, 9, 7);
-      } else if (dot.kind === 'fire_truck') {
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(sp.x - 5, sp.y - 3.5, 10, 7);
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(sp.x - 2, sp.y - 2, 4, 4);
       } else if (dot.kind === 'incident_medical') {
         ctx.strokeStyle = '#f87171';
         ctx.lineWidth = 2;
@@ -489,6 +458,49 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
         ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+    // 2b. GTA 6-style Monochrome Black & White POI Icons (zoom-decluttered)
+    const basePoiRadius = zoom >= 0.65 ? 11 : zoom >= 0.35 ? 10 : 8.5;
+    const minSpacing = zoom >= 0.65 ? 20 : zoom >= 0.38 ? 24 : 28;
+    const minSpacingSq = minSpacing * minSpacing;
+    const showSecondary = zoom >= 0.24;
+
+    const sortedPois = [...mapPois].sort((a, b) => a.priority - b.priority);
+    const visiblePois: ScreenPoiHit[] = [];
+
+    for (const poi of sortedPois) {
+      if (poi.priority === 2 && !showSecondary) continue;
+      const sp = ctrl.worldToScreen(poi.x, poi.y);
+      if (sp.x < -28 || sp.x > w + 28 || sp.y < -28 || sp.y > h + 28) continue;
+
+      let overlaps = false;
+      for (const placed of visiblePois) {
+        const dx = placed.sx - sp.x;
+        const dy = placed.sy - sp.y;
+        if (dx * dx + dy * dy < minSpacingSq) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) continue;
+
+      visiblePois.push({
+        poi,
+        sx: sp.x,
+        sy: sp.y,
+        radius: poi.priority === 1 ? basePoiRadius : basePoiRadius - 0.8,
+      });
+    }
+    visiblePoisRef.current = visiblePois;
+
+    let hoveredHit: ScreenPoiHit | null = null;
+    for (const item of visiblePois) {
+      if (hoveredPoi && item.poi.id === hoveredPoi.id) {
+        hoveredHit = item;
+        continue;
+      }
+      drawGta6PoiIcon(ctx, item.poi.category, item.sx, item.sy, item.radius, false);
     }
 
     // 3. Active GTA V Purple/Magenta GPS Route Polyline
@@ -613,8 +625,21 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
     ctx.fill();
     ctx.restore();
 
+    // 7. Highlighted hovered POI badge & monochrome tooltip on top
+    if (hoveredHit) {
+      drawGta6PoiIcon(
+        ctx,
+        hoveredHit.poi.category,
+        hoveredHit.sx,
+        hoveredHit.sy,
+        hoveredHit.radius + 2.5,
+        true
+      );
+      drawPoiHoverTooltip(ctx, hoveredHit, w);
+    }
+
     ctx.restore();
-  }, [map, hud, gps, hoverInfo, renderTick]);
+  }, [map, hud, gps, hoverInfo, hoveredPoi, mapPois, renderTick, wantedArea, animNowMs]);
 
   const getLocalCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -632,13 +657,38 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
     ctrl.onPointerDown(lx, ly);
   };
 
+  const findPoiAtScreen = useCallback((lx: number, ly: number): MapPoiMarker | null => {
+    let best: MapPoiMarker | null = null;
+    let bestDistSq = Infinity;
+    for (const item of visiblePoisRef.current) {
+      const hitR = item.radius + 5;
+      const dx = item.sx - lx;
+      const dy = item.sy - ly;
+      const dSq = dx * dx + dy * dy;
+      if (dSq <= hitR * hitR && dSq < bestDistSq) {
+        bestDistSq = dSq;
+        best = item.poi;
+      }
+    }
+    return best;
+  }, []);
+
   const handlePointerMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const ctrl = controllerRef.current;
     if (!ctrl) return;
     const { lx, ly } = getLocalCoords(e);
     const panned = ctrl.onPointerMove(lx, ly);
+    const hitPoi = findPoiAtScreen(lx, ly);
+    setHoveredPoi(hitPoi);
+
     const worldPt = ctrl.screenToWorld(lx, ly);
-    if (
+    if (hitPoi) {
+      setHoverInfo({
+        x: Math.round(hitPoi.x),
+        y: Math.round(hitPoi.y),
+        streetName: `${hitPoi.name} · ${hitPoi.categoryLabel}`,
+      });
+    } else if (
       worldPt.x >= 0 &&
       worldPt.x <= map.width &&
       worldPt.y >= 0 &&
@@ -666,6 +716,13 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
     if (!wasClick) return;
 
     const { lx, ly } = getLocalCoords(e);
+    const hitPoi = findPoiAtScreen(lx, ly);
+    if (hitPoi) {
+      gameBridge.setGpsWaypoint(hitPoi.x, hitPoi.y, hitPoi.name);
+      setRenderTick((t) => t + 1);
+      return;
+    }
+
     const worldPt = ctrl.screenToWorld(lx, ly);
     if (
       worldPt.x < 0 ||
@@ -822,11 +879,67 @@ export function WorldMapModal({ map, hud, gps, onClose }: WorldMapModalProps) {
             onMouseLeave={() => {
               controllerRef.current?.onPointerUp();
               setHoverInfo(null);
+              setHoveredPoi(null);
             }}
             onContextMenu={handleContextMenu}
             onWheel={handleWheel}
-            className="block h-full w-full cursor-crosshair"
+            className={`block h-full w-full ${hoveredPoi ? 'cursor-pointer' : 'cursor-crosshair'}`}
           />
+
+          {/* Top-Left GTA 6 Wanted Area Tactical Card */}
+          {wantedArea && (
+            <div
+              className={`pointer-events-none absolute top-3 left-3 max-w-xs rounded border px-3 py-2 text-xs shadow-lg ${
+                wantedArea.mode === 'PURSUIT'
+                  ? getPoliceAlertMix(animNowMs) >= 0.5
+                    ? 'border-red-500/80 bg-[#140a0e]/92 text-red-100'
+                    : 'border-sky-500/80 bg-[#09121e]/92 text-sky-100'
+                  : 'border-amber-400/80 bg-[#141008]/92 text-amber-100'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 font-bold tracking-wide uppercase">
+                  <ShieldAlert
+                    className={`h-3.5 w-3.5 ${
+                      wantedArea.mode === 'PURSUIT' ? 'text-red-400' : 'text-amber-300'
+                    }`}
+                  />
+                  {wantedArea.mode === 'PURSUIT'
+                    ? 'Área de Procurado'
+                    : 'Área de Busca Policial'}
+                </span>
+                <span className="inline-flex items-center gap-0.5">
+                  {[1, 2, 3, 4, 5, 6].map((star) => (
+                    <Star
+                      key={star}
+                      className={`h-3 w-3 ${
+                        star <= wantedArea.wantedLevel
+                          ? wantedArea.mode === 'SEARCH'
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'fill-red-500 text-red-400'
+                          : 'text-slate-700'
+                      }`}
+                    />
+                  ))}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-3 text-[11px] text-slate-300">
+                <span>
+                  {wantedArea.mode === 'PURSUIT'
+                    ? 'Polícia em perseguição ativa'
+                    : wantedArea.insideZone
+                      ? 'Dentro do perímetro — afaste-se ou oculte-se'
+                      : 'Fora do perímetro de busca'}
+                </span>
+                <span className="font-mono-tabular text-slate-400 shrink-0">
+                  ~{Math.round(wantedArea.radius / 3)}m
+                </span>
+              </div>
+              <div className="mt-0.5 text-[10px] text-slate-400">
+                Viaturas policiais ocultas no radar
+              </div>
+            </div>
+          )}
 
           {/* Bottom-Left Cursor Telemetry Strip */}
           <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded border border-slate-700/90 bg-[#0d1017]/92 px-3 py-1.5 text-xs text-slate-300">

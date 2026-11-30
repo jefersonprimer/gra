@@ -235,21 +235,36 @@ export class EmergencyNavHelper {
     const rightX = -fwdY;
     const rightY = fwdX;
 
-    // Obstacle sensing: avoid vehicles & check if a road wreck/barrier directly blocks our lane
+    // Obstacle sensing: avoid vehicles & solid buildings/barriers with speed-scaled braking
     let slowDown = false;
+    let speedCap = Infinity;
     let avoidSteer = 0;
     let blockedAheadByObstacle = false;
+    const brakingDist = (veh.speed * veh.speed) / (2 * Math.max(210, veh.spec.braking * 0.85));
+
     for (let i = 0; i < allVehicles.length; i++) {
       const other = allVehicles[i];
       if (other.id === veh.id) continue;
       const dx = other.x - veh.x;
       const dy = other.y - veh.y;
+      if (Math.abs(dx) > 210 || Math.abs(dy) > 210) continue;
       const f = dx * fwdX + dy * fwdY;
       const l = dx * rightX + dy * rightY;
       const minGap = (veh.spec.length + other.spec.length) * 0.5;
       const halfW = (veh.spec.width + other.spec.width) * 0.5 + 8;
-      if (f > minGap * 0.35 && f < minGap + 65 && Math.abs(l) < halfW) {
-        if (f < minGap + 18) slowDown = true;
+      const stopDist = minGap + 24 + veh.speed * 0.28 + brakingDist;
+      if (f > minGap * 0.35 && f < stopDist + 28 && Math.abs(l) < halfW) {
+        const headingDot = fwdX * Math.cos(other.angle) + fwdY * Math.sin(other.angle);
+        const sameLaneHeadOn = Math.abs(l) < (veh.spec.width + other.spec.width) * 0.45 + 3;
+        if (headingDot < -0.55 && !sameLaneHeadOn && f > 72) continue;
+        const net = f - minGap;
+        if (net < 20) {
+          slowDown = true;
+        } else {
+          const ratio = clamp((net - 18) / Math.max(24, stopDist - minGap), 0, 1);
+          const leadSpd = headingDot > 0.25 ? other.speed : 0;
+          speedCap = Math.min(speedCap, leadSpd + ratio * 75);
+        }
         avoidSteer = l >= 0 ? -0.58 : 0.58;
         if (other.speed < 10 && f < minGap + 42) {
           blockedAheadByObstacle = true;
@@ -258,23 +273,41 @@ export class EmergencyNavHelper {
       }
     }
 
-    // Also check solid walls/barriers directly ahead on current street segment
-    const lookAheadX = veh.x + fwdX * (veh.spec.length * 0.65 + 24);
-    const lookAheadY = veh.y + fwdY * (veh.spec.length * 0.65 + 24);
-    const aheadWalls = this.queryWalls(lookAheadX, lookAheadY, veh.spec.width * 0.55 + 8);
+    // Check solid buildings/walls/barriers using closest point on rect (works accurately for huge buildings)
+    const wallLookDist = Math.max(60, veh.spec.length * 0.72 + veh.speed * 0.28);
+    const probeX = veh.x + fwdX * (veh.spec.length * 0.35);
+    const probeY = veh.y + fwdY * (veh.spec.length * 0.35);
+    const aheadWalls = this.queryWalls(
+      veh.x + fwdX * wallLookDist * 0.38,
+      veh.y + fwdY * wallLookDist * 0.38,
+      wallLookDist + veh.collisionRadius + 24
+    );
     if (aheadWalls.length > 0) {
+      let wallSteer = 0;
+      const frontHalf = veh.spec.length * 0.5;
+      const safeHalfW = veh.spec.width * 0.5 + 7;
       for (let w = 0; w < aheadWalls.length; w++) {
         const box = aheadWalls[w];
-        const cx = box.x + box.w * 0.5;
-        const cy = box.y + box.h * 0.5;
+        const cx = clamp(probeX, box.x, box.x + box.w);
+        const cy = clamp(probeY, box.y, box.y + box.h);
         const f = (cx - veh.x) * fwdX + (cy - veh.y) * fwdY;
         const l = (cx - veh.x) * rightX + (cy - veh.y) * rightY;
-        if (f > 10 && f < veh.spec.length * 0.7 + 44 && Math.abs(l) < Math.max(box.w, box.h) * 0.5 + veh.spec.width * 0.5) {
-          blockedAheadByObstacle = true;
-          avoidSteer = l >= 0 ? -0.75 : 0.75;
-          if (f < veh.spec.length * 0.55 + 16) slowDown = true;
-          break;
+        if (f > frontHalf * 0.25 && f < wallLookDist && Math.abs(l) < safeHalfW) {
+          const clearance = Math.max(0, f - frontHalf);
+          const urgency = 1 - clearance / Math.max(1, wallLookDist - frontHalf);
+          wallSteer += (l >= 0 ? -1 : 1) * (0.55 + urgency * 0.65);
+          if (clearance < 16) {
+            slowDown = true;
+            blockedAheadByObstacle = true;
+          } else {
+            speedCap = Math.min(speedCap, Math.max(25, (clearance - 6) * 2.1));
+          }
+        } else if (f > -frontHalf * 0.35 && f <= frontHalf * 0.45 && Math.abs(l) < safeHalfW + 3) {
+          wallSteer += (l >= 0 ? -1 : 1) * 0.45;
         }
+      }
+      if (wallSteer !== 0) {
+        avoidSteer = clamp(avoidSteer * 0.4 + wallSteer, -0.95, 0.95);
       }
     }
 
@@ -299,19 +332,21 @@ export class EmergencyNavHelper {
       : Math.min(180, veh.spec.maxSpeed * 0.56);
 
     const approachFactor = distToGoal < parkRadius + 80 ? clamp((distToGoal - parkRadius * 0.6) / 80, 0.3, 1) : 1;
-    const targetSpeed = slowDown ? 0 : maxResponseSpeed * approachFactor;
+    const targetSpeed = slowDown ? 0 : Math.min(maxResponseSpeed * approachFactor, speedCap);
 
     const throttle =
       targetSpeed <= 1
-        ? veh.speed > 12
-          ? -0.85
+        ? veh.speed > 8
+          ? -1.0
           : 0
-        : veh.speed < targetSpeed
+        : veh.speed < targetSpeed - 12
           ? 0.8
-          : 0.14;
+          : veh.speed > targetSpeed + 14
+            ? -0.55
+            : 0.14;
 
     return {
-      controls: { throttle, steer, handbrake: false },
+      controls: { throttle, steer, handbrake: slowDown && veh.speed > 65 },
       arrived: false,
       rerouted,
     };

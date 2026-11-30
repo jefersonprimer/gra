@@ -84,8 +84,8 @@ export function renderProceduralCurbs(
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Outer curb shadow edge (top/left sunlit concrete curb vs dark edge)
-  ctx.strokeStyle = lod === 'overview' ? '#8c949e' : '#969ea8';
+  // Outer curb shadow edge (sunlit warm concrete curb vs dark edge)
+  ctx.strokeStyle = lod === 'overview' ? '#b8bec6' : '#c8cdd4';
   for (const road of roads) {
     if (!road.hasCurb) continue;
     ctx.lineWidth = road.widthPixels + curbW * 2;
@@ -98,8 +98,8 @@ export function renderProceduralCurbs(
   // Shaded 2.5D south-east curb bevel (for slightly tilted GTA top-down camera illusion)
   if (lod !== 'overview') {
     ctx.save();
-    ctx.translate(1.2, 1.4);
-    ctx.strokeStyle = 'rgba(20, 25, 34, 0.32)';
+    ctx.translate(1.3, 1.5);
+    ctx.strokeStyle = 'rgba(18, 22, 30, 0.38)';
     for (const road of roads) {
       if (!road.hasCurb) continue;
       ctx.lineWidth = road.widthPixels + curbW * 1.4;
@@ -116,7 +116,7 @@ export function renderProceduralCurbs(
     if (!hub.hasCurb) continue;
     for (const f of hub.fillets) {
       if (!f.hasCurb) continue;
-      ctx.strokeStyle = '#9aa2ac';
+      ctx.strokeStyle = '#c8cdd4';
       ctx.lineWidth = curbW * 2.2;
       ctx.beginPath();
       ctx.moveTo(f.ax, f.ay);
@@ -144,8 +144,8 @@ export function renderProceduralCurbGutters(
   ctx.save();
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(10, 13, 19, 0.42)';
-  ctx.lineWidth = 2.0;
+  ctx.strokeStyle = 'rgba(10, 12, 17, 0.52)';
+  ctx.lineWidth = 2.4;
 
   for (const road of roads) {
     if (!road.hasCurb) continue;

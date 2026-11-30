@@ -229,11 +229,11 @@ export function renderRoadTireWearTracks(
   for (const road of roads) {
     if (!road.isDrivable || road.widthPixels < 32) continue;
     const isUnpaved = road.surfaceStyle === 'unpaved' || road.surfaceStyle === 'dirt';
-    const alpha = (isUnpaved ? 0.16 : 0.11) * config.wearIntensity;
+    const alpha = (isUnpaved ? 0.24 : 0.19) * config.wearIntensity;
     ctx.strokeStyle = isUnpaved
-      ? `rgba(48, 34, 24, ${alpha.toFixed(3)})`
-      : `rgba(10, 13, 18, ${alpha.toFixed(3)})`;
-    ctx.lineWidth = Math.max(4, road.widthPixels * 0.16);
+      ? `rgba(42, 28, 18, ${alpha.toFixed(3)})`
+      : `rgba(8, 10, 14, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = Math.max(5.5, road.widthPixels * 0.19);
 
     for (const poly of road.polylines) {
       const pts = poly.points;

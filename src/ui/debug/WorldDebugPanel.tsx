@@ -43,7 +43,18 @@ export function WorldDebugPanel({ env }: WorldDebugPanelProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F9') {
+      const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
+      const typingInField =
+        activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+
+      const isTShortcut =
+        !typingInField &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        e.code === 'KeyT';
+
+      if (isTShortcut || e.key === 'F4' || e.key === 'F9') {
         e.preventDefault();
         setOpen((prev) => !prev);
       }
@@ -52,11 +63,13 @@ export function WorldDebugPanel({ env }: WorldDebugPanelProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  if (!isWorldDebugAvailable()) return null;
-
   const totalMinutes = env.hours * 60 + env.minutes;
 
   if (!open) {
+    const showTrigger =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('debug') === '1';
+    if (!showTrigger) return null;
     return (
       <div
         className="fixed bottom-4 left-4 z-40 pointer-events-auto"
@@ -65,12 +78,12 @@ export function WorldDebugPanel({ env }: WorldDebugPanelProps) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          title="Abrir Painel Dev de Tempo & Clima (F9)"
+          title="Abrir Painel de Tempo & Clima (T ou F4)"
           className="flex items-center gap-1.5 rounded border border-cyan-500/50 bg-[#0d1017]/92 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-300 hover:border-cyan-400 hover:bg-slate-900 transition-colors cursor-pointer"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           <span>Ambiente</span>
-          <span className="font-mono-tabular text-[10px] text-slate-400">[F9]</span>
+          <span className="font-mono-tabular text-[10px] text-slate-400">[T]</span>
         </button>
       </div>
     );
@@ -87,7 +100,7 @@ export function WorldDebugPanel({ env }: WorldDebugPanelProps) {
           <SlidersHorizontal className="h-4 w-4 text-cyan-400" />
           <div>
             <div className="text-xs font-bold tracking-wide text-cyan-300">
-              DEV · TEMPO &amp; CLIMA
+              TEMPO &amp; CLIMA <span className="text-[10px] font-normal text-slate-400">[T / F4]</span>
             </div>
             <div className="text-[10px] font-mono-tabular text-slate-400">
               Dia {env.dayCount} · {env.formattedTime} ({env.periodLabel}) · {env.weatherLabel}

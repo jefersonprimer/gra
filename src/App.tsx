@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mapStorage, type SavedCitySummary } from './editor/MapSerializer';
 import { audioSynth } from './engine/audio/AudioSynth';
 import { eventBus } from './engine/core/EventBus';
@@ -18,6 +18,7 @@ import {
 import { CityViewerUI } from './ui/city/CityViewerUI';
 import { MapEditorUI } from './ui/editor/MapEditorUI';
 import { GameHud } from './ui/hud/GameHud';
+import { extractMapPois } from './ui/map/PoiMapIcons';
 import { WorldMapModal } from './ui/map/WorldMapModal';
 import { LoadingScreen } from './ui/menus/LoadingScreen';
 import { MissionResultModal } from './ui/menus/MissionResultModal';
@@ -26,7 +27,7 @@ import { TitleScreen } from './ui/menus/TitleScreen';
 import type { GpsHudSnapshot } from './systems/gps/GpsTypes';
 import type { EnvironmentHudSnapshot } from './systems/WorldEnvironment/EnvironmentTypes';
 import { worldEnvironment } from './systems/WorldEnvironment/WorldEnvironmentManager';
-import { isWorldDebugAvailable, WorldDebugPanel } from './ui/debug/WorldDebugPanel';
+import { WorldDebugPanel } from './ui/debug/WorldDebugPanel';
 import { EmergencyDebugPanel } from './ui/debug/EmergencyDebugPanel';
 
 const INITIAL_HUD: HudSnapshot = {
@@ -270,10 +271,6 @@ export default function App() {
     gameBridge.startNewGame(map);
   }, []);
 
-  const handlePause = useCallback(() => {
-    gameBridge.pauseGame();
-  }, []);
-
   const handleResume = useCallback(() => {
     gameBridge.resumeGame();
   }, []);
@@ -317,6 +314,14 @@ export default function App() {
   }, []);
 
   const activePlayMap = worldMapOpen ? gameBridge.getActivePlayMap() : null;
+  const activePlayMapPois = useMemo(() => {
+    if (gameState !== 'PLAYING' && gameState !== 'PAUSED' && gameState !== 'MISSION_RESULT') {
+      return [];
+    }
+    const m = gameBridge.getActivePlayMap();
+    return m ? extractMapPois(m) : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameState, hud.mapName, hud.mapWidth, hud.mapHeight]);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0b0d12]">
@@ -361,10 +366,8 @@ export default function App() {
         (gameState === 'PLAYING' || gameState === 'PAUSED' || gameState === 'MISSION_RESULT') && (
           <GameHud
             hud={{ ...hud, gps: liveGps ?? hud.gps, environment: liveEnv }}
-            muted={muted}
+            pois={activePlayMapPois}
             toast={toast}
-            onPause={handlePause}
-            onToggleMute={handleToggleMute}
             onOpenMap={handleOpenWorldMap}
             onClearGps={handleClearGps}
             onReturnToEditor={handleReturnToEditor}
@@ -374,8 +377,9 @@ export default function App() {
 
       {appMode !== 'EDITOR' &&
         appMode !== 'CITY_VIEWER' &&
-        (gameState === 'PLAYING' || gameState === 'PAUSED') &&
-        isWorldDebugAvailable() && <WorldDebugPanel env={liveEnv} />}
+        (gameState === 'PLAYING' || gameState === 'PAUSED') && (
+          <WorldDebugPanel env={liveEnv} />
+        )}
 
       {appMode !== 'EDITOR' &&
         appMode !== 'CITY_VIEWER' &&

@@ -163,6 +163,11 @@ export class EmergencyManager {
     return out;
   }
 
+  hasDismountedRespondersForVehicle(vehicleId: string): boolean {
+    const unit = this.units.find((u) => u.vehicle.id === vehicleId);
+    return !!unit && unit.responders.length > 0;
+  }
+
   markRoadEdgeBlocked(fromNodeId: string, toNodeId: string): void {
     this.globalBlockedEdges.add(`${fromNodeId}->${toNodeId}`);
     for (const unit of this.units) {

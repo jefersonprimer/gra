@@ -15,19 +15,105 @@ import type {
 import { proceduralRoadGenerator } from '../roads/ProceduralRoadGenerator';
 
 const AREA_COLORS: Record<CityAreaCategory, { fill: string; stroke?: string }> = {
-  residential_zone: { fill: '#272d37' },
-  commercial_zone: { fill: '#2d323e' },
-  industrial_zone: { fill: '#282b31' },
-  plaza: { fill: '#7d776b', stroke: '#9b9487' },
-  grass: { fill: '#37613b' },
-  greenery: { fill: '#336b41' },
-  park: { fill: '#2f6b3c', stroke: '#458954' },
-  forest: { fill: '#214c2b' },
-  water: { fill: '#1c5684', stroke: '#2c76ad' },
-  lake: { fill: '#1e6094', stroke: '#3585bf' },
-  river: { fill: '#1e6094' },
-  other: { fill: '#2b323c' },
+  residential_zone: { fill: '#4a853c' },
+  commercial_zone: { fill: '#6c727c' },
+  industrial_zone: { fill: '#575d66' },
+  plaza: { fill: '#a9a296', stroke: '#c5beb2' },
+  grass: { fill: '#4a843c' },
+  greenery: { fill: '#3f7937' },
+  park: { fill: '#417d38', stroke: '#5fa14d' },
+  forest: { fill: '#2a5a2c' },
+  water: { fill: '#1e698f', stroke: '#d1b588' },
+  lake: { fill: '#21749c', stroke: '#d8be90' },
+  river: { fill: '#207198', stroke: '#c9ad7c' },
+  other: { fill: '#437738' },
 };
+
+let cachedGrassPatternCanvas: HTMLCanvasElement | null = null;
+let cachedCommercialPatternCanvas: HTMLCanvasElement | null = null;
+
+function getGrassPattern(ctx: CanvasRenderingContext2D): string | CanvasPattern {
+  if (typeof document === 'undefined') return '#457b39';
+  if (!cachedGrassPatternCanvas) {
+    const s = 192;
+    const c = document.createElement('canvas');
+    c.width = s;
+    c.height = s;
+    const g = c.getContext('2d');
+    if (g) {
+      g.fillStyle = '#477d3b';
+      g.fillRect(0, 0, s, s);
+      let seed = 13379;
+      const rnd = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      // Natural warm/cool soil & turf organic blotches (toroidally wrapped)
+      for (let i = 0; i < 34; i++) {
+        const px = rnd() * s;
+        const py = rnd() * s;
+        const r = 10 + rnd() * 24;
+        const dark = rnd() > 0.45;
+        const earth = rnd() < 0.18;
+        for (const ox of [-s, 0, s]) {
+          for (const oy of [-s, 0, s]) {
+            const grad = g.createRadialGradient(px + ox, py + oy, 1, px + ox, py + oy, r);
+            grad.addColorStop(
+              0,
+              earth
+                ? 'rgba(116, 86, 48, 0.24)'
+                : dark
+                  ? 'rgba(36, 78, 32, 0.28)'
+                  : 'rgba(104, 166, 62, 0.24)'
+            );
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = grad;
+            g.beginPath();
+            g.arc(px + ox, py + oy, r, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      }
+      // Fine turf blade flecks
+      for (let i = 0; i < 480; i++) {
+        const fx = rnd() * s;
+        const fy = rnd() * s;
+        g.fillStyle =
+          rnd() > 0.48 ? 'rgba(128, 188, 74, 0.25)' : 'rgba(28, 62, 26, 0.26)';
+        g.fillRect(fx, fy, 1.5, 2.8);
+      }
+    }
+    cachedGrassPatternCanvas = c;
+  }
+  return ctx.createPattern(cachedGrassPatternCanvas, 'repeat') ?? '#457b39';
+}
+
+function getCommercialPadPattern(ctx: CanvasRenderingContext2D): string | CanvasPattern {
+  if (typeof document === 'undefined') return '#767c85';
+  if (!cachedCommercialPatternCanvas) {
+    const s = 128;
+    const c = document.createElement('canvas');
+    c.width = s;
+    c.height = s;
+    const g = c.getContext('2d');
+    if (g) {
+      g.fillStyle = '#8b8f96';
+      g.fillRect(0, 0, s, s);
+      g.strokeStyle = 'rgba(40, 44, 52, 0.22)';
+      g.lineWidth = 1;
+      for (let p = 0; p < s; p += 16) {
+        g.beginPath();
+        g.moveTo(p + 0.5, 0);
+        g.lineTo(p + 0.5, s);
+        g.moveTo(0, p + 0.5);
+        g.lineTo(s, p + 0.5);
+        g.stroke();
+      }
+    }
+    cachedCommercialPatternCanvas = c;
+  }
+  return ctx.createPattern(cachedCommercialPatternCanvas, 'repeat') ?? '#767c85';
+}
 
 const BUILDING_COLORS: Record<CityBuildingCategory, { roof: string; stroke: string }> = {
   residential: { roof: '#7c4d3c', stroke: '#a16c58' },
@@ -69,6 +155,7 @@ export interface OsmChunkRenderOptions {
   drawBuildings?: boolean;
   drawLabels?: boolean;
   drawPois?: boolean;
+  drawPoiMarkers?: boolean;
   drawRegionBorder?: boolean;
   curbPaddingPx?: number;
   layerVisibility?: Partial<Record<OsmLayerId, boolean>>;
@@ -128,6 +215,7 @@ export function renderOsmBundleToCanvas(
     drawBuildings = true,
     drawLabels = false,
     drawPois = true,
+    drawPoiMarkers = true,
     drawRegionBorder = false,
     layerVisibility,
     roadLod = 'high',
@@ -139,7 +227,7 @@ export function renderOsmBundleToCanvas(
   const totalH = Math.max(200, Math.ceil(bundle.metadata.dimensionsPixels.height));
 
   if (drawBackground) {
-    ctx.fillStyle = '#1d242c';
+    ctx.fillStyle = getGrassPattern(ctx);
     ctx.fillRect(0, 0, cw, ch);
   }
 
@@ -180,15 +268,34 @@ export function renderOsmBundleToCanvas(
     })
     .sort((a, b) => areaOrder(a.category) - areaOrder(b.category));
 
+  const grassPat = getGrassPattern(ctx);
+  const commercialPat = getCommercialPadPattern(ctx);
+
   for (const area of sortedAreas) {
     const style = AREA_COLORS[area.category] ?? AREA_COLORS.other;
+    const isWater = area.category === 'water' || area.category === 'lake' || area.category === 'river';
+    const fill =
+      area.category === 'residential_zone' || area.category === 'grass' || area.category === 'greenery'
+        ? grassPat
+        : area.category === 'commercial_zone' || area.category === 'plaza'
+          ? commercialPat
+          : style.fill;
+
     for (const poly of area.polygons) {
+      if (isWater) {
+        // Warm sandy bank outline under water edge (matches Ref #2 & #9)
+        tracePolygonWithHoles(ctx, poly, ox, oy);
+        ctx.strokeStyle = 'rgba(208, 178, 126, 0.88)';
+        ctx.lineWidth = 10;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
       tracePolygonWithHoles(ctx, poly, ox, oy);
-      ctx.fillStyle = style.fill;
+      ctx.fillStyle = fill;
       ctx.fill('evenodd');
       if (style.stroke) {
         ctx.strokeStyle = style.stroke;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = isWater ? 2.5 : 1.5;
         ctx.stroke();
       }
     }
@@ -323,30 +430,32 @@ export function renderOsmBundleToCanvas(
         continue;
       }
 
-      const st = POI_STYLE[poi.category] ?? POI_STYLE.shop;
-      ctx.fillStyle = st.bg;
-      ctx.fillRect(px - 8, py - 8, 16, 16);
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(px - 8, py - 8, 16, 16);
+      if (drawPoiMarkers) {
+        const st = POI_STYLE[poi.category] ?? POI_STYLE.shop;
+        ctx.fillStyle = st.bg;
+        ctx.fillRect(px - 8, py - 8, 16, 16);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px - 8, py - 8, 16, 16);
 
-      if (st.glyph) {
-        ctx.fillStyle = st.fg;
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(st.glyph, px, py + 0.5);
-      }
+        if (st.glyph) {
+          ctx.fillStyle = st.fg;
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(st.glyph, px, py + 0.5);
+        }
 
-      if (drawLabels && poi.name) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-        const textW = Math.min(150, ctx.measureText(poi.name).width + 8);
-        ctx.fillRect(px - textW * 0.5, py + 10, textW, 13);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '600 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(poi.name, px, py + 16.5);
+        if (drawLabels && poi.name) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          const textW = Math.min(150, ctx.measureText(poi.name).width + 8);
+          ctx.fillRect(px - textW * 0.5, py + 10, textW, 13);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '600 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(poi.name, px, py + 16.5);
+        }
       }
     }
   }

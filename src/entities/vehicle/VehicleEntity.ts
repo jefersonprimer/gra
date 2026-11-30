@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
 import { pickVehicleColor, type VehicleSpec } from '../../systems/vehicles/VehicleCatalog';
+import {
+  CIVILIAN_ARCHETYPE_IDS,
+  MOTO_RIDER_ARCHETYPE_IDS,
+} from '../../systems/characters/CharacterCatalog';
+import type { CharacterRenderState } from '../../systems/characters/CharacterTypes';
 import type { VehicleRenderState } from '../../systems/vehicles/VehicleRenderer3D';
 import { proceduralWorldGenerator } from '../../systems/ProceduralWorldGenerator/ProceduralWorldGenerator';
 import { worldEnvironment } from '../../systems/WorldEnvironment/WorldEnvironmentManager';
@@ -45,6 +50,7 @@ export class VehicleEntity {
   fuelLiters: number;
   destroyed = false;
   occupant: VehicleOccupant = 'none';
+  driverArchetypeId: string | null = null;
   sirenActive = false;
   sirenFlashTime = 0;
   headlightsMode: HeadlightMode = 'auto';
@@ -71,6 +77,7 @@ export class VehicleEntity {
     this.health = spec.maxHealth;
     this.fuelLiters = spec.fuelTankLiters * (0.55 + Math.random() * 0.4);
     this.occupant = occupant;
+    this.driverArchetypeId = this.pickDefaultDriverArchetype(occupant);
 
     const use3D = proceduralWorldGenerator.isViewportMounted();
     this.sprite = scene.add
@@ -275,6 +282,65 @@ export class VehicleEntity {
     }
   }
 
+  pickDefaultDriverArchetype(occ: VehicleOccupant): string | null {
+    if (occ === 'none' || occ === 'player') return null;
+    if (occ === 'police') return 'prof_police_patrol';
+    if (occ === 'firefighter') return 'prof_firefighter';
+    if (occ === 'paramedic') return 'prof_paramedic';
+    let h = 2166136261;
+    for (let i = 0; i < this.id.length; i++) {
+      h ^= this.id.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const idx = Math.abs(h);
+    if (this.spec.category === 'motocicleta') {
+      return MOTO_RIDER_ARCHETYPE_IDS[idx % MOTO_RIDER_ARCHETYPE_IDS.length];
+    }
+    if (this.spec.id === 'caminhao_cacamba' || this.spec.id === 'caminhao_bau' || this.spec.id === 'carreta') {
+      return idx % 2 === 0 ? 'prof_urban_worker' : 'civ_worker_uniform';
+    }
+    return CIVILIAN_ARCHETYPE_IDS[idx % CIVILIAN_ARCHETYPE_IDS.length];
+  }
+
+  resolveDriverArchetypeId(occ: VehicleOccupant = this.occupant): string | null {
+    if (occ === 'none' || occ === 'player') return null;
+    if (!this.driverArchetypeId) {
+      this.driverArchetypeId = this.pickDefaultDriverArchetype(occ);
+    }
+    return this.driverArchetypeId;
+  }
+
+  toRiderRenderState(): CharacterRenderState | null {
+    if (
+      this.destroyed ||
+      this.spec.category !== 'motocicleta' ||
+      this.occupant === 'none' ||
+      this.occupant === 'player'
+    ) {
+      return null;
+    }
+    const archetypeId = this.resolveDriverArchetypeId(this.occupant) ?? 'moto_rider_red';
+    return {
+      id: `${this.id}_rider`,
+      archetypeId,
+      x: this.x - Math.cos(this.angle) * 4.4,
+      y: this.y - Math.sin(this.angle) * 4.4,
+      zHeight: 1.35,
+      angle: this.angle,
+      animId: 'sit',
+      animTimeScale: 1.0,
+      alive: true,
+      weaponProp: 'none',
+      carryUmbrella: false,
+      umbrellaColor: 0x1e293b,
+      hitFlash: false,
+      ragdollPitch: 0,
+      ragdollRoll: 0,
+      ragdollYawOffset: 0,
+      impactState: 'none',
+    };
+  }
+
   toRenderState(autoHeadlightFactor: number): VehicleRenderState {
     return {
       id: this.id,
@@ -307,6 +373,7 @@ export class VehicleEntity {
     if (this.health <= 0) {
       this.destroyed = true;
       this.occupant = 'none';
+      this.driverArchetypeId = null;
       this.sirenActive = false;
       this.isBraking = false;
       if (!proceduralWorldGenerator.isViewportMounted()) {

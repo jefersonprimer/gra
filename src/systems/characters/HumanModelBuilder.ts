@@ -727,7 +727,7 @@ class HumanModelBuilderService {
     registerMesh: (m: THREE.Mesh, shadowCaster?: boolean) => THREE.Mesh
   ): void {
     const style = archetype.hairStyle;
-    if (style === 'none') return;
+    if (style === 'none' || archetype.accessories.includes('moto_helmet')) return;
 
     const hx = 0.06 * s;
     const hy = hr * 0.98;
@@ -911,6 +911,52 @@ class HumanModelBuilderService {
       beanie.scale.set(1.05, 0.85, 0.94);
       beanie.position.set(-0.04 * s, hy - 0.12 * s, 0);
       rig.bones.Head.add(beanie);
+    } else if (acc.has('moto_helmet')) {
+      const shellMat = this.getTrimMat(hatCol, 0.16, 0.28);
+      const visorMat = this.getTrimMat('#09090b', 0.08, 0.88);
+      const stripeMat = this.getTrimMat(archetype.topAccentColor || '#f8fafc', 0.24, 0.2);
+
+      // Glossy full-face shell enclosing the cranium
+      const shell = registerMesh(new THREE.Mesh(this.getSphereGeo(hr * 1.32, 12, 9), shellMat));
+      shell.scale.set(1.14, 1.04, 1.06);
+      shell.position.set(0.05 * s, hr * 1.02, 0);
+      rig.bones.Head.add(shell);
+
+      // Protective front chin guard
+      const chin = registerMesh(
+        new THREE.Mesh(this.getBoxGeo(hr * 0.95, hr * 0.56, hr * 1.56), shellMat),
+        false
+      );
+      chin.position.set(hr * 0.86, hr * 0.44, 0);
+      chin.rotation.z = -0.15;
+      rig.bones.Head.add(chin);
+
+      // Curved dark smoked visor wrapping across eye line (+X forward)
+      const visorGeo = this.getGeo(`moto_visor_${hr.toFixed(2)}`, () => {
+        const g = new THREE.CylinderGeometry(
+          hr * 1.24,
+          hr * 1.28,
+          hr * 0.66,
+          12,
+          1,
+          true,
+          -Math.PI * 0.36,
+          Math.PI * 0.72
+        );
+        g.rotateY(Math.PI * 0.5);
+        return g;
+      });
+      const visor = registerMesh(new THREE.Mesh(visorGeo, visorMat), false);
+      visor.position.set(0.16 * s, hr * 0.98, 0);
+      rig.bones.Head.add(visor);
+
+      // Center racing stripe across helmet crown
+      const stripe = registerMesh(
+        new THREE.Mesh(this.getBoxGeo(hr * 1.98, hr * 0.16, hr * 0.26), stripeMat),
+        false
+      );
+      stripe.position.set(-0.02 * s, hr * 2.28, 0);
+      rig.bones.Head.add(stripe);
     }
 
     if (acc.has('headphones') && isNear) {
@@ -1052,22 +1098,71 @@ class HumanModelBuilderService {
 
   buildUmbrellaMesh(colorHex: number): THREE.Group {
     const g = new THREE.Group();
-    const shaft = new THREE.Mesh(
-      this.getCylGeo(0.08, 0.08, 5.2, 6),
-      this.getTrimMat('#1e293b', 0.4, 0.7)
+    const gripMat = this.getTrimMat('#292524', 0.78, 0.06);
+    const shaftMat = this.getTrimMat('#94a3b8', 0.28, 0.78);
+    const ribMat = this.getTrimMat('#1e293b', 0.45, 0.55);
+    const canopyMat = this.getMat(
+      `umb_canopy_${colorHex}`,
+      () =>
+        new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.48,
+          metalness: 0.05,
+          side: THREE.DoubleSide,
+        })
     );
-    shaft.position.y = 2.6;
-    const canopy = new THREE.Mesh(
-      this.getCylGeo(0.3, 4.6, 1.4, 10),
-      new THREE.MeshStandardMaterial({
-        color: colorHex,
-        roughness: 0.55,
-        metalness: 0.05,
-        side: THREE.DoubleSide,
-      })
-    );
-    canopy.position.y = 4.9;
-    g.add(shaft, canopy);
+
+    // Ergonomic grip seated inside hand origin (0,0,0) + bottom pommel
+    const grip = new THREE.Mesh(this.getCylGeo(0.16, 0.17, 1.15, 8), gripMat);
+    grip.position.y = -0.15;
+    grip.userData.sharedMat = true;
+
+    const pommel = new THREE.Mesh(this.getSphereGeo(0.22, 8, 6), gripMat);
+    pommel.position.y = -0.74;
+    pommel.userData.sharedMat = true;
+
+    // Brushed steel shaft rising cleanly above head clearance (~9u above chest/shoulder hand height)
+    const shaft = new THREE.Mesh(this.getCylGeo(0.095, 0.095, 8.75, 8), shaftMat);
+    shaft.position.y = 4.72;
+    shaft.userData.sharedMat = true;
+
+    // Curved 10-panel domed canopy (apex y=8.95 -> rim y=7.35, radius 5.85)
+    const canopyGeo = this.getGeo('umb_canopy_dome_v2', () => {
+      const pts: THREE.Vector2[] = [
+        new THREE.Vector2(0.02, 8.98),
+        new THREE.Vector2(1.25, 8.86),
+        new THREE.Vector2(2.65, 8.58),
+        new THREE.Vector2(4.05, 8.15),
+        new THREE.Vector2(5.15, 7.68),
+        new THREE.Vector2(5.85, 7.32),
+      ];
+      const lathe = new THREE.LatheGeometry(pts, 10);
+      lathe.computeVertexNormals();
+      return lathe;
+    });
+    const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+    canopy.castShadow = true;
+    canopy.receiveShadow = true;
+    canopy.userData.sharedMat = true;
+
+    // Top metal ferrule & tip finial
+    const tip = new THREE.Mesh(this.getCylGeo(0.05, 0.16, 0.65, 8), shaftMat);
+    tip.position.y = 9.25;
+    tip.userData.sharedMat = true;
+
+    g.add(grip, pommel, shaft, canopy, tip);
+
+    // Radial under-canopy ribs
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const rib = new THREE.Mesh(this.getBoxGeo(5.65, 0.06, 0.07), ribMat);
+      rib.position.set(Math.cos(a) * 2.8, 7.98, Math.sin(a) * 2.8);
+      rib.rotation.y = -a;
+      rib.rotation.z = -0.24;
+      rib.userData.sharedMat = true;
+      g.add(rib);
+    }
+
     return g;
   }
 

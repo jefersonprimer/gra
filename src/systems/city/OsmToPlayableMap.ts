@@ -32,6 +32,7 @@ import {
   type XY,
 } from './CityTypes';
 import { convertLayeredGeoJsonToCityBundle } from './GeoJsonConverter';
+import { proceduralRoadGenerator } from '../roads/ProceduralRoadGenerator';
 
 export const BUILTIN_FREDERICO_MAP_ID = 'builtin_frederico_osm';
 
@@ -73,12 +74,12 @@ function scaleBundle(bundle: ImportedCityBundle, scale: number): ImportedCityBun
 
   const minRoadWidthPx = (cat: CityRoadFeature['category'], rawPx: number): number => {
     const scaled = rawPx * scale;
-    if (cat === 'highway') return Math.max(82, scaled);
-    if (cat === 'arterial') return Math.max(64, scaled);
-    if (cat === 'local') return Math.max(52, scaled);
-    if (cat === 'service') return Math.max(32, scaled);
-    if (cat === 'pedestrian') return Math.max(26, scaled);
-    return Math.max(20, scaled);
+    if (cat === 'highway') return Math.max(108, scaled);
+    if (cat === 'arterial') return Math.max(84, scaled);
+    if (cat === 'local') return Math.max(68, scaled);
+    if (cat === 'service') return Math.max(40, scaled);
+    if (cat === 'pedestrian') return Math.max(32, scaled);
+    return Math.max(26, scaled);
   };
 
   return {
@@ -548,7 +549,7 @@ function buildRoadAndPedestrianNetwork(
     }
   }
 
-  // Build Pedestrian sidewalk + crosswalk graph alongside streets & park walkways
+  // Build Pedestrian sidewalk + crosswalk graph alongside streets, painted crosswalks & park walkways
   const pedNodes: MapPedNode[] = [];
   const pedEdges: MapPedEdge[] = [];
   const pedNodeByKey = new Map<string, MapPedNode>();
@@ -556,13 +557,16 @@ function buildRoadAndPedestrianNetwork(
   let pnId = 1;
   let peId = 1;
 
-  const ensurePedNode = (x: number, y: number, intersectionId?: string): MapPedNode | null => {
+  const ensurePedNode = (x: number, y: number, intersectionId?: string, clearR = 10): MapPedNode | null => {
     const cx = Math.max(20, Math.min(worldW - 20, Math.round(x)));
     const cy = Math.max(20, Math.min(worldH - 20, Math.round(y)));
-    if (pointHitsCollisions(cx, cy, 10, collisions)) return null;
+    if (clearR > 0 && pointHitsCollisions(cx, cy, clearR, collisions)) return null;
     const key = `${Math.round(cx / 18)},${Math.round(cy / 18)}`;
     const existing = pedNodeByKey.get(key);
-    if (existing) return existing;
+    if (existing) {
+      if (intersectionId && !existing.intersectionId) existing.intersectionId = intersectionId;
+      return existing;
+    }
     const node: MapPedNode = {
       id: `osm_pn_${pnId++}`,
       x: cx,
@@ -575,6 +579,7 @@ function buildRoadAndPedestrianNetwork(
   };
 
   const pedEdgeSet = new Set<string>();
+  const pedAdj = new Map<string, string[]>();
   const linkPed = (
     a: MapPedNode | null,
     b: MapPedNode | null,
@@ -598,9 +603,80 @@ function buildRoadAndPedestrianNetwork(
             : 'horizontal_road'
           : undefined,
     });
+    const listA = pedAdj.get(a.id) ?? [];
+    listA.push(b.id);
+    pedAdj.set(a.id, listA);
+    const listB = pedAdj.get(b.id) ?? [];
+    listB.push(a.id);
+    pedAdj.set(b.id, listB);
+  };
+
+  // Precompute road centerline segments so sidewalk links never jump across street asphalt
+  const roadCenterSegs: Array<{
+    ax: number;
+    ay: number;
+    bx: number;
+    by: number;
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+    halfW: number;
+  }> = [];
+
+  for (const e of finalRawEdges) {
+    const a = finalNodeMap.get(e.from);
+    const b = finalNodeMap.get(e.to);
+    if (!a || !b) continue;
+    const hw = e.widthPixels * 0.5;
+    roadCenterSegs.push({
+      ax: a.x,
+      ay: a.y,
+      bx: b.x,
+      by: b.y,
+      minX: Math.min(a.x, b.x) - hw,
+      minY: Math.min(a.y, b.y) - hw,
+      maxX: Math.max(a.x, b.x) + hw,
+      maxY: Math.max(a.y, b.y) + hw,
+      halfW: hw,
+    });
+  }
+
+  const segCrossesAnyRoad = (x1: number, y1: number, x2: number, y2: number): boolean => {
+    const minX = Math.min(x1, x2);
+    const minY = Math.min(y1, y2);
+    const maxX = Math.max(x1, x2);
+    const maxY = Math.max(y1, y2);
+    const midX = (x1 + x2) * 0.5;
+    const midY = (y1 + y2) * 0.5;
+    const dx1 = x2 - x1;
+    const dy1 = y2 - y1;
+
+    for (let i = 0; i < roadCenterSegs.length; i++) {
+      const s = roadCenterSegs[i];
+      if (maxX < s.minX || minX > s.maxX || maxY < s.minY || minY > s.maxY) continue;
+      const dx2 = s.bx - s.ax;
+      const dy2 = s.by - s.ay;
+      const denom = dx1 * dy2 - dy1 * dx2;
+      if (Math.abs(denom) > 1e-6) {
+        const t = ((s.ax - x1) * dy2 - (s.ay - y1) * dx2) / denom;
+        const u = ((s.ax - x1) * dy1 - (s.ay - y1) * dx1) / denom;
+        if (t >= 0.04 && t <= 0.96 && u >= -0.04 && u <= 1.04) {
+          return true;
+        }
+      }
+      const lenSq = dx2 * dx2 + dy2 * dy2;
+      if (lenSq > 0.01) {
+        const proj = Math.max(0, Math.min(1, ((midX - s.ax) * dx2 + (midY - s.ay) * dy2) / lenSq));
+        const distSq = (midX - (s.ax + proj * dx2)) ** 2 + (midY - (s.ay + proj * dy2)) ** 2;
+        if (distSq < (s.halfW * 0.68) ** 2) return true;
+      }
+    }
+    return false;
   };
 
   const intersectionSidewalks = new Map<string, MapPedNode[]>();
+  const sidewalkBackboneEdges: Array<{ a: MapPedNode; b: MapPedNode }> = [];
   const parkedSpots: ParkedVehicleSpot[] = [];
 
   for (const e of finalRawEdges) {
@@ -627,10 +703,11 @@ function buildRoadAndPedestrianNetwork(
     const rightA = ensurePedNode(a.x + ux * inset - nx * sidewalkOff, a.y + uy * inset - ny * sidewalkOff, aInt);
     const rightB = ensurePedNode(b.x - ux * inset - nx * sidewalkOff, b.y - uy * inset - ny * sidewalkOff, bInt);
 
+    // Same-side sidewalks only — street crossings are strictly anchored to painted crosswalks below
     linkPed(leftA, leftB, 'sidewalk');
     linkPed(rightA, rightB, 'sidewalk');
-    linkPed(leftA, rightA, aInt ? 'crosswalk' : 'sidewalk', aInt);
-    linkPed(leftB, rightB, bInt ? 'crosswalk' : 'sidewalk', bInt);
+    if (leftA && leftB && leftA.id !== leftB.id) sidewalkBackboneEdges.push({ a: leftA, b: leftB });
+    if (rightA && rightB && rightA.id !== rightB.id) sidewalkBackboneEdges.push({ a: rightA, b: rightB });
 
     const registerAtInt = (intId: string, pn: MapPedNode | null) => {
       if (!pn) return;
@@ -676,7 +753,7 @@ function buildRoadAndPedestrianNetwork(
     }
   }
 
-  // Connect adjacent sidewalk corners at every intersection so pedestrians circulate across blocks
+  // Connect adjacent same-block sidewalk corners at intersections WITHOUT crossing street asphalt
   intersectionSidewalks.forEach((list, intId) => {
     const center = finalNodeMap.get(intId);
     if (!center || list.length < 2) return;
@@ -686,25 +763,166 @@ function buildRoadAndPedestrianNetwork(
         Math.atan2(p1.y - center.y, p1.x - center.x) -
         Math.atan2(p2.y - center.y, p2.x - center.x)
     );
-    const sigId = signalNodeSet.has(intId) ? intId : undefined;
     for (let i = 0; i < unique.length; i++) {
       const p1 = unique[i];
       const p2 = unique[(i + 1) % unique.length];
-      if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 180) {
-        linkPed(p1, p2, sigId ? 'crosswalk' : 'sidewalk', sigId);
+      if (
+        Math.hypot(p2.x - p1.x, p2.y - p1.y) < 165 &&
+        !segCrossesAnyRoad(p1.x, p1.y, p2.x, p2.y)
+      ) {
+        linkPed(p1, p2, 'sidewalk');
       }
     }
   });
 
-  // Connect pedestrian/footway OSM lines directly into the pedestrian graph
+  // Connect pedestrian/footway OSM lines cleanly into the sidewalk network
+  const footwayNodes: MapPedNode[] = [];
   for (const road of scaled.roads.roads) {
     if (road.category !== 'pedestrian') continue;
     for (const line of road.lines) {
       let prev: MapPedNode | null = null;
       for (const [px, py] of line) {
         const curr = ensurePedNode(px, py);
+        if (curr) footwayNodes.push(curr);
         if (prev && curr) linkPed(prev, curr, 'sidewalk');
         prev = curr;
+      }
+    }
+  }
+
+  // Place pedestrian 'crosswalk' edges strictly at rendered zebra crosswalks from ProceduralRoadGenerator
+  const roadNetwork = proceduralRoadGenerator.getOrCreateNetwork(scaled);
+  const ensureCrosswalkCurb = (
+    px: number,
+    py: number,
+    tx: number,
+    ty: number,
+    sigId?: string
+  ): MapPedNode | null => {
+    return (
+      ensurePedNode(px, py, sigId, 8) ??
+      ensurePedNode(px + tx * 9, py + ty * 9, sigId, 6) ??
+      ensurePedNode(px - tx * 9, py - ty * 9, sigId, 6) ??
+      ensurePedNode(px, py, sigId, 0)
+    );
+  };
+
+  const attachCurbToSameSideSidewalk = (curb: MapPedNode, opposite: MapPedNode) => {
+    // Prefer linking into a passing sidewalk edge on the same side of the road (handles mid-block crossings)
+    let linkedEdge = false;
+    for (const sw of sidewalkBackboneEdges) {
+      if (sw.a.id === curb.id || sw.b.id === curb.id || sw.a.id === opposite.id || sw.b.id === opposite.id) {
+        continue;
+      }
+      const vx = sw.b.x - sw.a.x;
+      const vy = sw.b.y - sw.a.y;
+      const lenSq = vx * vx + vy * vy;
+      if (lenSq < 1) continue;
+      const t = Math.max(0, Math.min(1, ((curb.x - sw.a.x) * vx + (curb.y - sw.a.y) * vy) / lenSq));
+      const d = Math.hypot(curb.x - (sw.a.x + t * vx), curb.y - (sw.a.y + t * vy));
+      if (
+        d < 34 &&
+        !segCrossesAnyRoad(curb.x, curb.y, sw.a.x, sw.a.y) &&
+        !segCrossesAnyRoad(curb.x, curb.y, sw.b.x, sw.b.y)
+      ) {
+        linkPed(curb, sw.a, 'sidewalk');
+        linkPed(curb, sw.b, 'sidewalk');
+        linkedEdge = true;
+      }
+    }
+
+    // Also link nearest same-side sidewalk nodes around the intersection corner
+    const nearCandidates: Array<{ node: MapPedNode; d: number }> = [];
+    for (const n of pedNodes) {
+      if (n.id === curb.id || n.id === opposite.id) continue;
+      const d = Math.hypot(n.x - curb.x, n.y - curb.y);
+      if (d > (linkedEdge ? 95 : 175)) continue;
+      if (segCrossesAnyRoad(curb.x, curb.y, n.x, n.y)) continue;
+      nearCandidates.push({ node: n, d });
+    }
+    nearCandidates.sort((a, b) => a.d - b.d);
+    const maxLinks = linkedEdge ? 1 : 2;
+    for (let i = 0; i < Math.min(maxLinks, nearCandidates.length); i++) {
+      linkPed(curb, nearCandidates[i].node, 'sidewalk');
+    }
+  };
+
+  for (const cw of roadNetwork.crosswalks) {
+    let nearestSigId: string | undefined;
+    let bestSigD = 155;
+    for (const sig of trafficSignals) {
+      const d = Math.hypot(sig.x - cw.x, sig.y - cw.y);
+      if (d < bestSigD) {
+        bestSigD = d;
+        nearestSigId = sig.nodeId;
+      }
+    }
+    const curbOff = cw.widthPx * 0.5 + 14;
+    const c1 = ensureCrosswalkCurb(cw.x + cw.nx * curbOff, cw.y + cw.ny * curbOff, cw.tx, cw.ty, nearestSigId);
+    const c2 = ensureCrosswalkCurb(cw.x - cw.nx * curbOff, cw.y - cw.ny * curbOff, cw.tx, cw.ty, nearestSigId);
+    if (c1 && c2 && c1.id !== c2.id) {
+      linkPed(c1, c2, 'crosswalk', nearestSigId);
+      attachCurbToSameSideSidewalk(c1, c2);
+      attachCurbToSameSideSidewalk(c2, c1);
+    }
+  }
+
+  // Connect footway endpoints into nearest same-side sidewalk/crosswalk node
+  for (const fn of footwayNodes) {
+    let best: MapPedNode | null = null;
+    let bestD = 95;
+    for (const other of pedNodes) {
+      if (other.id === fn.id) continue;
+      const d = Math.hypot(other.x - fn.x, other.y - fn.y);
+      if (d < bestD && !segCrossesAnyRoad(fn.x, fn.y, other.x, other.y)) {
+        bestD = d;
+        best = other;
+      }
+    }
+    if (best) linkPed(fn, best, 'sidewalk');
+  }
+
+  // Guarantee graph connectivity for any isolated sidewalk islands via at most one clean crossing edge
+  if (pedNodes.length > 0) {
+    const visited = new Set<string>();
+    const components: MapPedNode[][] = [];
+    for (const start of pedNodes) {
+      if (visited.has(start.id)) continue;
+      const comp: MapPedNode[] = [];
+      const queue = [start.id];
+      visited.add(start.id);
+      while (queue.length > 0) {
+        const id = queue.shift()!;
+        const node = pedNodes.find((p) => p.id === id);
+        if (node) comp.push(node);
+        for (const nb of pedAdj.get(id) ?? []) {
+          if (!visited.has(nb)) {
+            visited.add(nb);
+            queue.push(nb);
+          }
+        }
+      }
+      components.push(comp);
+    }
+
+    if (components.length > 1) {
+      components.sort((a, b) => b.length - a.length);
+      const mainSet = new Set(components[0].map((n) => n.id));
+      for (let c = 1; c < components.length; c++) {
+        let bestPair: [MapPedNode, MapPedNode, number] | null = null;
+        for (const u of components[c]) {
+          for (const v of components[0]) {
+            if (!mainSet.has(v.id)) continue;
+            const d = Math.hypot(v.x - u.x, v.y - u.y);
+            if (!bestPair || d < bestPair[2]) {
+              bestPair = [u, v, d];
+            }
+          }
+        }
+        if (bestPair && bestPair[2] < 240) {
+          const crosses = segCrossesAnyRoad(bestPair[0].x, bestPair[0].y, bestPair[1].x, bestPair[1].y);
+          linkPed(bestPair[0], bestPair[1], crosses ? 'crosswalk' : 'sidewalk');
+        }
       }
     }
   }
@@ -977,7 +1195,7 @@ export function convertImportedCityToPlayableMap(
     regionsCols: Math.max(1, Math.ceil(width / regionSize)),
     regionsRows: Math.max(1, Math.ceil(height / regionSize)),
     roadCenters: [],
-    roadWidth: 72,
+    roadWidth: 78,
     sidewalkWidth: 22,
     districts: createOsmDistricts(bundle.metadata.cityName),
     buildings,
@@ -1061,7 +1279,7 @@ export async function loadFredericoPlayableMap(): Promise<CityMapData> {
   const bundle = await fetchImportedCityBundle('/maps/frederico');
   return convertImportedCityToPlayableMap(bundle, {
     id: BUILTIN_FREDERICO_MAP_ID,
-    worldScale: 2.0,
+    worldScale: 2.8,
     tileSize: 50,
   });
 }

@@ -1,8 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MinimapEntityDot, Vec2 } from '../../engine/core/Types';
 import type { GpsHudSnapshot } from '../../systems/gps/GpsTypes';
 import { renderGpsOnMinimap } from '../../systems/gps/MinimapRouteRenderer';
 import type { PoliceHudSnapshot } from '../../systems/police/CrimeTypes';
+import {
+  getPoliceAlertMix,
+  renderWantedAreaOnMinimap,
+  resolveWantedArea,
+} from '../../systems/police/WantedMapRenderer';
+import { drawGta6PoiIcon, type MapPoiMarker } from '../map/PoiMapIcons';
 
 interface MinimapCanvasProps {
   playerPos: Vec2;
@@ -11,6 +17,7 @@ interface MinimapCanvasProps {
   objectiveDirectionAngle: number | null;
   gps?: GpsHudSnapshot;
   police?: PoliceHudSnapshot;
+  pois?: MapPoiMarker[];
   mapWidth?: number;
   mapHeight?: number;
   roadCenters?: number[];
@@ -28,6 +35,7 @@ export function MinimapCanvas({
   objectiveDirectionAngle,
   gps,
   police,
+  pois,
   mapWidth = DEFAULT_WORLD_SIZE,
   mapHeight = DEFAULT_WORLD_SIZE,
   roadCenters,
@@ -35,6 +43,26 @@ export function MinimapCanvas({
   onClick,
 }: MinimapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [animNowMs, setAnimNowMs] = useState<number>(() => Date.now());
+  const isWanted = (police?.wantedLevel ?? 0) > 0;
+
+  // Smooth ~24fps animation tick only while wanted so red/blue siren & search perimeter pulse smoothly
+  useEffect(() => {
+    if (!isWanted) return;
+    let rafId = 0;
+    let lastTick = 0;
+    const step = (ts: number) => {
+      if (ts - lastTick >= 42) {
+        lastTick = ts;
+        setAnimNowMs(Date.now());
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isWanted]);
+
+  const wantedArea = resolveWantedArea(police, playerPos);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -108,30 +136,46 @@ export function MinimapCanvas({
       }
     }
 
-    // Police Search Area circle when visual contact is lost
-    if (police && police.wantedLevel > 0 && police.phase === 'SEARCH' && police.searchZone) {
-      const sz = police.searchZone;
-      const sx = toMiniX(sz.center.x);
-      const sy = toMiniY(sz.center.y);
-      const sr = sz.radius * scale;
-      ctx.save();
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 3]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
+    // GTA 6-style Wanted Area (visible during both PURSUIT and SEARCH)
+    renderWantedAreaOnMinimap(ctx, wantedArea, toMiniX, toMiniY, scale, size, animNowMs);
 
-    // GPS Route & Waypoint Pin (drawn above roads, below entities & player arrow)
+    // GPS Route & Waypoint Pin (drawn above roads & wanted zone, below POIs & entities)
     renderGpsOnMinimap(ctx, gps, playerPos, size, scale);
 
-    // Entity & Mission Markers (clamped near radar rim if off-screen)
+    // Nearby GTA 6-style Monochrome Black & White POIs
+    if (pois && pois.length > 0) {
+      const placed: Array<{ mx: number; my: number }> = [];
+      const minSpacingSq = 14 * 14;
+      const bound = half - 8;
+      // Priority 1 landmarks first, then Priority 2 commercial POIs
+      for (const tier of [1, 2] as const) {
+        for (const poi of pois) {
+          if (poi.priority !== tier) continue;
+          const mx = toMiniX(poi.x);
+          const my = toMiniY(poi.y);
+          if (Math.abs(mx) > bound || Math.abs(my) > bound) continue;
+
+          let overlaps = false;
+          for (const prev of placed) {
+            const dx = prev.mx - mx;
+            const dy = prev.my - my;
+            if (dx * dx + dy * dy < minSpacingSq) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps) continue;
+
+          placed.push({ mx, my });
+          drawGta6PoiIcon(ctx, poi.category, mx, my, tier === 1 ? 6.5 : 5.8, false);
+        }
+      }
+    }
+
+    // Entity & Mission Markers (police & emergency vehicles are concealed on radar)
     for (const d of dots) {
+      if (d.kind === 'police' || d.kind === 'ambulance' || d.kind === 'fire_truck') continue;
+
       let mx = toMiniX(d.x);
       let my = toMiniY(d.y);
       const dist = Math.hypot(mx, my);
@@ -141,25 +185,7 @@ export function MinimapCanvas({
         my = (my / dist) * maxR;
       }
 
-      if (d.kind === 'police') {
-        ctx.fillStyle = '#3b82f6';
-        ctx.fillRect(mx - 3, my - 2.5, 3, 5);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(mx, my - 2.5, 3, 5);
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 0.7;
-        ctx.strokeRect(mx - 3, my - 2.5, 6, 5);
-      } else if (d.kind === 'ambulance') {
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(mx - 3, my - 2.5, 6, 5);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(mx - 1, my - 2, 2, 4);
-      } else if (d.kind === 'fire_truck') {
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(mx - 3.5, my - 2.5, 7, 5);
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
-      } else if (d.kind === 'incident_medical') {
+      if (d.kind === 'incident_medical') {
         ctx.strokeStyle = '#f87171';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -250,18 +276,62 @@ export function MinimapCanvas({
     ctx.fill();
 
     ctx.restore();
-  }, [playerPos, playerAngle, dots, objectiveDirectionAngle, gps, police, mapWidth, mapHeight, roadCenters, mapRoadLines]);
+  }, [
+    playerPos,
+    playerAngle,
+    dots,
+    objectiveDirectionAngle,
+    gps,
+    wantedArea,
+    pois,
+    animNowMs,
+    mapWidth,
+    mapHeight,
+    roadCenters,
+    mapRoadLines,
+  ]);
+
+  const alertMix = getPoliceAlertMix(animNowMs);
+  const frameBorderClass = !wantedArea
+    ? 'border-slate-700/90'
+    : wantedArea.mode === 'PURSUIT'
+      ? alertMix >= 0.5
+        ? 'border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.45)]'
+        : 'border-sky-500 shadow-[0_0_12px_rgba(59,130,246,0.45)]'
+      : 'border-amber-400/95 shadow-[0_0_10px_rgba(245,158,11,0.32)]';
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={148}
-      height={148}
-      onClick={onClick}
-      title={onClick ? 'Abrir Mapa & GPS (M)' : undefined}
-      className={`block w-[148px] h-[148px] rounded border border-slate-700/90 bg-[#11151d] ${
-        onClick ? 'cursor-pointer hover:border-fuchsia-400/80 transition-colors' : ''
-      }`}
-    />
+    <div className="relative w-[148px] h-[148px] shrink-0">
+      <canvas
+        ref={canvasRef}
+        width={148}
+        height={148}
+        onClick={onClick}
+        title={onClick ? 'Abrir Mapa & GPS (M)' : undefined}
+        className={`block w-[148px] h-[148px] rounded border-2 bg-[#11151d] transition-colors ${frameBorderClass} ${
+          onClick ? 'cursor-pointer hover:border-fuchsia-400/80' : ''
+        }`}
+      />
+      {wantedArea && (
+        <div
+          className={`pointer-events-none absolute inset-x-1 bottom-1 flex items-center justify-between rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase ${
+            wantedArea.mode === 'PURSUIT'
+              ? alertMix >= 0.5
+                ? 'bg-red-950/90 text-red-200 border border-red-500/70'
+                : 'bg-sky-950/90 text-sky-200 border border-sky-500/70'
+              : 'bg-amber-950/90 text-amber-200 border border-amber-400/70'
+          }`}
+        >
+          <span className="truncate">
+            {wantedArea.mode === 'PURSUIT'
+              ? 'ÁREA PROCURADA'
+              : wantedArea.insideZone
+                ? 'BUSCA · DENTRO'
+                : 'BUSCA · FORA'}
+          </span>
+          <span className="font-mono-tabular shrink-0">{wantedArea.wantedLevel}★</span>
+        </div>
+      )}
+    </div>
   );
 }

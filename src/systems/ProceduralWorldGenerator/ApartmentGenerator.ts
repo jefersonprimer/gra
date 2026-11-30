@@ -52,25 +52,28 @@ export function buildProceduralHighrise(
   // 1. Ground-floor podium / commercial base (térreo comercial / hall)
   addPartBox(group, w, groundH, d, 0, groundH * 0.5, 0, podiumMat);
   addPartBox(group, w + 3.2, 2.8, d + 3.2, 0, groundH + 0.6, 0, accentMat, { castShadow: false });
-  addEntranceDoor(group, 0, d * 0.5, Math.min(18, w * 0.34), 28.0, b.accentColor, true, true, {
+  const podiumDoorW = Math.min(18, w * 0.34);
+  addEntranceDoor(group, 0, d * 0.5, podiumDoorW, 28.0, b.accentColor, true, true, {
     lod,
   });
 
   // Ground floor storefronts/lobby glazing
   addWindowGridOnFace(group, 'south', w, 0, groundH, d * 0.5, Math.max(2, Math.floor(w / 18)), 0.55, b.seed, {
     lod,
+    excludeSpan: { center: 0, width: podiumDoorW },
   });
 
   if (b.archetype === 'mixed_midrise' || b.archetype === 'commercial_tower') {
     addSignBoard(
       group,
       0,
-      groundH - 4.5,
-      d * 0.5 + 1.8,
-      Math.min(34, w * 0.65),
-      6.2,
+      groundH - 5.4,
+      d * 0.5 + 2.1,
+      Math.min(38, w * 0.68),
+      6.0,
       0x0f172a,
-      b.accentColor
+      b.accentColor,
+      b.label?.trim() || (b.archetype === 'commercial_tower' ? 'EDIFICIO COMERCIAL' : 'GALERIA CENTRAL')
     );
   }
 
@@ -81,15 +84,35 @@ export function buildProceduralHighrise(
 
   addPartBox(group, tw, towerH, td, 0, groundH + towerH * 0.5, 0, wallMat);
 
+  // Corner architectural piers on apartment & midrise towers for strong silhouette volume
+  if (lod === 'near') {
+    const pierW = 2.8;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addPartBox(
+          group,
+          pierW,
+          towerH - 0.6,
+          pierW,
+          sx * (tw * 0.5 - 0.6),
+          groundH + towerH * 0.5,
+          sz * (td * 0.5 - 0.6),
+          corniceMat,
+          { castShadow: false }
+        );
+      }
+    }
+  }
+
   // Vertical architectural fins on glass/office towers
   if (isGlassTower && lod === 'near') {
     const fins = Math.max(2, Math.floor(tw / 16));
     for (let f = 0; f < fins; f++) {
       const fx = ((f + 1) / (fins + 1) - 0.5) * (tw - 6);
-      addPartBox(group, 1.3, towerH, 1.8, fx, groundH + towerH * 0.5, td * 0.5 + 0.6, mullionMat, {
+      addPartBox(group, 1.3, towerH - 0.6, 1.8, fx, groundH + towerH * 0.5, td * 0.5 + 0.6, mullionMat, {
         castShadow: false,
       });
-      addPartBox(group, 1.3, towerH, 1.8, fx, groundH + towerH * 0.5, -td * 0.5 - 0.6, mullionMat, {
+      addPartBox(group, 1.3, towerH - 0.6, 1.8, fx, groundH + towerH * 0.5, -td * 0.5 - 0.6, mullionMat, {
         castShadow: false,
       });
     }
@@ -148,7 +171,7 @@ export function buildProceduralHighrise(
     addPartBox(group, 22, 1.0, 22, 0, roofY + 3.2, 0, padMat, { castShadow: false });
     addPartBox(group, 2.6, 1.2, 12.5, -4.5, roofY + 3.5, 0, yellowMat, { castShadow: false });
     addPartBox(group, 2.6, 1.2, 12.5, 4.5, roofY + 3.5, 0, yellowMat, { castShadow: false });
-    addPartBox(group, 9.5, 1.2, 2.6, 0, roofY + 3.5, 0, yellowMat, { castShadow: false });
+    addPartBox(group, 6.4, 1.2, 2.6, 0, roofY + 3.5, 0, yellowMat, { castShadow: false });
   }
 
   group.rotation.y = -b.rotation;

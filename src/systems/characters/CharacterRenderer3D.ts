@@ -10,17 +10,17 @@ import type {
 import { humanModelBuilder, type BuiltHumanModel } from './HumanModelBuilder';
 import { sharedAnimationLibrary } from './AnimationLibrary';
 
-const MAX_RIGGED_NEAR = 48;
+const MAX_RIGGED_NEAR = 56;
 const MAX_POOL_PER_KEY = 10;
-const MAX_NEW_BUILDS_PER_FRAME = 6;
+const MAX_NEW_BUILDS_PER_FRAME = 8;
 const MAX_SHADOW_INSTANCES = 140;
 const MAX_FAR_PROXIES = 160;
 const MAX_BLOOD_DROPLETS = 160;
 const MAX_BLOOD_POOLS = 96;
 
-// Scene visual scale aligning ~17.6u base rig with 47u cars, 19u benches, and 27.5u doorways (~22.9u tall, ~8.6u span)
-const CHAR_SCALE_XZ = 1.5;
-const CHAR_SCALE_Y = 1.3;
+// Scene visual scale aligning ~17.6u base rig with ~14.5u cars, ~19.5u walls, and ~27.5u doorways (~1.76m human)
+const CHAR_SCALE_XZ = 1.04;
+const CHAR_SCALE_Y = 1.0;
 
 const ONE_SHOT_ANIMS = new Set<CharacterAnimId>([
   'death_front',
@@ -77,6 +77,12 @@ interface BloodPool {
 // Pre-allocated scratch math objects (zero GC churn per frame)
 const _dummy = new THREE.Object3D();
 const _color = new THREE.Color();
+const _rootWorldQ = new THREE.Quaternion();
+const _sockWorldQ = new THREE.Quaternion();
+const _umbDesiredWorldQ = new THREE.Quaternion();
+const _umbCarryTiltQ = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(0.12, 0, 0.14, 'XYZ')
+);
 
 export class CharacterRenderer3D {
   private container: THREE.Group;
@@ -123,12 +129,12 @@ export class CharacterRenderer3D {
     });
 
     // 1. Contact Shadow InstancedMesh
-    this.shadowGeo = new THREE.CircleGeometry(5.6, 12);
+    this.shadowGeo = new THREE.CircleGeometry(4.0, 12);
     this.shadowGeo.rotateX(-Math.PI / 2);
     this.shadowMat = new THREE.MeshBasicMaterial({
       color: 0x05080f,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.38,
       depthWrite: false,
     });
     this.shadowMesh = new THREE.InstancedMesh(this.shadowGeo, this.shadowMat, MAX_SHADOW_INSTANCES);
@@ -136,9 +142,9 @@ export class CharacterRenderer3D {
     this.shadowMesh.count = 0;
     this.container.add(this.shadowMesh);
 
-    // 2. Distant LOD Proxy InstancedMesh
-    this.proxyGeo = new THREE.CapsuleGeometry(2.6, 17.2, 4, 7);
-    this.proxyGeo.translate(0, 11.2, 0);
+    // 2. Distant LOD Proxy InstancedMesh (matches ~17.6u standing human silhouette)
+    this.proxyGeo = new THREE.CapsuleGeometry(2.15, 13.3, 4, 7);
+    this.proxyGeo.translate(0, 8.8, 0);
     this.proxyMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.85,
@@ -247,6 +253,7 @@ export class CharacterRenderer3D {
 
   private releaseSlot(slot: ActiveCharacterSlot): void {
     slot.model.rig.root.visible = false;
+    slot.model.rig.bones.Hips.position.set(0, 0, 0);
 
     if (slot.wasHitFlash) {
       for (let i = 0; i < slot.model.flashMeshes.length; i++) {
@@ -342,7 +349,9 @@ export class CharacterRenderer3D {
     if (slot.attachedUmbrellaColor === colorHex && slot.umbrellaObj) return;
     this.detachUmbrella(slot);
     const umb = humanModelBuilder.buildUmbrellaMesh(colorHex);
-    umb.position.set(0.25, 0.2, 0);
+    const heightScale = Math.max(0.94, slot.model.rig.dimensions.totalHeight / 17.6);
+    umb.position.set(0.12, 0.05, 0);
+    umb.scale.setScalar(heightScale);
     slot.model.rig.leftHandSocket.add(umb);
     slot.umbrellaObj = umb;
     slot.attachedUmbrellaColor = colorHex;
@@ -352,7 +361,7 @@ export class CharacterRenderer3D {
     if (slot.umbrellaObj) {
       slot.umbrellaObj.parent?.remove(slot.umbrellaObj);
       slot.umbrellaObj.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
+        if ((child as THREE.Mesh).isMesh && !child.userData?.sharedMat) {
           const mat = (child as THREE.Mesh).material;
           if (mat instanceof THREE.Material && child !== slot.umbrellaObj?.children[0]) {
             mat.dispose();
@@ -578,13 +587,11 @@ export class CharacterRenderer3D {
       }
 
       // Attachments (only at near LOD to keep distant batches light)
+      const carryingUmbrella =
+        desiredLod === 'near' && c.alive && c.carryUmbrella && rainIntensity >= 0.14;
       if (desiredLod === 'near') {
         this.syncWeaponAttachment(slot, c.weaponProp);
-        this.syncUmbrellaAttachment(
-          slot,
-          c.alive && c.carryUmbrella && rainIntensity >= 0.14,
-          c.umbrellaColor
-        );
+        this.syncUmbrellaAttachment(slot, carryingUmbrella, c.umbrellaColor);
       } else {
         this.detachWeapon(slot);
         this.detachUmbrella(slot);
@@ -600,6 +607,18 @@ export class CharacterRenderer3D {
           slot.mixer.update(slot.farAnimAccum);
           slot.farAnimAccum = 0;
         }
+      }
+
+      // Pose left arm upright to hold the umbrella cleanly overhead and counter-orient shaft
+      if (carryingUmbrella && slot.umbrellaObj) {
+        rig.bones.LeftUpperArm.rotation.set(-0.26, 0.06, 0.34);
+        rig.bones.LeftForeArm.rotation.set(-0.08, 0, 2.02);
+        rig.bones.LeftHand.rotation.set(0, 0, 0.05);
+        rig.root.updateMatrixWorld(true);
+        rig.root.getWorldQuaternion(_rootWorldQ);
+        rig.leftHandSocket.getWorldQuaternion(_sockWorldQ);
+        _umbDesiredWorldQ.copy(_rootWorldQ).multiply(_umbCarryTiltQ);
+        slot.umbrellaObj.quaternion.copy(_sockWorldQ).invert().multiply(_umbDesiredWorldQ);
       }
     }
 

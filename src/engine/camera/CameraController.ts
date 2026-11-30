@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 export class CameraController {
   private camera: Phaser.Cameras.Scene2D.Camera;
-  private targetZoom = 1.85;
+  private targetZoom = 1.72;
   private shakeIntensity = 0;
   private panTime = 0;
   private lookAheadX = 0;
@@ -12,7 +12,7 @@ export class CameraController {
     this.camera = camera;
     this.camera.setBounds(0, 0, worldWidth, worldHeight);
     const refScale = this.getViewportZoomScale();
-    this.targetZoom = 1.85 * refScale;
+    this.targetZoom = 1.72 * refScale;
     this.camera.setZoom(this.targetZoom);
   }
 
@@ -50,10 +50,10 @@ export class CameraController {
     speed: number
   ): void {
     const refScale = this.getViewportZoomScale();
-    // Tight 3/4 street-level framing on foot; smooth speed-based pull-back while driving
+    // Balanced 3/4 street-level framing on foot; smooth speed-based pull-back while driving
     const baseZoom = inVehicle
-      ? Phaser.Math.Clamp(1.56 - (speed / 650) * 0.36, 1.2, 1.56)
-      : 1.92;
+      ? Phaser.Math.Clamp(1.42 - (speed / 650) * 0.28, 1.14, 1.42)
+      : 1.72;
     const desiredZoom = baseZoom * refScale;
     this.targetZoom = Phaser.Math.Linear(this.targetZoom, desiredZoom, Math.min(1, dt * 4.5));
     this.camera.setZoom(this.targetZoom);

@@ -629,6 +629,7 @@ export class Gta1Scene extends Phaser.Scene {
       this.trafficSys.spawnVehicle('chevrolet_onix', startX + 85, startY + 56, 0, 'none');
       this.trafficSys.spawnVehicle('fiat_toro', startX + 85, startY - 56, Math.PI, 'none');
       this.trafficSys.spawnVehicle('honda_cg_160_titan', startX - 75, startY + 56, 0, 'none');
+      this.trafficSys.spawnVehicle('honda_cg_160_titan', startX + 180, startY + 26, 0, 'civilian');
     } else {
       this.spawnSafeStarterVehiclesNear(startX, startY);
     }
@@ -685,6 +686,30 @@ export class Gta1Scene extends Phaser.Scene {
         if (!res.collided) {
           this.trafficSys.spawnVehicle(specId, c.x, c.y, c.angle, 'none');
           placed.push({ x: c.x, y: c.y });
+          break;
+        }
+      }
+    }
+
+    // Spawn a live NPC motorcyclist on a nearby road segment for immediate world liveliness
+    if (startNode) {
+      for (const edge of startNode.neighbors) {
+        const nb = this.roadGraph.getNode(edge.nodeId);
+        if (!nb) continue;
+        const dx = nb.x - startNode.x;
+        const dy = nb.y - startNode.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 110) continue;
+        const angle = Math.atan2(dy, dx);
+        const rx = -Math.sin(angle);
+        const ry = Math.cos(angle);
+        const laneOff = this.roadGraph.getLaneOffsetForEdge(edge);
+        const mx = startNode.x + dx * 0.55 + rx * laneOff;
+        const my = startNode.y + dy * 0.55 + ry * laneOff;
+        if (placed.some((p) => Math.hypot(p.x - mx, p.y - my) < 60)) continue;
+        const walls = this.regionMgr.queryNearbySolidBuildings(mx, my, 24);
+        if (!resolveCircleVsRects(mx, my, 14, walls).collided) {
+          this.trafficSys.spawnVehicle('honda_cg_160_titan', mx, my, angle, 'civilian');
           break;
         }
       }
@@ -920,6 +945,7 @@ export class Gta1Scene extends Phaser.Scene {
         {
           sprintHeld: input.sprintHeld,
           jumpJustPressed: input.jumpJustPressed,
+          aimAtCursor: input.fireHeld || input.fireJustPressed || input.aimHeld,
           queryWalls: (qx, qy, qr) => this.regionMgr.queryNearbySolidBuildings(qx, qy, qr),
         }
       );
@@ -1194,12 +1220,17 @@ export class Gta1Scene extends Phaser.Scene {
     const envState = worldEnvironment.getState();
     const headlightFactor = envState.lights.vehicleHeadlightFactor;
     const rainIntensity = envState.weather.rainIntensity;
-    const renderVehicles = this.getAllVehicles().map((v) => v.toRenderState(headlightFactor));
+    const allVehicles = this.getAllVehicles();
+    const renderVehicles = allVehicles.map((v) => v.toRenderState(headlightFactor));
 
     const renderCharacters: CharacterRenderState[] = [];
     if (this.gameState !== 'TITLE_MENU') {
       const pState = this.player.toRenderState(false);
       if (pState) renderCharacters.push(pState);
+    }
+    for (let i = 0; i < allVehicles.length; i++) {
+      const riderState = allVehicles[i].toRiderRenderState();
+      if (riderState) renderCharacters.push(riderState);
     }
 
     const peds = this.pedSys.getAll();
@@ -1289,14 +1320,33 @@ export class Gta1Scene extends Phaser.Scene {
       return;
     }
 
+    const prevOccupant = best.occupant;
+    const prevDriverArchetypeId = best.driverArchetypeId;
+    const prevSpeed = best.speed;
     const wasOccupied =
-      best.occupant === 'civilian' ||
-      best.occupant === 'police' ||
-      best.occupant === 'firefighter' ||
-      best.occupant === 'paramedic';
+      prevOccupant === 'civilian' ||
+      prevOccupant === 'police' ||
+      prevOccupant === 'firefighter' ||
+      prevOccupant === 'paramedic' ||
+      prevOccupant === 'mission_target';
     const isPoliceCruiser = isPoliceVehicleId(best.spec.id);
     if (wasOccupied || isPoliceCruiser) {
       this.trafficSys.releaseDriver(best.id);
+      if (wasOccupied) {
+        const alreadyDismounted =
+          (prevOccupant === 'firefighter' || prevOccupant === 'paramedic' || prevOccupant === 'police') &&
+          this.emergencySys.hasDismountedRespondersForVehicle(best.id);
+        if (!alreadyDismounted) {
+          this.ejectVehicleDriver(
+            best,
+            prevOccupant,
+            prevDriverArchetypeId,
+            prevSpeed,
+            this.player.x,
+            this.player.y
+          );
+        }
+      }
       this.reportPlayerCrime(
         isPoliceCruiser ? 'attack_police' : 'vehicle_theft',
         best.x,
@@ -1308,6 +1358,7 @@ export class Gta1Scene extends Phaser.Scene {
     }
 
     best.occupant = 'player';
+    best.driverArchetypeId = null;
     best.sirenActive = false;
     this.player.currentVehicle = best;
     this.player.syncInVehicle();
@@ -1315,6 +1366,40 @@ export class Gta1Scene extends Phaser.Scene {
     soundManager3D.playIgnitionStart(best.spec, best.x, best.y);
     eventBus.emit('vehicle_entered', { name: best.spec.name });
     eventBus.emit('toast_message', { text: `${best.spec.name}`, tone: 'info' });
+  }
+
+  private ejectVehicleDriver(
+    veh: VehicleEntity,
+    prevOccupant: VehicleEntity['occupant'],
+    prevDriverArchetypeId: string | null,
+    prevSpeed: number,
+    threatX: number,
+    threatY: number
+  ): void {
+    const isMoto = veh.spec.category === 'motocicleta';
+    const archetypeId =
+      prevDriverArchetypeId ??
+      (prevOccupant === 'police'
+        ? 'prof_police_patrol'
+        : prevOccupant === 'firefighter'
+          ? 'prof_firefighter'
+          : prevOccupant === 'paramedic'
+            ? 'prof_paramedic'
+            : isMoto
+              ? 'moto_rider_red'
+              : 'civ_adult_jeans_m');
+
+    this.pedSys.spawnDisplacedDriver({
+      archetypeId,
+      vehX: veh.x,
+      vehY: veh.y,
+      vehAngle: veh.angle,
+      vehWidth: veh.spec.width,
+      vehSpeed: prevSpeed,
+      threatX,
+      threatY,
+      isMotorcycle: isMoto,
+    });
   }
 
   private exitCurrentVehicle(): void {
@@ -1477,12 +1562,13 @@ export class Gta1Scene extends Phaser.Scene {
         }
       }
 
-      // Check collision against explosive Gas Pumps!
-      if (v.speed > 75) {
+      // Check collision against explosive Gas Pumps (only attribute crime if player caused it)
+      const pumpImpactMinSpeed = v.occupant === 'player' ? 75 : 185;
+      if (v.speed > pumpImpactMinSpeed) {
         for (const pump of this.map.gasPumps) {
           if (pump.destroyed) continue;
           if (circles.some((c) => Math.hypot(c.x - pump.x, c.y - pump.y) < c.r + 12)) {
-            this.detonateGasPump(pump);
+            this.detonateGasPump(pump, v.occupant === 'player');
           }
         }
       }
@@ -1549,8 +1635,9 @@ export class Gta1Scene extends Phaser.Scene {
           }
 
           if (impactSpeed > 110) {
-            this.trafficSys.notifyCollision(a.id);
-            this.trafficSys.notifyCollision(b.id);
+            const playerInvolved = a.occupant === 'player' || b.occupant === 'player';
+            this.trafficSys.notifyCollision(a.id, playerInvolved);
+            this.trafficSys.notifyCollision(b.id, playerInvolved);
             const crashX = (a.x + b.x) * 0.5;
             const crashY = (a.y + b.y) * 0.5;
             this.pedSys.notifyAccidentNear(crashX, crashY, 240);
@@ -1570,6 +1657,23 @@ export class Gta1Scene extends Phaser.Scene {
             }
             const dmgA = (impactSpeed - 95) * 0.08 * (b.spec.mass / a.spec.mass);
             const dmgB = (impactSpeed - 95) * 0.08 * (a.spec.mass / b.spec.mass);
+            if (impactSpeed > 135) {
+              for (const [moto, other] of [[a, b], [b, a]] as const) {
+                if (
+                  moto.spec.category === 'motocicleta' &&
+                  moto.occupant !== 'none' &&
+                  moto.occupant !== 'player' &&
+                  !moto.destroyed
+                ) {
+                  const occ = moto.occupant;
+                  const arch = moto.driverArchetypeId;
+                  this.trafficSys.releaseDriver(moto.id);
+                  moto.occupant = 'none';
+                  moto.driverArchetypeId = null;
+                  this.ejectVehicleDriver(moto, occ, arch, Math.max(95, impactSpeed), other.x, other.y);
+                }
+              }
+            }
             if (a.applyDamage(dmgA)) this.triggerExplosion(a.x, a.y, a.occupant === 'player', a.id);
             if (b.applyDamage(dmgB)) this.triggerExplosion(b.x, b.y, b.occupant === 'player', b.id);
           }
@@ -1785,7 +1889,7 @@ export class Gta1Scene extends Phaser.Scene {
       for (const pump of this.map.gasPumps) {
         if (pump.destroyed) continue;
         if (Math.hypot(b.x - pump.x, b.y - pump.y) < 16) {
-          this.detonateGasPump(pump);
+          this.detonateGasPump(pump, b.owner === 'player');
           this.weaponSys.deactivateBullet(b);
           hitPump = true;
           break;
@@ -1998,12 +2102,14 @@ export class Gta1Scene extends Phaser.Scene {
     });
   }
 
-  private detonateGasPump(pump: GasStationPump): void {
+  private detonateGasPump(pump: GasStationPump, causedByPlayer: boolean): void {
     if (pump.destroyed) return;
     pump.destroyed = true;
     this.pumpSprites.get(pump.id)?.setVisible(false);
-    this.triggerExplosion(pump.x, pump.y, true);
-    this.reportPlayerCrime('vehicle_destruction', pump.x, pump.y);
+    this.triggerExplosion(pump.x, pump.y, causedByPlayer);
+    if (causedByPlayer) {
+      this.reportPlayerCrime('vehicle_destruction', pump.x, pump.y);
+    }
   }
 
   private triggerExplosion(
@@ -2278,21 +2384,8 @@ export class Gta1Scene extends Phaser.Scene {
       objectiveDistanceM = Math.round(Math.hypot(dx, dy) / 6);
     }
 
-    // Minimap dots
+    // Minimap dots (emergency & police vehicles concealed from radar & map)
     const dots: MinimapEntityDot[] = [];
-    for (const c of this.policeSys.getCruisers()) {
-      if (!c.destroyed) dots.push({ x: c.x, y: c.y, kind: 'police' });
-    }
-    for (const u of this.emergencySys.getUnits()) {
-      if (u.vehicle.destroyed) continue;
-      const dotKind =
-        u.kind === 'ambulance'
-          ? 'ambulance'
-          : u.kind === 'fire'
-            ? 'fire_truck'
-            : 'police';
-      dots.push({ x: u.vehicle.x, y: u.vehicle.y, kind: dotKind });
-    }
     for (const inc of this.emergencySys.getActiveIncidents()) {
       const incKind =
         inc.category === 'ambulance'

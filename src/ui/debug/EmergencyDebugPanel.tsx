@@ -62,6 +62,10 @@ export function EmergencyDebugPanel({ emergency }: EmergencyDebugPanelProps) {
   const worldDbg = isWorldDebugAvailable();
 
   if (!open) {
+    const showTrigger =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('debug') === '1';
+    if (!showTrigger) return null;
     return (
       <div
         className={`fixed bottom-4 z-40 pointer-events-auto ${worldDbg ? 'left-44' : 'left-4'}`}

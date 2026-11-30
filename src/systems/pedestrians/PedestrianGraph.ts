@@ -160,6 +160,10 @@ export class PedestrianGraph {
     return this.nodes.get(id);
   }
 
+  getEdge(fromId: string, toId: string): SidewalkEdge | undefined {
+    return this.nodes.get(fromId)?.edges.find((e) => e.toId === toId);
+  }
+
   findNearestNode(x: number, y: number): SidewalkNode | undefined {
     let best: SidewalkNode | undefined = this.nodeList[0];
     let bestD = Infinity;
@@ -214,7 +218,7 @@ export class PedestrianGraph {
       for (const edge of currNode.edges) {
         const neighbor = this.nodes.get(edge.toId);
         if (!neighbor) continue;
-        const weight = edge.kind === 'crosswalk' ? edge.length * 1.15 : edge.length;
+        const weight = edge.kind === 'crosswalk' ? edge.length * 1.02 : edge.length;
         const tentG = currG + weight;
         if (tentG < (gScore.get(edge.toId) ?? Infinity)) {
           cameFrom.set(edge.toId, currentId);

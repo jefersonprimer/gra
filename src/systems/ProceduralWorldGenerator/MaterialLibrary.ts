@@ -54,7 +54,7 @@ export class ProceduralMaterialLibrary {
     const existing = this.surfaceMaterials.get(key);
     if (existing) return existing;
 
-    const tex = proceduralTextureGenerator.getTextureSet(kind, seed, 256);
+    const tex = proceduralTextureGenerator.getTextureSet(kind, seed, 512);
     let map = tex.map;
     let normalMap = tex.normalMap;
     let roughnessMap = tex.roughnessMap;
@@ -80,20 +80,23 @@ export class ProceduralMaterialLibrary {
       }
     }
 
-    const baseRoughness = opts?.roughness ?? (kind === 'facade' ? 0.24 : kind === 'roof' ? 0.72 : 0.86);
-    const baseMetalness = opts?.metalness ?? (kind === 'facade' ? 0.65 : 0.04);
+    const baseRoughness = opts?.roughness ?? (kind === 'facade' ? 0.2 : kind === 'roof' ? 0.68 : 0.84);
+    const baseMetalness = opts?.metalness ?? (kind === 'facade' ? 0.68 : 0.04);
     const mat = new THREE.MeshStandardMaterial({
       color: colorHex,
       map,
       normalMap,
-      normalScale: new THREE.Vector2(kind === 'facade' ? 0.75 : 1.15, kind === 'facade' ? 0.75 : 1.15),
+      normalScale: new THREE.Vector2(
+        kind === 'facade' ? 0.8 : kind === 'roof' || kind === 'brick' || kind === 'stone' ? 1.35 : 1.15,
+        kind === 'facade' ? 0.8 : kind === 'roof' || kind === 'brick' || kind === 'stone' ? 1.35 : 1.15
+      ),
       roughnessMap,
       aoMap,
-      aoMapIntensity: kind === 'facade' ? 0.55 : 0.75,
+      aoMapIntensity: kind === 'facade' ? 0.55 : 0.8,
       ...(metalnessMap ? { metalnessMap } : {}),
       roughness: baseRoughness,
       metalness: baseMetalness,
-      envMapIntensity: kind === 'facade' ? 1.45 : 0.85,
+      envMapIntensity: kind === 'facade' ? 1.65 : 0.95,
       emissive: opts?.emissive ?? 0x000000,
       emissiveIntensity: opts?.emissiveIntensity ?? 0,
       side: opts?.side ?? THREE.FrontSide,
@@ -166,14 +169,14 @@ export class ProceduralMaterialLibrary {
     if (existing) return existing;
 
     const mat = new THREE.MeshPhysicalMaterial({
-      color: lit ? 0xfef08a : 0x2a5772,
-      roughness: 0.09,
-      metalness: 0.52,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.55,
+      color: lit ? 0xfef08a : 0x245572,
+      roughness: 0.06,
+      metalness: 0.58,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.85,
       emissive: lit ? 0xf59e0b : 0x0b1f2d,
-      emissiveIntensity: lit ? 0.18 : 0.08,
+      emissiveIntensity: lit ? 0.2 : 0.08,
     });
     this.surfaceMaterials.set(key, mat);
     return mat;
@@ -208,6 +211,84 @@ export class ProceduralMaterialLibrary {
       metalness: 0.12,
       emissive: emissiveColorHex,
       emissiveIntensity: dayIntensity,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.signEmissiveMaterials.set(key, { mat, dayIntensity, nightIntensity });
+    return mat;
+  }
+
+  getSignTextMaterial(
+    label: string,
+    bgColorHex: number,
+    stripeColorHex: number,
+    dayIntensity = 0.08,
+    nightIntensity = 0.95
+  ): THREE.MeshStandardMaterial {
+    const cleanText = label.trim().slice(0, 22).toUpperCase();
+    const key = `signtext:${cleanText}:${bgColorHex}:${stripeColorHex}`;
+    const existing = this.signEmissiveMaterials.get(key);
+    if (existing) return existing.mat;
+
+    if (typeof document === 'undefined') {
+      return this.getSignEmissiveMaterial(bgColorHex, bgColorHex, dayIntensity, nightIntensity);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const bgCss = `#${bgColorHex.toString(16).padStart(6, '0')}`;
+      const stripeCss = `#${stripeColorHex.toString(16).padStart(6, '0')}`;
+      ctx.fillStyle = bgCss;
+      ctx.fillRect(0, 0, 512, 128);
+
+      // Glossy top-to-bottom subtle sign panel shading & accent band
+      const grad = ctx.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, 'rgba(255,255,255,0.14)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 128);
+
+      ctx.fillStyle = stripeCss;
+      ctx.fillRect(10, 10, 492, 18);
+      ctx.fillRect(10, 108, 492, 8);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(4, 4, 504, 120);
+
+      // Compute brightness of bgColor for readable foreground contrast
+      const r = (bgColorHex >> 16) & 255;
+      const g = (bgColorHex >> 8) & 255;
+      const b = bgColorHex & 255;
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      ctx.fillStyle = luma > 175 ? '#0f172a' : '#f8fafc';
+      ctx.font = 'bold 46px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 4;
+      ctx.fillText(cleanText, 256, 70, 468);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: tex,
+      emissive: 0xffffff,
+      emissiveMap: tex,
+      emissiveIntensity: dayIntensity,
+      roughness: 0.3,
+      metalness: 0.14,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
     this.signEmissiveMaterials.set(key, { mat, dayIntensity, nightIntensity });
     return mat;
@@ -254,7 +335,7 @@ export class ProceduralMaterialLibrary {
     const existing = this.surfaceMaterials.get(key);
     if (existing) return existing;
 
-    const tex = proceduralTextureGenerator.getTextureSet('grass', 307, 256);
+    const tex = proceduralTextureGenerator.getTextureSet('grass', 307, 512);
     const mat = new THREE.MeshStandardMaterial({
       color: baseColor,
       map: tex.map,
@@ -351,11 +432,12 @@ export class ProceduralMaterialLibrary {
     if (color === 'red') {
       if (!this.signalRedOn) {
         this.signalRedOn = new THREE.MeshStandardMaterial({
-          color: 0xff453a,
-          emissive: 0xff2d20,
-          emissiveIntensity: 2.4,
-          roughness: 0.16,
-          metalness: 0.05,
+          color: 0xff3b30,
+          emissive: 0xff1e14,
+          emissiveIntensity: 3.0,
+          roughness: 0.14,
+          metalness: 0.04,
+          toneMapped: false,
         });
       }
       return this.signalRedOn;
@@ -364,10 +446,11 @@ export class ProceduralMaterialLibrary {
       if (!this.signalYellowOn) {
         this.signalYellowOn = new THREE.MeshStandardMaterial({
           color: 0xfde047,
-          emissive: 0xf59e0b,
-          emissiveIntensity: 2.25,
-          roughness: 0.16,
-          metalness: 0.05,
+          emissive: 0xffc400,
+          emissiveIntensity: 2.85,
+          roughness: 0.14,
+          metalness: 0.04,
+          toneMapped: false,
         });
       }
       return this.signalYellowOn;
@@ -375,11 +458,12 @@ export class ProceduralMaterialLibrary {
     if (color === 'green') {
       if (!this.signalGreenOn) {
         this.signalGreenOn = new THREE.MeshStandardMaterial({
-          color: 0x4ade80,
-          emissive: 0x22c55e,
-          emissiveIntensity: 2.4,
-          roughness: 0.16,
-          metalness: 0.05,
+          color: 0x34f57a,
+          emissive: 0x10e860,
+          emissiveIntensity: 3.0,
+          roughness: 0.14,
+          metalness: 0.04,
+          toneMapped: false,
         });
       }
       return this.signalGreenOn;
@@ -387,10 +471,10 @@ export class ProceduralMaterialLibrary {
     if (color === 'off-red') {
       if (!this.signalRedOff) {
         this.signalRedOff = new THREE.MeshStandardMaterial({
-          color: 0x451212,
-          emissive: 0x180404,
-          emissiveIntensity: 0.15,
-          roughness: 0.28,
+          color: 0x260909,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+          roughness: 0.35,
           metalness: 0.15,
         });
       }
@@ -399,10 +483,10 @@ export class ProceduralMaterialLibrary {
     if (color === 'off-yellow') {
       if (!this.signalYellowOff) {
         this.signalYellowOff = new THREE.MeshStandardMaterial({
-          color: 0x473308,
-          emissive: 0x181002,
-          emissiveIntensity: 0.15,
-          roughness: 0.28,
+          color: 0x291e05,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+          roughness: 0.35,
           metalness: 0.15,
         });
       }
@@ -411,10 +495,10 @@ export class ProceduralMaterialLibrary {
     if (color === 'off-green') {
       if (!this.signalGreenOff) {
         this.signalGreenOff = new THREE.MeshStandardMaterial({
-          color: 0x0b3620,
-          emissive: 0x02140a,
-          emissiveIntensity: 0.15,
-          roughness: 0.28,
+          color: 0x062113,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+          roughness: 0.35,
           metalness: 0.15,
         });
       }

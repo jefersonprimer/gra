@@ -72,7 +72,7 @@ export class ProceduralWorldGenerator {
   private emergencyVfx3D: EmergencyVfx3D | null = null;
   private atmosphereEnabled = true;
   private latestEnvState: WorldEnvironmentState | null = null;
-  private sunOffset = new THREE.Vector3(320, 520, 240);
+  private sunOffset = new THREE.Vector3(340, 440, 260);
   private lastEnvRenderMs = 0;
   private isSoftwareGl = false;
   private startTimeMs = Date.now();
@@ -327,7 +327,7 @@ export class ProceduralWorldGenerator {
       renderer.setSize(Math.max(1, width), Math.max(1, height), false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.08;
       renderer.shadowMap.enabled = !this.isSoftwareGl;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       proceduralTextureGenerator.setMaxAnisotropy(
@@ -346,25 +346,25 @@ export class ProceduralWorldGenerator {
       }
 
       // Dynamic ambient + hemisphere + directional sun/moon lighting rig
-      const ambient = new THREE.AmbientLight(0xeef5ff, 0.45);
+      const ambient = new THREE.AmbientLight(0xeef5ff, 0.44);
       scene.add(ambient);
 
-      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.85);
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.88);
       scene.add(hemi);
 
-      const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.55);
-      dirLight.position.set(320, 520, 240);
+      const dirLight = new THREE.DirectionalLight(0xfff1dc, 1.65);
+      dirLight.position.set(340, 440, 260);
       dirLight.castShadow = !this.isSoftwareGl;
       if (dirLight.castShadow) {
         dirLight.shadow.mapSize.set(2048, 2048);
         dirLight.shadow.camera.near = 20;
         dirLight.shadow.camera.far = 2000;
-        const d = 460;
+        const d = 520;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
         dirLight.shadow.camera.top = d;
         dirLight.shadow.camera.bottom = -d;
-        dirLight.shadow.bias = -0.0004;
+        dirLight.shadow.bias = -0.0003;
         dirLight.shadow.normalBias = 0.02;
       }
       scene.add(dirLight);
@@ -373,7 +373,7 @@ export class ProceduralWorldGenerator {
       // Ground shadow catcher plane (transparent except where 3D buildings/trees/characters cast shadows!)
       const shadowGeo = new THREE.PlaneGeometry(1800, 1800);
       shadowGeo.rotateX(-Math.PI / 2);
-      const shadowMat = new THREE.ShadowMaterial({ opacity: 0.32 });
+      const shadowMat = new THREE.ShadowMaterial({ opacity: 0.4 });
       const shadowGround = new THREE.Mesh(shadowGeo, shadowMat);
       shadowGround.position.y = 0.08;
       shadowGround.receiveShadow = true;
@@ -422,23 +422,23 @@ export class ProceduralWorldGenerator {
     this.atmosphereEnabled = enabled;
     if (!enabled && this.renderer) {
       // Restore neutral crisp daylight rig for Map Editor
-      this.renderer.toneMappingExposure = 1.05;
+      this.renderer.toneMappingExposure = 1.08;
       if (this.ambientLight) {
         this.ambientLight.color.setHex(0xffffff);
-        this.ambientLight.intensity = 0.45;
+        this.ambientLight.intensity = 0.44;
       }
       if (this.hemiLight) {
         this.hemiLight.color.setHex(0xdbeafe);
         this.hemiLight.groundColor.setHex(0x475569);
-        this.hemiLight.intensity = 0.85;
+        this.hemiLight.intensity = 0.88;
       }
       if (this.dirLight) {
-        this.dirLight.color.setHex(0xfff5e4);
-        this.dirLight.intensity = 1.55;
+        this.dirLight.color.setHex(0xfff1dc);
+        this.dirLight.intensity = 1.65;
       }
-      this.sunOffset.set(320, 520, 240);
+      this.sunOffset.set(340, 440, 260);
       if (this.shadowGround) {
-        (this.shadowGround.material as THREE.ShadowMaterial).opacity = 0.32;
+        (this.shadowGround.material as THREE.ShadowMaterial).opacity = 0.4;
       }
     }
   }
@@ -505,7 +505,7 @@ export class ProceduralWorldGenerator {
     const elapsedSec = (Date.now() - this.startTimeMs) * 0.001;
     proceduralMaterialLibrary.updateTime(elapsedSec);
 
-    const pitchDeg = camSync.pitchDeg ?? 57;
+    const pitchDeg = camSync.pitchDeg ?? 55;
     const yawDeg = camSync.yawDeg ?? 0;
     const pitchRad = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(pitchDeg, 22, 88));
     const yawRad = THREE.MathUtils.degToRad(yawDeg);

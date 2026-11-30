@@ -15,6 +15,7 @@ export interface LiveTrafficSignalVisual {
   redBulbs: THREE.Mesh[];
   yellowBulbs: THREE.Mesh[];
   greenBulbs: THREE.Mesh[];
+  overheadGlowSprite?: THREE.Sprite;
   pedWalkBulb?: THREE.Mesh;
   pedStopBulb?: THREE.Mesh;
   lastState?: SignalColor;
@@ -49,11 +50,14 @@ export class ProceduralTrafficObjectGenerator {
   private signalHoodGeo: THREE.BufferGeometry | null = null;
   private signalBezelGeo: THREE.BufferGeometry | null = null;
   private signalBulbGeo: THREE.BufferGeometry | null = null;
+  private signalTopBulbGeo: THREE.BufferGeometry | null = null;
   private signalVertHousingGeo: THREE.BufferGeometry | null = null;
   private signalVertBackplateGeo: THREE.BufferGeometry | null = null;
   private signalVertBulbGeo: THREE.BufferGeometry | null = null;
   private signalPedHousingGeo: THREE.BufferGeometry | null = null;
   private signalPedBulbGeo: THREE.BufferGeometry | null = null;
+  private glowSpriteTex: THREE.CanvasTexture | null = null;
+  private glowSpriteMats: Partial<Record<SignalColor, THREE.SpriteMaterial>> = {};
 
   private speedBumpGeo: THREE.BufferGeometry | null = null;
   private crosswalkBarGeo: THREE.BufferGeometry | null = null;
@@ -61,6 +65,45 @@ export class ProceduralTrafficObjectGenerator {
   private signFaceStopGeo: THREE.BufferGeometry | null = null;
   private signFaceRoundGeo: THREE.BufferGeometry | null = null;
   private streetSignPlateGeo: THREE.BufferGeometry | null = null;
+
+  private getSignalGlowMaterial(color: SignalColor): THREE.SpriteMaterial {
+    const existing = this.glowSpriteMats[color];
+    if (existing) return existing;
+
+    if (!this.glowSpriteTex && typeof document !== 'undefined') {
+      const s = 64;
+      const c = document.createElement('canvas');
+      c.width = s;
+      c.height = s;
+      const g = c.getContext('2d');
+      if (g) {
+        const half = s * 0.5;
+        const grad = g.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+        grad.addColorStop(0.26, 'rgba(255, 255, 255, 0.62)');
+        grad.addColorStop(0.58, 'rgba(255, 255, 255, 0.18)');
+        grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, s, s);
+      }
+      this.glowSpriteTex = new THREE.CanvasTexture(c);
+      this.glowSpriteTex.needsUpdate = true;
+    }
+
+    const tint = color === 'red' ? 0xff3b30 : color === 'yellow' ? 0xfde047 : 0x22f570;
+    const mat = new THREE.SpriteMaterial({
+      map: this.glowSpriteTex ?? undefined,
+      color: tint,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+      toneMapped: false,
+    });
+    this.glowSpriteMats[color] = mat;
+    return mat;
+  }
 
   private ensureSignalGeometries(): void {
     if (this.signalBaseConcreteGeo) return;
@@ -102,22 +145,27 @@ export class ProceduralTrafficObjectGenerator {
     this.signalBackplateGeo = prep(new THREE.BoxGeometry(12.2, 4.8, 0.5), 0, 0, 0);
     this.signalHousingGeo = prep(new THREE.BoxGeometry(11.0, 3.8, 3.0), 0, 0, 0);
 
-    const hood = new THREE.CylinderGeometry(1.42, 1.48, 1.8, 12, 1, true, -Math.PI * 0.52, Math.PI * 1.04);
+    const hood = new THREE.CylinderGeometry(1.48, 1.54, 1.05, 12, 1, true, -Math.PI * 0.45, Math.PI * 0.9);
     hood.rotateX(Math.PI / 2);
-    this.signalHoodGeo = prep(hood, 0, 0.3, 0.75);
+    this.signalHoodGeo = prep(hood, 0, 0.48, 0.38);
 
-    const bezel = new THREE.TorusGeometry(1.25, 0.2, 8, 16);
+    const bezel = new THREE.TorusGeometry(1.44, 0.2, 8, 16);
     this.signalBezelGeo = prep(bezel, 0, 0, 0);
 
-    const bulb = new THREE.SphereGeometry(1.18, 12, 10);
-    bulb.scale(1, 1, 0.65);
+    const bulb = new THREE.SphereGeometry(1.38, 12, 10);
+    bulb.scale(1, 1, 0.85);
     this.signalBulbGeo = prep(bulb, 0, 0, 0);
+
+    // Top-ridge convex LED domes so 56° overhead camera reads Red/Yellow/Green on both EW & NS axes
+    const topBulb = new THREE.SphereGeometry(1.18, 12, 8);
+    topBulb.scale(1.05, 0.62, 1.05);
+    this.signalTopBulbGeo = prep(topBulb, 0, 0, 0);
 
     // Secondary vertical repeater housing on mast
     this.signalVertBackplateGeo = prep(new THREE.BoxGeometry(3.6, 8.4, 0.45), 0, 0, 0);
     this.signalVertHousingGeo = prep(new THREE.BoxGeometry(2.9, 7.6, 2.5), 0, 0, 0);
-    const vBulb = new THREE.SphereGeometry(0.95, 10, 8);
-    vBulb.scale(1, 1, 0.65);
+    const vBulb = new THREE.SphereGeometry(1.08, 10, 8);
+    vBulb.scale(1, 1, 0.78);
     this.signalVertBulbGeo = prep(vBulb, 0, 0, 0);
 
     // Pedestrian Walk / Don't Walk indicator at human eye level (~18u)
@@ -178,9 +226,20 @@ export class ProceduralTrafficObjectGenerator {
     overheadHead.add(backplate, mainHousing);
 
     const slotX = [-3.4, 0, 3.4];
-    for (const faceSign of [1, -1]) {
-      for (let i = 0; i < 3; i++) {
-        const lx = slotX[i];
+    for (let i = 0; i < 3; i++) {
+      const lx = slotX[i];
+      const mat =
+        i === 0 ? proceduralMaterialLibrary.getSignalBulbMaterial('red') : i === 1 ? offYellowMat : offGreenMat;
+
+      // Top-edge optical dome visible from steep overhead camera on both EW and NS arms
+      const topLens = new THREE.Mesh(this.signalTopBulbGeo!, mat);
+      topLens.position.set(lx, 2.02, 0);
+      overheadHead.add(topLens);
+      if (i === 0) redBulbs.push(topLens);
+      else if (i === 1) yellowBulbs.push(topLens);
+      else greenBulbs.push(topLens);
+
+      for (const faceSign of [1, -1]) {
         const bezel = new THREE.Mesh(this.signalBezelGeo!, housingMat);
         bezel.position.set(lx, 0, faceSign * 1.55);
 
@@ -188,7 +247,6 @@ export class ProceduralTrafficObjectGenerator {
         hood.position.set(lx, 0, faceSign * 1.48);
         if (faceSign < 0) hood.rotation.y = Math.PI;
 
-        const mat = i === 0 ? proceduralMaterialLibrary.getSignalBulbMaterial('red') : i === 1 ? offYellowMat : offGreenMat;
         const lens = new THREE.Mesh(this.signalBulbGeo!, mat);
         lens.position.set(lx, 0, faceSign * 1.66);
 
@@ -198,6 +256,13 @@ export class ProceduralTrafficObjectGenerator {
         else greenBulbs.push(lens);
       }
     }
+
+    // Active optical bloom halo over the currently lit slot (visible from any angle)
+    const overheadGlowSprite = new THREE.Sprite(this.getSignalGlowMaterial('red'));
+    overheadGlowSprite.scale.set(9.5, 9.5, 1);
+    overheadGlowSprite.position.set(-3.4, 2.6, 0);
+    overheadHead.add(overheadGlowSprite);
+
     group.add(overheadHead);
 
     // Secondary vertical repeater head on mast (x = 2.6, y = 30.0)
@@ -213,7 +278,7 @@ export class ProceduralTrafficObjectGenerator {
       for (let i = 0; i < 3; i++) {
         const mat = i === 0 ? proceduralMaterialLibrary.getSignalBulbMaterial('red') : i === 1 ? offYellowMat : offGreenMat;
         const vLens = new THREE.Mesh(this.signalVertBulbGeo!, mat);
-        vLens.position.set(0, slotY[i], faceSign * 1.32);
+        vLens.position.set(0, slotY[i], faceSign * 1.38);
         vertHead.add(vLens);
         if (i === 0) redBulbs.push(vLens);
         else if (i === 1) yellowBulbs.push(vLens);
@@ -245,6 +310,7 @@ export class ProceduralTrafficObjectGenerator {
       redBulbs,
       yellowBulbs,
       greenBulbs,
+      overheadGlowSprite,
       pedWalkBulb,
       pedStopBulb,
     };
@@ -270,6 +336,11 @@ export class ProceduralTrafficObjectGenerator {
     for (let i = 0; i < vis.redBulbs.length; i++) vis.redBulbs[i].material = redMat;
     for (let i = 0; i < vis.yellowBulbs.length; i++) vis.yellowBulbs[i].material = yellowMat;
     for (let i = 0; i < vis.greenBulbs.length; i++) vis.greenBulbs[i].material = greenMat;
+
+    if (vis.overheadGlowSprite) {
+      vis.overheadGlowSprite.material = this.getSignalGlowMaterial(color);
+      vis.overheadGlowSprite.position.x = color === 'red' ? -3.4 : color === 'yellow' ? 0 : 3.4;
+    }
 
     if (vis.pedWalkBulb && vis.pedStopBulb) {
       const pedCanGo = color === 'red';
@@ -376,11 +447,14 @@ export class ProceduralTrafficObjectGenerator {
     this.signalHoodGeo?.dispose();
     this.signalBezelGeo?.dispose();
     this.signalBulbGeo?.dispose();
+    this.signalTopBulbGeo?.dispose();
     this.signalVertHousingGeo?.dispose();
     this.signalVertBackplateGeo?.dispose();
     this.signalVertBulbGeo?.dispose();
     this.signalPedHousingGeo?.dispose();
     this.signalPedBulbGeo?.dispose();
+    this.glowSpriteTex?.dispose();
+    Object.values(this.glowSpriteMats).forEach((m) => m?.dispose());
     this.signalBaseConcreteGeo = null;
     this.signalPoleMetalGeo = null;
     this.signalReflectiveBandGeo = null;
@@ -389,11 +463,14 @@ export class ProceduralTrafficObjectGenerator {
     this.signalHoodGeo = null;
     this.signalBezelGeo = null;
     this.signalBulbGeo = null;
+    this.signalTopBulbGeo = null;
     this.signalVertHousingGeo = null;
     this.signalVertBackplateGeo = null;
     this.signalVertBulbGeo = null;
     this.signalPedHousingGeo = null;
     this.signalPedBulbGeo = null;
+    this.glowSpriteTex = null;
+    this.glowSpriteMats = {};
 
     this.speedBumpGeo?.dispose();
     this.crosswalkBarGeo?.dispose();

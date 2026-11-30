@@ -68,28 +68,53 @@ export function buildProceduralHouse(
     repeatY: 1,
   });
 
-  // 1. Yard / patio ground pad (quintal / calçada interna)
+  // 1. Yard / patio ground pad (quintal gramado + calçada + entrada de garagem)
   if (b.hasYard || b.hasWalls) {
-    const grassMat = proceduralMaterialLibrary.getSurfaceMaterial('grass', 0x4b7f42, {
+    const grassMat = proceduralMaterialLibrary.getSurfaceMaterial('grass', 0x5ca446, {
+      repeatX: 4,
+      repeatY: 4,
+    });
+    const patioMat = proceduralMaterialLibrary.getSurfaceMaterial('sidewalk', 0xd6d2c8, {
       repeatX: 3,
       repeatY: 3,
-    });
-    const patioMat = proceduralMaterialLibrary.getSurfaceMaterial('sidewalk', 0xcbd5e1, {
-      repeatX: 2,
-      repeatY: 2,
     });
     addPartBox(group, lotW, 0.9, lotD, 0, 0.45, 0, grassMat, { castShadow: false });
     addPartBox(
       group,
-      Math.max(14, bodyW * 0.46),
-      1.1,
-      marginD + 5,
-      bodyX,
-      0.6,
-      bodyZ + bodyD * 0.5 + marginD * 0.42,
+      Math.max(16, bodyW * 0.46),
+      1.15,
+      marginD + 6,
+      garageW > 0 ? bodyX + bodyW * 0.35 : bodyX,
+      0.62,
+      lotD * 0.5 - (marginD + 6) * 0.48,
       patioMat,
       { castShadow: false }
     );
+    // Backyard pool or brick patio terrace on spacious residential lots (matches Ref #4)
+    if (lod === 'near' && (b.archetype === 'house_large' || b.archetype === 'house_yard') && lotD > 42) {
+      const poolWaterMat = proceduralMaterialLibrary.getSolidMaterial(0x0284c7, {
+        roughness: 0.14,
+        metalness: 0.12,
+      });
+      const deckW = Math.min(26, lotW * 0.42);
+      const deckD = Math.min(16, marginD * 1.1);
+      addPartBox(group, deckW, 1.15, deckD, -lotW * 0.16, 0.62, -lotD * 0.5 + deckD * 0.65, patioMat, {
+        castShadow: false,
+      });
+      if (b.seed % 2 === 0) {
+        addPartBox(
+          group,
+          deckW * 0.72,
+          1.28,
+          deckD * 0.64,
+          -lotW * 0.16,
+          0.68,
+          -lotD * 0.5 + deckD * 0.65,
+          poolWaterMat,
+          { castShadow: false }
+        );
+      }
+    }
   }
 
   // 2. Foundation plinth (baldrame) + main house body
@@ -106,17 +131,17 @@ export function buildProceduralHouse(
     (b.archetype === 'house_large' || b.archetype === 'house_sobrado' || variant === 1) &&
     bodyW > 26 &&
     bodyD > 20;
+  const wingD = hasWing ? Math.min(6.0, Math.max(3.6, marginD * 0.55)) : 0;
   if (hasWing) {
     const wingW = bodyW * 0.42;
-    const wingD = 6.5;
-    const wingH = floors === 2 && variant === 2 ? floorH * 1.05 : totalWallH;
+    const wingH = floors === 2 && variant === 2 ? floorH * 1.05 : totalWallH - 0.8;
     addPartBox(
       bodyGroup,
       wingW,
       wingH,
       wingD,
       -bodyW * 0.25,
-      plinthH + wingH * 0.5,
+      plinthH + 0.4 + wingH * 0.5,
       bodyD * 0.5 + wingD * 0.4,
       accentWallMat
     );
@@ -149,7 +174,7 @@ export function buildProceduralHouse(
   const winCountSide = Math.max(1, Math.min(3, Math.floor(bodyD / 18)));
   const doorW = Math.min(12.5, Math.max(9.5, bodyW * 0.25));
   const doorH = 27.5;
-  const frontZ = bodyD * 0.5 + (hasWing ? 2.4 : 0);
+  const frontZ = hasWing ? bodyD * 0.5 + wingD * 0.9 : bodyD * 0.5;
 
   // Front veranda / alpendre with columns on traditional & medium/yard houses
   const hasVeranda =
@@ -190,6 +215,12 @@ export function buildProceduralHouse(
 
   for (let fl = 0; fl < floors; fl++) {
     const fy = plinthH + fl * floorH;
+    const southExclude =
+      hasWing
+        ? { center: -bodyW * 0.25, width: bodyW * 0.44 }
+        : fl === 0
+          ? { center: -bodyW * 0.18, width: doorW }
+          : undefined;
     addWindowGridOnFace(
       bodyGroup,
       'south',
@@ -200,7 +231,7 @@ export function buildProceduralHouse(
       fl === 0 ? Math.max(1, winCountFront - 1) : winCountFront,
       0.32,
       b.seed + fl,
-      { hasShutter: useShutters, hasGrille: useGrilles && fl === 0, lod, shutterColor: b.accentColor }
+      { hasShutter: useShutters, hasGrille: useGrilles && fl === 0, lod, shutterColor: b.accentColor, excludeSpan: southExclude }
     );
     addWindowGridOnFace(
       bodyGroup,
@@ -260,7 +291,7 @@ export function buildProceduralHouse(
     addBalcony(
       bodyGroup,
       bodyW * 0.14,
-      plinthH + floorH,
+      plinthH + floorH + 0.5,
       bodyD * 0.5 + 4.4,
       bodyW * 0.48,
       8.8,
@@ -285,7 +316,7 @@ export function buildProceduralHouse(
   );
 
   if (b.roofStyle === 'flat_slab') {
-    addBrazilianWaterTank(bodyGroup, -bodyW * 0.2, roofBaseY + 2.8, -bodyD * 0.18);
+    addBrazilianWaterTank(bodyGroup, -bodyW * 0.1, roofBaseY + 2.8, -bodyD * 0.1);
   } else if (lod === 'near' && b.seed % 3 === 0) {
     // Brick chimney with cap
     const chH = roofH + 7.5;
@@ -315,6 +346,22 @@ export function buildProceduralHouse(
   if (lod === 'near') {
     if (b.seed % 2 === 0 && bodyW > 24) {
       addAcCondenserUnits(bodyGroup, bodyW * 0.5 + 2.2, plinthH + 17.5, 0, 1);
+    }
+    if (b.seed % 3 === 1 && b.roofStyle !== 'flat_slab') {
+      // Rooftop solar collector array (aquecedor / painel solar) mounted cleanly proud of pitched roof
+      const solarFrame = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0xcbd5e1);
+      const solarGlass = proceduralMaterialLibrary.getSolidMaterial(0x0f2744, {
+        roughness: 0.12,
+        metalness: 0.75,
+      });
+      const tilt = 0.34;
+      const sx = -bodyW * 0.16;
+      const sy = roofBaseY + roofH * 0.68 + 1.4;
+      const sz = bodyD * 0.18;
+      const nOffY = Math.cos(tilt) * 0.58;
+      const nOffZ = Math.sin(tilt) * 0.58;
+      addPartBox(bodyGroup, 13.5, 0.8, 8.5, sx, sy, sz, solarFrame, { rotX: tilt, castShadow: false });
+      addPartBox(bodyGroup, 12.6, 0.45, 7.6, sx, sy + nOffY, sz + nOffZ, solarGlass, { rotX: tilt, castShadow: false });
     }
     if (b.seed % 4 === 1) {
       addRooftopAntenna(bodyGroup, -bodyW * 0.28, roofBaseY + roofH * 0.65, -bodyD * 0.22, 14, false);
@@ -354,10 +401,10 @@ export function buildProceduralHouse(
           group,
           doorSurfW - 0.8,
           0.55,
-          1.6,
+          0.45,
           gx,
           plinthH + (s / 5) * doorSurfH,
-          gz + gD * 0.5 + 0.42,
+          gz + gD * 0.5 + 1.15,
           slatMat,
           { castShadow: false }
         );

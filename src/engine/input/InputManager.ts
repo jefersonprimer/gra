@@ -8,6 +8,7 @@ export interface InputSnapshot {
   handbrake: boolean;
   fireHeld: boolean;
   fireJustPressed: boolean;
+  aimHeld: boolean;
   enterExitJustPressed: boolean;
   pauseJustPressed: boolean;
   weaponNextJustPressed: boolean;
@@ -29,6 +30,7 @@ export class InputManager {
   private justPressedKeys = new Set<string>();
   private pointerDown = false;
   private pointerJustPressed = false;
+  private rightPointerDown = false;
   private mouseX = 0;
   private mouseY = 0;
   private wheelDelta = 0;
@@ -61,16 +63,20 @@ export class InputManager {
   };
 
   private onMouseDown = (e: MouseEvent): void => {
+    // Ignore clicks on interactive HUD buttons
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('button, a, input, select, [data-ui-interactive="true"]')) {
+      return;
+    }
     if (e.button === 0) {
-      // Ignore clicks on interactive HUD buttons
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('button, a, input, select, [data-ui-interactive="true"]')) {
-        return;
-      }
       if (!this.pointerDown) {
         this.pointerJustPressed = true;
       }
       this.pointerDown = true;
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+    } else if (e.button === 2) {
+      this.rightPointerDown = true;
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
     }
@@ -79,7 +85,17 @@ export class InputManager {
   private onMouseUp = (e: MouseEvent): void => {
     if (e.button === 0) {
       this.pointerDown = false;
+    } else if (e.button === 2) {
+      this.rightPointerDown = false;
     }
+  };
+
+  private onContextMenu = (e: MouseEvent): void => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('button, a, input, select, [data-ui-interactive="true"]')) {
+      return;
+    }
+    e.preventDefault();
   };
 
   private onWheel = (e: WheelEvent): void => {
@@ -100,6 +116,7 @@ export class InputManager {
     window.addEventListener('mousemove', this.onMouseMove);
     window.addEventListener('mousedown', this.onMouseDown);
     window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('wheel', this.onWheel, { passive: true });
     window.addEventListener('blur', this.onBlur);
     document.addEventListener('visibilitychange', this.onBlur);
@@ -113,6 +130,7 @@ export class InputManager {
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('mousedown', this.onMouseDown);
     window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('blur', this.onBlur);
     document.removeEventListener('visibilitychange', this.onBlur);
@@ -124,6 +142,7 @@ export class InputManager {
     this.justPressedKeys.clear();
     this.pointerDown = false;
     this.pointerJustPressed = false;
+    this.rightPointerDown = false;
     this.wheelDelta = 0;
   }
 
@@ -151,6 +170,7 @@ export class InputManager {
       handbrake: this.heldKeys.has('Space'),
       fireHeld: this.pointerDown,
       fireJustPressed: this.pointerJustPressed,
+      aimHeld: this.rightPointerDown,
       enterExitJustPressed: this.justPressedKeys.has('KeyE'),
       pauseJustPressed: this.justPressedKeys.has('Escape'),
       weaponNextJustPressed: this.justPressedKeys.has('KeyQ') || this.wheelDelta > 0,

@@ -88,7 +88,12 @@ export function createStandardizedHumanRig(archetype: CharacterArchetype): Stand
     return b;
   };
 
-  const Hips = makeBone('Hips', 0, dim.hipHeight, 0);
+  const hipAnchor = new THREE.Group();
+  hipAnchor.name = 'HipAnchor';
+  hipAnchor.position.set(0, dim.hipHeight, 0);
+  rigRoot.add(hipAnchor);
+
+  const Hips = makeBone('Hips', 0, 0, 0);
   const Spine = makeBone('Spine', 0, 0.35 * archetype.heightScale, 0);
   const Chest = makeBone('Chest', 0, dim.spineLen, 0);
   const Neck = makeBone('Neck', 0, dim.chestLen, 0);
@@ -115,7 +120,7 @@ export function createStandardizedHumanRig(archetype: CharacterArchetype): Stand
   const RightShin = makeBone('RightShin', 0, -dim.thighLen, 0);
   const RightFoot = makeBone('RightFoot', 0, -dim.shinLen, 0);
 
-  rigRoot.add(Hips);
+  hipAnchor.add(Hips);
   Hips.add(Spine);
   Spine.add(Chest);
   Chest.add(Neck);

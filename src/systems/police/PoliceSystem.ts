@@ -620,7 +620,7 @@ export class PoliceSystem {
 
       if (this.dispatch.wantedLevel === 0) {
         nav.role = 'patrol';
-        const ctrl = this.computePatrolControls(dt, c, nav, allVehicles);
+        const ctrl = this.computePatrolControls(dt, c, nav, allVehicles, pedestrians);
         c.updatePhysics(dt, ctrl, this.map.width, this.map.height);
       } else if (nav.role === 'roadblock' && nav.roadblockPos) {
         const dRb = Math.hypot(c.x - nav.roadblockPos.x, c.y - nav.roadblockPos.y);
@@ -641,7 +641,7 @@ export class PoliceSystem {
         }
       } else if (this.dispatch.phase === 'SEARCH') {
         nav.role = 'search';
-        const ctrl = this.computeSearchPatrolControls(dt, c, nav, allVehicles);
+        const ctrl = this.computeSearchPatrolControls(dt, c, nav, allVehicles, pedestrians);
         c.updatePhysics(dt, ctrl, this.map.width, this.map.height);
       } else {
         // PURSUIT or INTERCEPTOR — strictly uses LKP (never cheats if visual lost!)
@@ -1215,7 +1215,8 @@ export class PoliceSystem {
     dt: number,
     cruiser: VehicleEntity,
     nav: CruiserNavState,
-    allVehicles: VehicleEntity[]
+    allVehicles: VehicleEntity[],
+    pedestrians: PedestrianEntity[] = []
   ): VehicleControlInput {
     const zone = this.dispatch.searchZone;
     const center = zone?.center ?? this.dispatch.lastKnownPos ?? { x: cruiser.x, y: cruiser.y };
@@ -1245,25 +1246,74 @@ export class PoliceSystem {
 
     const wp = nav.waypoints[nav.waypointIndex];
     if (!wp) {
-      return this.computePatrolControls(dt, cruiser, nav, allVehicles);
+      return this.computePatrolControls(dt, cruiser, nav, allVehicles, pedestrians);
     }
 
     if (Math.hypot(wp.x - cruiser.x, wp.y - cruiser.y) < 34) {
       nav.waypointIndex++;
     }
 
+    const fwdX = Math.cos(cruiser.angle);
+    const fwdY = Math.sin(cruiser.angle);
+    const rightX = -fwdY;
+    const rightY = fwdX;
+
     const targetAngle = Math.atan2(wp.y - cruiser.y, wp.x - cruiser.x);
-    const wallAvoid = computeWallAvoidanceSteer(cruiser.x, cruiser.y, cruiser.angle, 74, this.wallQuery);
+    const wallLook = Math.max(76, cruiser.spec.length * 0.72 + cruiser.speed * 0.28);
+    const wallAvoid = computeWallAvoidanceSteer(cruiser.x, cruiser.y, cruiser.angle, wallLook, this.wallQuery);
     let diff = Phaser.Math.Angle.Wrap(targetAngle - cruiser.angle);
-    if (Math.abs(wallAvoid.steerBias) > 0.15) {
-      diff = Phaser.Math.Angle.Wrap(diff + wallAvoid.steerBias * 0.7);
+    if (Math.abs(wallAvoid.steerBias) > 0.12) {
+      diff = Phaser.Math.Angle.Wrap(diff + wallAvoid.steerBias * 0.9);
     }
 
-    if (cruiser.speed < 14) {
+    // Avoid slamming into civilian traffic / other cruisers during search patrol
+    let closestLeadDist = Infinity;
+    let leadSpeed = 0;
+    let leadSteer = 0;
+    for (let i = 0; i < allVehicles.length; i++) {
+      const other = allVehicles[i];
+      if (other.id === cruiser.id) continue;
+      const dx = other.x - cruiser.x;
+      const dy = other.y - cruiser.y;
+      if (Math.abs(dx) > 190 || Math.abs(dy) > 190) continue;
+      const f = dx * fwdX + dy * fwdY;
+      const l = dx * rightX + dy * rightY;
+      const minGap = (cruiser.spec.length + other.spec.length) * 0.5;
+      const halfW = (cruiser.spec.width + other.spec.width) * 0.5 + 8;
+      if (f > minGap * 0.3 && Math.abs(l) < halfW) {
+        const headingDot = fwdX * Math.cos(other.angle) + fwdY * Math.sin(other.angle);
+        const sameLaneHeadOn = Math.abs(l) < (cruiser.spec.width + other.spec.width) * 0.45 + 3;
+        if (headingDot < -0.55 && !sameLaneHeadOn && f > 72) continue;
+        const net = f - minGap;
+        if (net < closestLeadDist) {
+          closestLeadDist = net;
+          leadSpeed = headingDot > 0.25 ? other.speed : 0;
+          leadSteer = l >= 0 ? -0.45 : 0.45;
+        }
+      }
+    }
+
+    let desiredSpeed = wp.kind === 'turn_arc' ? 145 : 210;
+    if (wallAvoid.blockedCenter) {
+      desiredSpeed = Math.min(desiredSpeed, cruiser.speed > 90 ? 0 : 35);
+    }
+    const brakingDist = (cruiser.speed * cruiser.speed) / (2 * Math.max(200, cruiser.spec.braking * 0.85));
+    const safeFollowDist = 34 + cruiser.speed * 0.30 + brakingDist;
+    if (closestLeadDist < 22) {
+      desiredSpeed = 0;
+    } else if (closestLeadDist < safeFollowDist + 32) {
+      const ratio = Phaser.Math.Clamp((closestLeadDist - 22) / Math.max(24, safeFollowDist + 10), 0, 1);
+      desiredSpeed = Math.min(desiredSpeed, leadSpeed + ratio * 75);
+      if (closestLeadDist < 55 && Math.abs(wallAvoid.steerBias) < 0.2) {
+        diff = Phaser.Math.Angle.Wrap(diff + leadSteer * 0.55);
+      }
+    }
+
+    if (cruiser.speed < 14 && desiredSpeed > 25) {
       nav.stuckTimer += dt;
-      if (nav.stuckTimer > 1.5) {
-        nav.recoverTimer = 0.7;
-        nav.recoverSteer = Math.random() > 0.5 ? 0.75 : -0.75;
+      if (nav.stuckTimer > 1.35) {
+        nav.recoverTimer = 0.75;
+        nav.recoverSteer = wallAvoid.steerBias !== 0 ? -Math.sign(wallAvoid.steerBias) * 0.75 : Math.random() > 0.5 ? 0.75 : -0.75;
         nav.waypoints = [];
         return { throttle: -0.65, steer: nav.recoverSteer, handbrake: false };
       }
@@ -1271,21 +1321,24 @@ export class PoliceSystem {
       nav.stuckTimer = Math.max(0, nav.stuckTimer - dt * 2);
     }
 
-    const desiredSpeed = 215;
     const speedErr = desiredSpeed - cruiser.speed;
     const throttle =
-      Math.abs(diff) > 1.65
-        ? -0.35
-        : speedErr > 25
-          ? 0.72
-          : speedErr < -20
-            ? -0.25
-            : 0.25;
+      desiredSpeed <= 1
+        ? cruiser.speed > 8
+          ? -0.95
+          : 0
+        : Math.abs(diff) > 1.65
+          ? -0.35
+          : speedErr > 25
+            ? 0.72
+            : speedErr < -20
+              ? -0.45
+              : 0.22;
 
     return {
       throttle,
-      steer: Phaser.Math.Clamp(diff * 2.2, -1, 1),
-      handbrake: false,
+      steer: Phaser.Math.Clamp(diff * 2.25, -1, 1),
+      handbrake: desiredSpeed <= 1 && cruiser.speed > 55 && (closestLeadDist < 22 || wallAvoid.blockedCenter),
     };
   }
 
@@ -1516,7 +1569,8 @@ export class PoliceSystem {
     dt: number,
     cruiser: VehicleEntity,
     nav: CruiserNavState,
-    allVehicles: VehicleEntity[]
+    allVehicles: VehicleEntity[],
+    pedestrians: PedestrianEntity[] = []
   ): VehicleControlInput {
     if (nav.recoverTimer > 0) {
       nav.recoverTimer -= dt;
@@ -1560,31 +1614,110 @@ export class PoliceSystem {
       if (!wp) return { throttle: 0.3, steer: 0, handbrake: false };
     }
 
+    const insideIntersection = wp.kind === 'turn_arc' || wp.kind === 'lane_exit';
+    const isTurningSoon =
+      insideIntersection ||
+      Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(wp.y - cruiser.y, wp.x - cruiser.x) - cruiser.angle)) > 0.28;
+
     let closestLeadDist = Infinity;
     let leadSpeed = 0;
+    let crossTrafficYield = false;
+
+    const projSpeed = Math.max(cruiser.speed, 105);
+    const myVxProj = cruiser.speed > 20 ? cruiser.vx : fwdX * projSpeed;
+    const myVyProj = cruiser.speed > 20 ? cruiser.vy : fwdY * projSpeed;
+
     for (const other of allVehicles) {
       if (other.id === cruiser.id) continue;
       const dx = other.x - cruiser.x;
       const dy = other.y - cruiser.y;
-      if (Math.abs(dx) > 160 || Math.abs(dy) > 160) continue;
+      if (Math.abs(dx) > 205 || Math.abs(dy) > 205) continue;
       const f = dx * fwdX + dy * fwdY;
       const l = dx * rightX + dy * rightY;
       const minGap = (cruiser.spec.length + other.spec.length) * 0.5;
-      const halfW = (cruiser.spec.width + other.spec.width) * 0.5 + 7;
-      if (f > minGap * 0.4 && Math.abs(l) < halfW) {
-        const headingDot = fwdX * Math.cos(other.angle) + fwdY * Math.sin(other.angle);
-        if (headingDot < -0.5 && f > 68) continue;
+      const halfW = (cruiser.spec.width + other.spec.width) * 0.5 + (isTurningSoon ? 10 : 7);
+      const headingDot = fwdX * Math.cos(other.angle) + fwdY * Math.sin(other.angle);
+      if (f > minGap * 0.35 && Math.abs(l) < halfW) {
+        const sameLaneHeadOn = Math.abs(l) < (cruiser.spec.width + other.spec.width) * 0.45 + 3;
+        if (headingDot < -0.55 && !sameLaneHeadOn && f > 72) continue;
         const net = f - minGap;
         if (net < closestLeadDist) {
           closestLeadDist = net;
-          leadSpeed = other.speed;
+          leadSpeed = headingDot > 0.25 ? other.speed : 0;
         }
+      }
+
+      if (!crossTrafficYield && f > -10 && Math.hypot(dx, dy) < 185) {
+        const safeSep = cruiser.collisionRadius + other.collisionRadius + 14;
+        const safeSepSq = safeSep * safeSep;
+        for (const t of [0.25, 0.5, 0.75, 1.0]) {
+          const sdx = cruiser.x + myVxProj * t - (other.x + other.vx * t);
+          const sdy = cruiser.y + myVyProj * t - (other.y + other.vy * t);
+          if (sdx * sdx + sdy * sdy < safeSepSq) {
+            if (other.speed < 18 || f > 24 || (headingDot > -0.4 && headingDot < 0.55 && other.id < cruiser.id)) {
+              crossTrafficYield = true;
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    // Pedestrian yielding on crosswalks and streets during calm patrol
+    const pedLookDist = Math.max(92, 48 + cruiser.speed * 0.42);
+    let pedHazardDist = Infinity;
+    for (let i = 0; i < pedestrians.length; i++) {
+      const ped = pedestrians[i];
+      if (!ped.alive) continue;
+      const dx = ped.x - cruiser.x;
+      const dy = ped.y - cruiser.y;
+      if (Math.abs(dx) > pedLookDist + 16 || Math.abs(dy) > pedLookDist + 16) continue;
+      const f = dx * fwdX + dy * fwdY;
+      const l = dx * rightX + dy * rightY;
+      if (f > 10 && f < pedLookDist && Math.abs(l) < cruiser.spec.width * 0.75 + 10) {
+        pedHazardDist = Math.min(pedHazardDist, f - cruiser.spec.length * 0.5);
+      }
+    }
+
+    // Solid building / wall / pole awareness so patrolling cruisers stay off corners & facades
+    const wallLookDist = Math.max(58, cruiser.spec.length * 0.7 + cruiser.speed * 0.28);
+    const nearbyWalls = this.wallQuery(
+      cruiser.x + fwdX * wallLookDist * 0.35,
+      cruiser.y + fwdY * wallLookDist * 0.35,
+      wallLookDist + cruiser.collisionRadius + 24
+    );
+    let wallSteerBias = 0;
+    let wallSpeedCap = Infinity;
+    let wallEmergencyStop = false;
+    const probeX = cruiser.x + fwdX * (cruiser.spec.length * 0.35);
+    const probeY = cruiser.y + fwdY * (cruiser.spec.length * 0.35);
+
+    for (let i = 0; i < nearbyWalls.length; i++) {
+      const box = nearbyWalls[i];
+      const cx = Phaser.Math.Clamp(probeX, box.x, box.x + box.w);
+      const cy = Phaser.Math.Clamp(probeY, box.y, box.y + box.h);
+      const dx = cx - cruiser.x;
+      const dy = cy - cruiser.y;
+      const f = dx * fwdX + dy * fwdY;
+      const l = dx * rightX + dy * rightY;
+      const frontHalf = cruiser.spec.length * 0.5;
+      const safeHalfW = cruiser.spec.width * 0.5 + 7;
+      if (f > frontHalf * 0.25 && f < wallLookDist && Math.abs(l) < safeHalfW) {
+        const clearance = Math.max(0, f - frontHalf);
+        const urgency = 1 - clearance / Math.max(1, wallLookDist - frontHalf);
+        wallSteerBias += (l >= 0 ? -1 : 1) * (0.48 + urgency * 0.6);
+        if (clearance < 15) {
+          wallEmergencyStop = true;
+        } else {
+          wallSpeedCap = Math.min(wallSpeedCap, Math.max(25, (clearance - 6) * 2.1));
+        }
+      } else if (f > -frontHalf * 0.4 && f <= frontHalf * 0.45 && Math.abs(l) < safeHalfW + 3) {
+        wallSteerBias += (l >= 0 ? -1 : 1) * 0.4;
       }
     }
 
     const distToWp = Math.hypot(wp.x - cruiser.x, wp.y - cruiser.y);
     const wpFwdNow = (wp.x - cruiser.x) * fwdX + (wp.y - cruiser.y) * fwdY;
-    const insideIntersection = wp.kind === 'turn_arc' || wp.kind === 'lane_exit';
     let signalHold = false;
     let signalSlow = false;
     if (wp.kind === 'stop_line' && wpFwdNow >= -8 && distToWp < 125) {
@@ -1595,18 +1728,28 @@ export class PoliceSystem {
       }
     }
 
-    let desiredSpeed = wp.kind === 'turn_arc' ? 135 : 175;
+    let desiredSpeed = wp.kind === 'turn_arc' ? 128 : 172;
     if (signalSlow) desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToWp - 18) * 2.2));
     if (signalHold && distToWp < 32) desiredSpeed = 0;
+    if (crossTrafficYield) desiredSpeed = Math.min(desiredSpeed, 22);
+    if (wallEmergencyStop) desiredSpeed = 0;
+    else if (wallSpeedCap < desiredSpeed) desiredSpeed = wallSpeedCap;
 
-    if (closestLeadDist < 20) {
-      desiredSpeed = 0;
-    } else if (closestLeadDist < 75) {
-      const ratio = Phaser.Math.Clamp((closestLeadDist - 18) / 57, 0, 1);
-      desiredSpeed = Math.min(desiredSpeed, leadSpeed + ratio * 75);
+    if (pedHazardDist < 90) {
+      desiredSpeed =
+        pedHazardDist < 26 ? 0 : Math.min(desiredSpeed, Math.max(0, (pedHazardDist - 22) * 1.45));
     }
 
-    const stuckLimit = insideIntersection ? 1.25 : 2.2;
+    const brakingDist = (cruiser.speed * cruiser.speed) / (2 * Math.max(200, cruiser.spec.braking * 0.85));
+    const safeFollowDist = 36 + cruiser.speed * 0.30 + brakingDist;
+    if (closestLeadDist < 24) {
+      desiredSpeed = 0;
+    } else if (closestLeadDist < safeFollowDist + 34) {
+      const ratio = Phaser.Math.Clamp((closestLeadDist - 22) / Math.max(24, safeFollowDist + 12), 0, 1);
+      desiredSpeed = Math.min(desiredSpeed, leadSpeed + ratio * 70);
+    }
+
+    const stuckLimit = insideIntersection ? 1.25 : 2.1;
     if (
       !signalHold &&
       ((desiredSpeed > 30 && cruiser.speed < 14) || (insideIntersection && cruiser.speed < 14))
@@ -1614,7 +1757,7 @@ export class PoliceSystem {
       nav.stuckTimer += dt;
       if (nav.stuckTimer > stuckLimit) {
         nav.recoverTimer = 0.85;
-        nav.recoverSteer = Math.random() > 0.5 ? 0.7 : -0.7;
+        nav.recoverSteer = wallSteerBias !== 0 ? -Math.sign(wallSteerBias) * 0.75 : Math.random() > 0.5 ? 0.7 : -0.7;
         return { throttle: -0.68, steer: nav.recoverSteer, handbrake: false };
       }
     } else {
@@ -1623,16 +1766,21 @@ export class PoliceSystem {
 
     const targetAngle = Math.atan2(wp.y - cruiser.y, wp.x - cruiser.x);
     const diff = Phaser.Math.Angle.Wrap(targetAngle - cruiser.angle);
-    const steer = Phaser.Math.Clamp(diff * 2.3, -1, 1);
+    const steer = Phaser.Math.Clamp(diff * 2.3 + wallSteerBias * 0.8, -1, 1);
 
     let throttle = 0;
+    let handbrake = false;
     const speedErr = desiredSpeed - cruiser.speed;
-    if (desiredSpeed <= 1) throttle = cruiser.speed > 10 ? -0.9 : 0;
-    else if (speedErr > 25) throttle = Phaser.Math.Clamp(speedErr / 90, 0.25, 0.78);
-    else if (speedErr < -18) throttle = Phaser.Math.Clamp(speedErr / 80, -0.85, -0.15);
+    if (desiredSpeed <= 1) {
+      throttle = cruiser.speed > 6 ? -1.0 : 0;
+      if (cruiser.speed > 55 && (closestLeadDist < 22 || pedHazardDist < 24 || wallEmergencyStop)) {
+        handbrake = true;
+      }
+    } else if (speedErr > 25) throttle = Phaser.Math.Clamp(speedErr / 90, 0.25, 0.78);
+    else if (speedErr < -18) throttle = Phaser.Math.Clamp(speedErr / 80, -0.95, -0.15);
     else throttle = 0.12;
 
-    return { throttle, steer, handbrake: false };
+    return { throttle, steer, handbrake };
   }
 
   private spawnCruiserNear(

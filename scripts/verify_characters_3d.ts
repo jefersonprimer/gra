@@ -240,6 +240,26 @@ async function main(): Promise<void> {
   assert(pState !== null && pState.archetypeId === 'player', 'Player render state invalid');
   assert(player.isSprinting === true && player.isJumping === true, 'Player sprint/jump flags failed');
 
+  // Verify movement facing overrides passive cursor position, idle holds direction, and aimAtCursor overrides
+  for (let i = 0; i < 30; i++) {
+    player.updateOnFoot(1 / 60, -1, 0, player.x + 400, player.y, 2000, 2000);
+  }
+  assert(
+    Math.abs(Math.abs(player.angle) - Math.PI) < 0.05,
+    `Player moving left should face movement direction (~PI), got ${player.angle}`
+  );
+  const idleFacingBefore = player.angle;
+  player.updateOnFoot(1 / 60, 0, 0, player.x, player.y + 400, 2000, 2000);
+  assert(
+    Math.abs(player.angle - idleFacingBefore) < 1e-6,
+    `Standing still without aiming must preserve facing angle, got ${player.angle}`
+  );
+  player.updateOnFoot(1 / 60, -1, 0, player.x, player.y + 400, 2000, 2000, { aimAtCursor: true });
+  assert(
+    Math.abs(player.angle - Math.PI / 2) < 0.02,
+    `Aiming/firing must turn toward cursor (+PI/2), got ${player.angle}`
+  );
+
   const ped = new PedestrianEntity(mockScene, 'ped_test', 'civ_delivery', 300, 300);
   assert(ped.archetypeId === 'civ_delivery', 'Pedestrian archetypeId mismatch');
   ped.triggerWave(350, 300, 1.0);

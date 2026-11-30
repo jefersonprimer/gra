@@ -156,14 +156,14 @@ export function renderProceduralRoadMarkings(
         if (!road.oneway && road.widthPixels >= 34) {
           if (isDoubleYellow) {
             ctx.setLineDash([]);
-            ctx.strokeStyle = `rgba(245, 185, 24, ${(0.9 * paintAlphaMod).toFixed(2)})`;
-            ctx.lineWidth = 1.6;
-            strokePolylineIntervalOffset(ctx, poly, span.start, span.end, -1.9);
-            strokePolylineIntervalOffset(ctx, poly, span.start, span.end, 1.9);
+            ctx.strokeStyle = `rgba(245, 190, 28, ${(0.94 * paintAlphaMod).toFixed(2)})`;
+            ctx.lineWidth = 1.9;
+            strokePolylineIntervalOffset(ctx, poly, span.start, span.end, -2.2);
+            strokePolylineIntervalOffset(ctx, poly, span.start, span.end, 2.2);
           } else {
             ctx.setLineDash([12, 12]);
-            ctx.strokeStyle = `rgba(245, 185, 24, ${(0.82 * paintAlphaMod).toFixed(2)})`;
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = `rgba(245, 190, 28, ${(0.88 * paintAlphaMod).toFixed(2)})`;
+            ctx.lineWidth = 1.75;
             strokePolylineIntervalOffset(ctx, poly, span.start, span.end, 0);
             ctx.setLineDash([]);
           }
@@ -263,21 +263,31 @@ export function renderProceduralRoadMarkings(
 
     const halfW = cw.widthPx * 0.5;
     const halfD = cw.depthPx * 0.5;
-    const stripePitch = 6.5;
-    const stripeThick = 3.2;
+    const stripePitch = 7.0;
+    const stripeThick = 3.6;
 
-    ctx.fillStyle = `rgba(241, 245, 249, ${(0.84 * paintAlphaMod).toFixed(2)})`;
+    ctx.fillStyle = `rgba(244, 246, 250, ${(0.88 * paintAlphaMod).toFixed(2)})`;
     for (let y = -halfW + 1.5; y <= halfW - 2.5; y += stripePitch) {
       ctx.fillRect(-halfD, y - stripeThick * 0.5, cw.depthPx, stripeThick);
     }
 
     if (cw.hasStopLine) {
-      ctx.fillStyle = `rgba(248, 250, 252, ${(0.88 * paintAlphaMod).toFixed(2)})`;
+      ctx.fillStyle = `rgba(248, 250, 252, ${(0.92 * paintAlphaMod).toFixed(2)})`;
       if (cw.oneway) {
-        ctx.fillRect(cw.stopLineOffsetPx * cw.onewaySign - 1.5, -halfW, 3, cw.widthPx);
+        ctx.fillRect(cw.stopLineOffsetPx * cw.onewaySign - 1.6, -halfW, 3.2, cw.widthPx);
       } else {
-        // Right-hand approaching lane stop bar (+nx side relative to outgoing tx)
-        ctx.fillRect(cw.stopLineOffsetPx - 1.5, 2, 3, halfW - 2);
+        ctx.fillRect(cw.stopLineOffsetPx - 1.6, 2, 3.2, halfW - 2);
+        if (lod === 'high' && cw.widthPx >= 46) {
+          ctx.save();
+          ctx.translate(cw.stopLineOffsetPx + 11, halfW * 0.52);
+          ctx.rotate(-Math.PI * 0.5);
+          ctx.fillStyle = `rgba(244, 246, 250, ${(0.76 * paintAlphaMod).toFixed(2)})`;
+          ctx.font = 'bold 7.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('PARE', 0, 0);
+          ctx.restore();
+        }
       }
     }
     ctx.restore();

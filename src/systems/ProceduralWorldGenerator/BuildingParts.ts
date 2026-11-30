@@ -246,18 +246,20 @@ export function addRoof(
 
     addPartBox(parent, w + 2.4, 2.8, d + 2.4, 0, baseY + 1.4, 0, slabMat);
     const t = 2.8;
+    const innerParapetD = Math.max(2, d - t);
     addPartBox(parent, w + 2.4, parapetH, t, 0, baseY + 2.4 + parapetH * 0.5, d * 0.5, parapetMat);
     addPartBox(parent, w + 2.4, parapetH, t, 0, baseY + 2.4 + parapetH * 0.5, -d * 0.5, parapetMat);
-    addPartBox(parent, t, parapetH, d, -w * 0.5, baseY + 2.4 + parapetH * 0.5, 0, parapetMat);
-    addPartBox(parent, t, parapetH, d, w * 0.5, baseY + 2.4 + parapetH * 0.5, 0, parapetMat);
+    addPartBox(parent, t, parapetH, innerParapetD, -w * 0.5, baseY + 2.4 + parapetH * 0.5, 0, parapetMat);
+    addPartBox(parent, t, parapetH, innerParapetD, w * 0.5, baseY + 2.4 + parapetH * 0.5, 0, parapetMat);
 
     if (showDetail) {
       // Stone/concrete parapet coping cap (rufo / pingadeira)
       const capY = baseY + 2.5 + parapetH;
+      const innerCapD = Math.max(2, d - (t + 1.0));
       addPartBox(parent, w + 3.4, 1.0, t + 1.0, 0, capY, d * 0.5, copingMat, { castShadow: false });
       addPartBox(parent, w + 3.4, 1.0, t + 1.0, 0, capY, -d * 0.5, copingMat, { castShadow: false });
-      addPartBox(parent, t + 1.0, 1.0, d + 1.0, -w * 0.5, capY, 0, copingMat, { castShadow: false });
-      addPartBox(parent, t + 1.0, 1.0, d + 1.0, w * 0.5, capY, 0, copingMat, { castShadow: false });
+      addPartBox(parent, t + 1.0, 1.0, innerCapD, -w * 0.5, capY, 0, copingMat, { castShadow: false });
+      addPartBox(parent, t + 1.0, 1.0, innerCapD, w * 0.5, capY, 0, copingMat, { castShadow: false });
     }
 
     // Accent cornice stripe
@@ -291,6 +293,7 @@ export function addWindowGridOnFace(
     lod?: LodTier;
     shutterColor?: number;
     frameColor?: number;
+    excludeSpan?: { center: number; width: number };
   }
 ): void {
   if (count <= 0 || faceWidth < 18) return;
@@ -308,54 +311,71 @@ export function addWindowGridOnFace(
   const winH = Math.min(16.5, floorHeight * 0.48);
   const cy = floorY + floorHeight * 0.56;
 
+  const blindMat = proceduralMaterialLibrary.getSolidMaterial(0xdbe2ea, { roughness: 0.72 });
+  const excl = opts?.excludeSpan;
+
   for (let i = 0; i < count; i++) {
     const t = (i + 1) / (count + 1) - 0.5;
     const span = t * (faceWidth - 11);
+    if (excl && Math.abs(span - excl.center) < (excl.width + winW) * 0.5 + 1.5) {
+      continue;
+    }
     const isLit = ((seed + i * 17) % 10) / 10 < litRatio;
     const glassMat = isLit ? litGlass : dayGlass;
+    const hasBlind = showTrim && !isLit && (seed + i * 7) % 3 === 0;
 
     if (face === 'south' || face === 'north') {
       const z = face === 'south' ? offsetDist : -offsetDist;
       const dir = face === 'south' ? 1 : -1;
-      // Moldura (outer casing)
-      addPartBox(parent, winW + 2.0, winH + 2.0, 1.3, span, cy, z + dir * 0.25, frameMat, {
+      // Moldura (outer backing casing seated on wall)
+      addPartBox(parent, winW + 2.4, winH + 2.4, 0.7, span, cy, z + dir * 0.25, frameMat, {
         castShadow: false,
       });
-      // Glass pane recessed inside frame
-      addPartBox(parent, winW - 0.6, winH - 0.6, 0.75, span, cy, z + dir * 0.55, glassMat, {
+      // Glass pane stepped cleanly proud of outer casing
+      addPartBox(parent, winW - 0.6, winH - 0.6, 0.45, span, cy, z + dir * 0.78, glassMat, {
         castShadow: false,
       });
 
       if (showTrim) {
+        if (hasBlind) {
+          addPartBox(parent, winW - 1.2, winH * 0.34, 0.25, span, cy + winH * 0.25, z + dir * 1.0, blindMat, {
+            castShadow: false,
+          });
+        }
         // Protruding sill (peitoril) + top lintel (verga)
-        addPartBox(parent, winW + 2.8, 1.1, 2.0, span, cy - winH * 0.5 - 0.9, z + dir * 0.65, sillMat, {
+        addPartBox(parent, winW + 3.2, 1.3, 2.2, span, cy - winH * 0.5 - 1.0, z + dir * 0.95, sillMat, {
           castShadow: false,
         });
-        addPartBox(parent, winW + 2.5, 0.9, 1.6, span, cy + winH * 0.5 + 0.9, z + dir * 0.45, frameMat, {
+        addPartBox(parent, winW + 2.8, 1.1, 1.4, span, cy + winH * 0.5 + 0.95, z + dir * 0.6, frameMat, {
           castShadow: false,
         });
-        // Central vertical mullion
-        addPartBox(parent, 0.65, winH, 0.9, span, cy, z + dir * 0.72, frameMat, { castShadow: false });
+        // Central vertical mullion & horizontal transom bar proud of glass & blind
+        addPartBox(parent, 0.7, winH, 0.4, span, cy, z + dir * 1.35, frameMat, { castShadow: false });
+        if (winH > 12) {
+          addPartBox(parent, winW - 0.4, 0.55, 0.4, span, cy + winH * 0.12, z + dir * 1.35, frameMat, {
+            castShadow: false,
+          });
+        }
 
         // Security iron grille bars (grades brasileiras)
         if (opts?.hasGrille) {
-          addPartBox(parent, 0.4, winH - 0.8, 0.45, span - winW * 0.25, cy, z + dir * 0.95, grilleMat, {
+          addPartBox(parent, 0.4, winH - 0.8, 0.4, span - winW * 0.25, cy, z + dir * 1.52, grilleMat, {
             castShadow: false,
           });
-          addPartBox(parent, 0.4, winH - 0.8, 0.45, span + winW * 0.25, cy, z + dir * 0.95, grilleMat, {
+          addPartBox(parent, 0.4, winH - 0.8, 0.4, span + winW * 0.25, cy, z + dir * 1.52, grilleMat, {
             castShadow: false,
           });
-          addPartBox(parent, winW - 0.6, 0.4, 0.45, span, cy, z + dir * 0.95, grilleMat, {
+          addPartBox(parent, winW - 0.6, 0.4, 0.4, span, cy, z + dir * 1.58, grilleMat, {
             castShadow: false,
           });
         }
         // Wooden shutters (venezianas) flanking window
         if (opts?.hasShutter && faceWidth / (count + 1) > winW + 4.5) {
-          const shW = Math.min(3.2, winW * 0.36);
-          addPartBox(parent, shW, winH + 0.4, 0.8, span - winW * 0.5 - 1.1 - shW * 0.5, cy, z + dir * 0.45, shutterMat, {
+          const shW = Math.min(3.4, winW * 0.36);
+          addPartBox(parent, shW, winH + 0.4, 0.8, span - winW * 0.5 - 1.2 - shW * 0.5, cy, z + dir * 0.45, shutterMat, {
             castShadow: false,
           });
-          addPartBox(parent, shW, winH + 0.4, 0.8, span + winW * 0.5 + 1.1 + shW * 0.5, cy, z + dir * 0.45, shutterMat, {
+          addPartBox(parent, shW, winH + 0.4, 0.8, span + winW * 0.5 + 1.2 + shW * 0.5, cy, z + dir * 0.45, shutterMat, {
             castShadow: false,
           });
         }
@@ -363,17 +383,17 @@ export function addWindowGridOnFace(
     } else {
       const x = face === 'east' ? offsetDist : -offsetDist;
       const dir = face === 'east' ? 1 : -1;
-      addPartBox(parent, 1.3, winH + 2.0, winW + 2.0, x + dir * 0.25, cy, span, frameMat, {
+      addPartBox(parent, 0.7, winH + 2.4, winW + 2.4, x + dir * 0.25, cy, span, frameMat, {
         castShadow: false,
       });
-      addPartBox(parent, 0.75, winH - 0.6, winW - 0.6, x + dir * 0.55, cy, span, glassMat, {
+      addPartBox(parent, 0.45, winH - 0.6, winW - 0.6, x + dir * 0.78, cy, span, glassMat, {
         castShadow: false,
       });
       if (showTrim) {
-        addPartBox(parent, 2.0, 1.1, winW + 2.8, x + dir * 0.65, cy - winH * 0.5 - 0.9, span, sillMat, {
+        addPartBox(parent, 2.2, 1.3, winW + 3.2, x + dir * 0.95, cy - winH * 0.5 - 1.0, span, sillMat, {
           castShadow: false,
         });
-        addPartBox(parent, 0.9, winH, 0.65, x + dir * 0.72, cy, span, frameMat, { castShadow: false });
+        addPartBox(parent, 0.55, winH, 0.7, x + dir * 1.18, cy, span, frameMat, { castShadow: false });
       }
     }
   }
@@ -402,22 +422,22 @@ export function addEntranceDoor(
   // Threshold concrete/stone step
   addPartBox(parent, doorW + 4.5, 1.4, 4.0, x, baseY + 0.7, z + 1.8, stepMat, { castShadow: false });
 
-  // Door jambs & lintel frame
-  addPartBox(parent, doorW + 2.6, doorH + 1.8, 1.8, x, baseY + doorH * 0.5 + 0.7, z + 0.35, frameMat, {
+  // Door jambs & lintel frame (behind leaf)
+  addPartBox(parent, doorW + 2.6, doorH + 1.8, 1.2, x, baseY + doorH * 0.5 + 0.7, z + 0.65, frameMat, {
     castShadow: false,
   });
-  // Recessed door leaf
-  addPartBox(parent, doorW, doorH, 1.1, x, baseY + doorH * 0.5 + 0.7, z + 0.75, doorMat, {
+  // Door leaf cleanly stepped forward
+  addPartBox(parent, doorW, doorH, 0.8, x, baseY + doorH * 0.5 + 0.7, z + 1.35, doorMat, {
     castShadow: false,
   });
 
   if (lod === 'near') {
     // Handle & vertical seam / transom detail
-    addPartBox(parent, 0.6, 2.4, 0.6, x + doorW * 0.34, baseY + doorH * 0.45 + 0.7, z + 1.4, brassMat, {
+    addPartBox(parent, 0.6, 2.4, 0.5, x + doorW * 0.34, baseY + doorH * 0.45 + 0.7, z + 1.95, brassMat, {
       castShadow: false,
     });
     if (isGlass && doorW > 11) {
-      addPartBox(parent, 0.7, doorH, 1.3, x, baseY + doorH * 0.5 + 0.7, z + 0.85, frameMat, {
+      addPartBox(parent, 0.7, doorH - 0.5, 0.5, x, baseY + doorH * 0.5 + 0.7, z + 1.7, frameMat, {
         castShadow: false,
       });
     }
@@ -459,24 +479,24 @@ export function addBalcony(
   addPartBox(parent, w, 2.0, depth, x, y, z, slabMat);
   // Top handrail bar (guarda-corpo ~12.5u)
   const railH = 12.5;
-  addPartBox(parent, w, 1.0, 1.0, x, y + railH, z + depth * 0.46, railMat, { castShadow: false });
+  addPartBox(parent, w, 1.0, 1.0, x, y + railH, z + depth * 0.42, railMat, { castShadow: false });
   addPartBox(parent, 1.0, 1.0, depth, x - w * 0.46, y + railH, z, railMat, { castShadow: false });
   addPartBox(parent, 1.0, 1.0, depth, x + w * 0.46, y + railH, z, railMat, { castShadow: false });
 
   if (lod === 'near') {
     // Glass parapet infill + vertical metal posts
-    addPartBox(parent, w - 1.6, railH - 2.2, 0.5, x, y + railH * 0.5, z + depth * 0.46, glassRail, {
+    addPartBox(parent, w - 1.6, railH - 2.2, 0.45, x, y + railH * 0.5, z + depth * 0.42, glassRail, {
       castShadow: false,
     });
     const postCount = Math.max(3, Math.floor(w / 9));
     for (let i = 0; i < postCount; i++) {
       const px = x + ((i / (postCount - 1)) - 0.5) * (w - 1.4);
-      addPartBox(parent, 0.75, railH, 0.75, px, y + railH * 0.5, z + depth * 0.46, railMat, {
+      addPartBox(parent, 0.75, railH - 0.4, 0.75, px, y + railH * 0.5, z + depth * 0.42, railMat, {
         castShadow: false,
       });
     }
   } else {
-    addPartBox(parent, w, railH * 0.55, 0.8, x, y + railH * 0.45, z + depth * 0.46, railMat, {
+    addPartBox(parent, w, railH * 0.55, 0.8, x, y + railH * 0.45, z + depth * 0.42, railMat, {
       castShadow: false,
     });
   }
@@ -544,8 +564,20 @@ export function addSignBoard(
   w: number,
   h: number,
   bgColor: number,
-  stripeColor: number
+  stripeColor: number,
+  label?: string
 ): void {
+  const trimMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0x1e293b);
+  // Backing trim cabinet: z - 1.2 .. z + 0.2
+  addPartBox(parent, w + 1.8, h + 1.8, 1.4, x, y, z - 0.5, trimMat, { castShadow: false });
+
+  // Illuminated sign face: z - 0.05 .. z + 0.95 (0.75u proud of trim front so zero Z-fighting!)
+  if (label && label.trim().length > 0) {
+    const textMat = proceduralMaterialLibrary.getSignTextMaterial(label, bgColor, stripeColor);
+    addPartBox(parent, w, h, 1.0, x, y, z + 0.45, textMat);
+    return;
+  }
+
   const bgMat = proceduralMaterialLibrary.getSignEmissiveMaterial(bgColor, bgColor, 0.05, 0.78);
   const stripeMat = proceduralMaterialLibrary.getSignEmissiveMaterial(
     stripeColor,
@@ -553,10 +585,8 @@ export function addSignBoard(
     0.1,
     1.35
   );
-  const trimMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(0x1e293b);
-  addPartBox(parent, w + 1.2, h + 1.2, 1.8, x, y, z - 0.15, trimMat, { castShadow: false });
-  addPartBox(parent, w, h, 1.6, x, y, z, bgMat);
-  addPartBox(parent, w - 3.0, h * 0.28, 1.8, x, y + h * 0.24, z + 0.12, stripeMat, {
+  addPartBox(parent, w, h, 1.0, x, y, z + 0.45, bgMat);
+  addPartBox(parent, w - 3.0, h * 0.28, 0.45, x, y + h * 0.24, z + 0.98, stripeMat, {
     castShadow: false,
   });
 }
@@ -573,39 +603,47 @@ export function addPerimeterWalls(
     repeatX: 4,
     repeatY: 1,
   });
-  const capMat = proceduralMaterialLibrary.getSolidMaterial(0x94a3b8, { roughness: 0.76 });
+  const capMat = proceduralMaterialLibrary.getSolidMaterial(0xcbd5e1, { roughness: 0.72 });
   const gateMat = proceduralMaterialLibrary.getArchitecturalMetalMaterial(gateColor);
-  const wallH = 21.5; // ~1.8m masonry wall
+  const wallH = 19.5; // crisp ~1.6m neighborhood masonry wall
   const thick = 2.6;
 
   // Back wall
   addPartBox(parent, lotW, wallH, thick, 0, wallH * 0.5, -lotD * 0.5, wallMat);
-  // Left & Right walls
-  addPartBox(parent, thick, wallH, lotD, -lotW * 0.5, wallH * 0.5, 0, wallMat);
-  addPartBox(parent, thick, wallH, lotD, lotW * 0.5, wallH * 0.5, 0, wallMat);
+  // Left & Right walls trimmed clear of front/back edges
+  addPartBox(parent, thick, wallH, Math.max(4, lotD - thick), -lotW * 0.5, wallH * 0.5, 0, wallMat);
+  addPartBox(parent, thick, wallH, Math.max(4, lotD - thick), lotW * 0.5, wallH * 0.5, 0, wallMat);
 
-  // Front wall with front gate opening (portão)
-  const gateW = Math.min(28, lotW * 0.36);
+  // Front wall with front driveway gate (portão)
+  const gateW = Math.min(30, lotW * 0.36);
   const segW = Math.max(4, (lotW - gateW) * 0.5);
   addPartBox(parent, segW, wallH, thick, -lotW * 0.5 + segW * 0.5, wallH * 0.5, lotD * 0.5, wallMat);
   addPartBox(parent, segW, wallH, thick, lotW * 0.5 - segW * 0.5, wallH * 0.5, lotD * 0.5, wallMat);
 
   // Slatted metal gate (portão de grade)
-  addPartBox(parent, gateW, 1.2, 1.4, 0, wallH * 0.85, lotD * 0.5, gateMat, { castShadow: false });
-  addPartBox(parent, gateW, 1.2, 1.4, 0, 2.2, lotD * 0.5, gateMat, { castShadow: false });
+  addPartBox(parent, gateW, 1.3, 1.4, 0, wallH * 0.85, lotD * 0.5, gateMat, { castShadow: false });
+  addPartBox(parent, gateW, 1.3, 1.4, 0, 2.2, lotD * 0.5, gateMat, { castShadow: false });
   if (lod === 'near') {
-    const bars = Math.max(4, Math.floor(gateW / 3.2));
+    const bars = Math.max(5, Math.floor(gateW / 3.0));
     for (let i = 0; i < bars; i++) {
       const gx = ((i / (bars - 1)) - 0.5) * (gateW - 1.6);
-      addPartBox(parent, 0.7, wallH * 0.84, 0.7, gx, wallH * 0.44, lotD * 0.5, gateMat, {
+      addPartBox(parent, 0.75, wallH * 0.84, 0.75, gx, wallH * 0.44, lotD * 0.5, gateMat, {
         castShadow: false,
       });
     }
-    // Gate gateposts with caps
-    addPartBox(parent, 3.6, wallH + 2.5, 3.6, -gateW * 0.5, (wallH + 2.5) * 0.5, lotD * 0.5, wallMat);
-    addPartBox(parent, 3.6, wallH + 2.5, 3.6, gateW * 0.5, (wallH + 2.5) * 0.5, lotD * 0.5, wallMat);
-    // Coping cap along back wall
+    // Gateposts with stone caps
+    addPartBox(parent, 3.8, wallH + 2.8, 3.8, -gateW * 0.5, (wallH + 2.8) * 0.5, lotD * 0.5, wallMat);
+    addPartBox(parent, 3.8, wallH + 2.8, 3.8, gateW * 0.5, (wallH + 2.8) * 0.5, lotD * 0.5, wallMat);
+    addPartBox(parent, 4.6, 1.2, 4.6, -gateW * 0.5, wallH + 3.1, lotD * 0.5, capMat, { castShadow: false });
+    addPartBox(parent, 4.6, 1.2, 4.6, gateW * 0.5, wallH + 3.1, lotD * 0.5, capMat, { castShadow: false });
+    // Continuous coping cap along all 3 perimeter walls (rufo de muro)
     addPartBox(parent, lotW + 0.8, 1.2, thick + 1.0, 0, wallH + 0.6, -lotD * 0.5, capMat, {
+      castShadow: false,
+    });
+    addPartBox(parent, thick + 1.0, 1.2, lotD + 0.8, -lotW * 0.5, wallH + 0.6, 0, capMat, {
+      castShadow: false,
+    });
+    addPartBox(parent, thick + 1.0, 1.2, lotD + 0.8, lotW * 0.5, wallH + 0.6, 0, capMat, {
       castShadow: false,
     });
   } else {

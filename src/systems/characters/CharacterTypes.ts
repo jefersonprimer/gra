@@ -59,6 +59,7 @@ export type CharacterAccessoryId =
   | 'police_cap'
   | 'tactical_helmet'
   | 'fire_helmet'
+  | 'moto_helmet'
   | 'hard_hat'
   | 'beanie'
   | 'visor'

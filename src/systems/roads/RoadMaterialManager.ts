@@ -1,5 +1,6 @@
 import {
   generateAsphaltTextureCanvas,
+  generateCopacabanaPaverCanvas,
   generatePedestrianPaverCanvas,
   generateSidewalkTextureCanvas,
 } from './AsphaltTextureGenerator';
@@ -15,16 +16,17 @@ interface CachedMaterials {
   surfaces: Partial<Record<RoadSurfaceStyle, HTMLCanvasElement>>;
   sidewalkCanvas: HTMLCanvasElement | null;
   pedestrianCanvas: HTMLCanvasElement | null;
+  copacabanaCanvas: HTMLCanvasElement | null;
   patterns: WeakMap<CanvasRenderingContext2D, Map<string, CanvasPattern | null>>;
 }
 
 const FALLBACK_COLORS: Record<RoadSurfaceStyle, string> = {
-  asphalt: '#20242c',
-  aged_asphalt: '#2a2e36',
-  concrete: '#5c616a',
-  paving_stones: '#4a4e56',
-  unpaved: '#564436',
-  dirt: '#5c4230',
+  asphalt: '#282b30',
+  aged_asphalt: '#30343a',
+  concrete: '#76797e',
+  paving_stones: '#585a60',
+  unpaved: '#72563e',
+  dirt: '#765236',
 };
 
 class RoadMaterialManagerService {
@@ -46,6 +48,7 @@ class RoadMaterialManagerService {
       surfaces: {},
       sidewalkCanvas: null,
       pedestrianCanvas: null,
+      copacabanaCanvas: null,
       patterns: new WeakMap(),
     };
     this.cache.set(key, entry);
@@ -99,7 +102,7 @@ class RoadMaterialManagerService {
 
     const patKey = 'sidewalk';
     if (ctxMap.has(patKey)) {
-      return ctxMap.get(patKey) ?? '#7a8088';
+      return ctxMap.get(patKey) ?? '#beb8af';
     }
 
     if (!entry.sidewalkCanvas) {
@@ -107,7 +110,33 @@ class RoadMaterialManagerService {
     }
     const pattern = entry.sidewalkCanvas ? ctx.createPattern(entry.sidewalkCanvas, 'repeat') : null;
     ctxMap.set(patKey, pattern);
-    return pattern ?? '#7a8088';
+    return pattern ?? '#beb8af';
+  }
+
+  getCopacabanaPaverFill(
+    ctx: CanvasRenderingContext2D,
+    partialConfig?: Partial<RoadGenerationConfig>
+  ): string | CanvasPattern {
+    const cfg = resolveRoadConfig(partialConfig);
+    const entry = this.ensureEntry(cfg);
+
+    let ctxMap = entry.patterns.get(ctx);
+    if (!ctxMap) {
+      ctxMap = new Map();
+      entry.patterns.set(ctx, ctxMap);
+    }
+
+    const patKey = 'copacabana';
+    if (ctxMap.has(patKey)) {
+      return ctxMap.get(patKey) ?? '#dcd6ca';
+    }
+
+    if (!entry.copacabanaCanvas) {
+      entry.copacabanaCanvas = generateCopacabanaPaverCanvas(cfg);
+    }
+    const pattern = entry.copacabanaCanvas ? ctx.createPattern(entry.copacabanaCanvas, 'repeat') : null;
+    ctxMap.set(patKey, pattern);
+    return pattern ?? '#dcd6ca';
   }
 
   getPedestrianPaverFill(
@@ -125,7 +154,7 @@ class RoadMaterialManagerService {
 
     const patKey = 'ped_paver';
     if (ctxMap.has(patKey)) {
-      return ctxMap.get(patKey) ?? '#5e6470';
+      return ctxMap.get(patKey) ?? '#8f8c86';
     }
 
     if (!entry.pedestrianCanvas) {
@@ -133,7 +162,7 @@ class RoadMaterialManagerService {
     }
     const pattern = entry.pedestrianCanvas ? ctx.createPattern(entry.pedestrianCanvas, 'repeat') : null;
     ctxMap.set(patKey, pattern);
-    return pattern ?? '#5e6470';
+    return pattern ?? '#8f8c86';
   }
 }
 

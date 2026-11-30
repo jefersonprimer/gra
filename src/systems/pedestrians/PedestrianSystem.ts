@@ -136,6 +136,67 @@ export class PedestrianSystem {
     return true;
   }
 
+  spawnDisplacedDriver(params: {
+    archetypeId: string;
+    vehX: number;
+    vehY: number;
+    vehAngle: number;
+    vehWidth: number;
+    vehSpeed: number;
+    threatX: number;
+    threatY: number;
+    isMotorcycle: boolean;
+  }): PedestrianEntity {
+    const sideAngle = params.vehAngle - Math.PI / 2;
+    const offsetDist = params.vehWidth * 0.72 + 12;
+    let sx = Phaser.Math.Clamp(
+      params.vehX + Math.cos(sideAngle) * offsetDist,
+      24,
+      this.map.width - 24
+    );
+    let sy = Phaser.Math.Clamp(
+      params.vehY + Math.sin(sideAngle) * offsetDist,
+      24,
+      this.map.height - 24
+    );
+
+    const nearbyWalls = this.regionManager.queryNearbySolidBuildings(sx, sy, 28);
+    const wallFix = resolveCircleVsRects(sx, sy, 9, nearbyWalls);
+    if (wallFix.collided) {
+      sx = Phaser.Math.Clamp(sx + wallFix.pushX, 24, this.map.width - 24);
+      sy = Phaser.Math.Clamp(sy + wallFix.pushY, 24, this.map.height - 24);
+    }
+
+    const ped = new PedestrianEntity(
+      this.scene,
+      `ped_${this.nextId++}`,
+      params.archetypeId,
+      sx,
+      sy,
+      'commuter'
+    );
+    ped.angle = Math.atan2(sy - params.vehY, sx - params.vehX);
+    ped.vx = Math.cos(sideAngle) * 115;
+    ped.vy = Math.sin(sideAngle) * 115;
+    this.ensureRoute(ped);
+
+    // Scare BEFORE impact so fleeTimer persists through any knockback/getting_up recovery
+    ped.scareFrom(params.threatX, params.threatY, 6.0);
+
+    if ((params.isMotorcycle && params.vehSpeed > 38) || params.vehSpeed > 85) {
+      ped.applyVehicleImpact(
+        Math.cos(sideAngle),
+        Math.sin(sideAngle),
+        Phaser.Math.Clamp(params.vehSpeed * 0.8, 92, 180),
+        0.85,
+        0
+      );
+    }
+
+    this.pedestrians.push(ped);
+    return ped;
+  }
+
   update(
     dt: number,
     focusX: number,
@@ -366,13 +427,13 @@ export class PedestrianSystem {
       const distFromCurbStart = prevNode
         ? Math.hypot(p.x - prevNode.x, p.y - prevNode.y)
         : 0;
-      const nearCurbEntry = distFromCurbStart < 22 && distToTarget > 30;
+      const nearCurbEntry =
+        distFromCurbStart < Math.max(26, edge.length * 0.34) && distToTarget > 24;
 
       if (nearCurbEntry) {
-        const signalWalk = this.trafficLights.canPedestrianCross(
-          edge.intersectionId,
-          edge.crossingAxis
-        );
+        const signalWalk = edge.intersectionId
+          ? this.trafficLights.canPedestrianCross(edge.intersectionId, edge.crossingAxis)
+          : true;
         const carDanger = this.hasApproachingVehicle(p, targetNode.x, targetNode.y, vehicles);
         if (!signalWalk || carDanger) {
           p.state = 'WaitingLight';
@@ -460,10 +521,17 @@ export class PedestrianSystem {
     const dirY = dy / distToTarget;
     const weatherSpeedMult = worldEnvironment.getNpcWeatherBehavior().walkSpeedMult;
     const desiredSpeed =
-      (isCrosswalk ? Math.max(66, p.baseWalkSpeed * 1.28) : p.baseWalkSpeed) * weatherSpeedMult;
+      (isCrosswalk ? Math.max(72, p.baseWalkSpeed * 1.32) : p.baseWalkSpeed) * weatherSpeedMult;
     const avoid = this.computeAvoidanceVector(p, playerX, playerY, vehicles, nearbyWalls, dirX, dirY);
 
-    if (Math.hypot(avoid.x, avoid.y) > 0.15 && !isCrosswalk) {
+    if (isCrosswalk) {
+      // Keep pedestrians aligned straight along the zebra stripes instead of drifting into intersections
+      const along = avoid.x * dirX + avoid.y * dirY;
+      const latX = avoid.x - dirX * along;
+      const latY = avoid.y - dirY * along;
+      avoid.x = dirX * Math.max(-0.4, along * 0.65) + latX * 0.25;
+      avoid.y = dirY * Math.max(-0.4, along * 0.65) + latY * 0.25;
+    } else if (Math.hypot(avoid.x, avoid.y) > 0.15) {
       p.state = 'Avoiding';
     }
 
@@ -484,9 +552,10 @@ export class PedestrianSystem {
           }
           return;
         }
-        // Apply clean perpendicular sidestep around obstacle
-        avoid.x += -dirY * 1.5;
-        avoid.y += dirX * 1.5;
+        // Apply clean perpendicular sidestep around obstacle (gentler on crosswalks)
+        const sideGain = isCrosswalk ? 0.45 : 1.5;
+        avoid.x += -dirY * sideGain;
+        avoid.y += dirX * sideGain;
       }
     } else {
       tracker.lastX = p.x;
@@ -572,15 +641,24 @@ export class PedestrianSystem {
   ): boolean {
     const midX = (p.x + crossDestX) * 0.5;
     const midY = (p.y + crossDestY) * 0.5;
+    const crossLen = Math.hypot(crossDestX - p.x, crossDestY - p.y);
+    const halfCorridor = Math.max(24, crossLen * 0.52);
+
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       if (v.destroyed) continue;
-      const d = Math.hypot(v.x - midX, v.y - midY);
-      if (d < 95 && v.speed > 35) {
-        // Check if vehicle is heading toward the crosswalk midpoint
-        const dot =
-          Math.cos(v.angle) * (midX - v.x) + Math.sin(v.angle) * (midY - v.y);
-        if (dot > 0) return true;
+      const dx = midX - v.x;
+      const dy = midY - v.y;
+      const dist = Math.hypot(dx, dy);
+      const dangerDist = Math.max(115, v.speed * 0.72 + 48);
+      if (dist < dangerDist && v.speed > 24) {
+        const vx = Math.cos(v.angle);
+        const vy = Math.sin(v.angle);
+        const fwdDot = vx * dx + vy * dy;
+        const latDist = Math.abs(-vy * dx + vx * dy);
+        if (fwdDot > -12 && latDist <= halfCorridor + v.spec.width * 0.6) {
+          return true;
+        }
       }
     }
     return false;
@@ -595,13 +673,18 @@ export class PedestrianSystem {
   private assignNewRoute(p: PedestrianEntity, fromNodeId: string): void {
     const fromNode = this.pedGraph.getNode(fromNodeId) ?? this.pedGraph.nodeList[0];
     if (!fromNode) return;
-    const goal = this.pedGraph.pickRandomGoal(fromNode);
-    const route = this.pedGraph.findRoute(fromNode.id, goal.id);
+    let route: string[] = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const goal = this.pedGraph.pickRandomGoal(fromNode);
+      route = this.pedGraph.findRoute(fromNode.id, goal.id);
+      if (route.length >= 2) break;
+    }
     if (route.length >= 2) {
       p.routeNodeIds = route;
       p.routeIndex = 1;
     } else if (fromNode.edges.length > 0) {
-      p.routeNodeIds = [fromNode.id, fromNode.edges[0].toId];
+      const edge = fromNode.edges[Math.floor(Math.random() * fromNode.edges.length)];
+      p.routeNodeIds = [fromNode.id, edge.toId];
       p.routeIndex = 1;
     }
   }

@@ -159,11 +159,13 @@ export class TrafficSystem {
     this.drivers.delete(vehicleId);
   }
 
-  notifyCollision(vehicleId: string): void {
+  notifyCollision(vehicleId: string, triggerPanic = false): void {
     const drv = this.drivers.get(vehicleId);
     if (drv) {
-      drv.panicTimer = 2.2;
-      drv.stuckTimer = Math.max(drv.stuckTimer, 0.8);
+      if (triggerPanic) {
+        drv.panicTimer = 1.6;
+      }
+      drv.stuckTimer = Math.max(drv.stuckTimer, 0.7);
     }
   }
 
@@ -204,7 +206,7 @@ export class TrafficSystem {
     this.spawnTimer -= dt;
     const movingCount = this.drivers.size;
     if (this.spawnTimer <= 0 && movingCount < dynamicCap) {
-      this.spawnTimer = 0.35;
+      this.spawnTimer = movingCount < 10 ? 0.1 : 0.35;
       this.trySpawnRoadTraffic(focusX, focusY, [...policeCruisers, ...emergencyVehicles]);
     }
 
@@ -535,9 +537,11 @@ export class TrafficSystem {
       if (sig === 'red' || sig === 'yellow') mustStop = true;
     }
 
-    // Also maintain bumper spacing in distant LOD so cars don't pile up behind red-light queues
+    // Maintain safe bumper spacing & building clearance in distant LOD too
     if (!mustStop) {
-      const nearby = this.vehicleGrid.queryRadius(veh.x, veh.y, 120);
+      const nearby = this.vehicleGrid.queryRadius(veh.x, veh.y, 175);
+      const stopDist =
+        34 + veh.speed * 0.28 + (veh.speed * veh.speed) / (2 * Math.max(200, veh.spec.braking * 0.85));
       for (let i = 0; i < nearby.length; i++) {
         const other = nearby[i];
         if (other.id === veh.id) continue;
@@ -546,13 +550,37 @@ export class TrafficSystem {
         const f = dx * fwdX + dy * fwdY;
         const l = dx * rightX + dy * rightY;
         const minGap = (veh.spec.length + other.spec.length) * 0.5;
-        const halfW = (veh.spec.width + other.spec.width) * 0.5 + 6;
-        if (f > minGap * 0.4 && f < minGap + 38 && Math.abs(l) < halfW) {
+        const halfW = (veh.spec.width + other.spec.width) * 0.5 + 8;
+        if (f > minGap * 0.35 && f - minGap < stopDist && Math.abs(l) < halfW) {
           const headingDot = fwdX * Math.cos(other.angle) + fwdY * Math.sin(other.angle);
-          if (headingDot > -0.4 && other.speed < 25) {
+          if (headingDot > -0.35 && (other.speed < veh.speed + 10 || f - minGap < 26)) {
             mustStop = true;
             break;
           }
+        }
+      }
+    }
+
+    let wallSteerBias = 0;
+    const lookWallDist = Math.max(54, veh.spec.length * 0.65 + veh.speed * 0.24);
+    const nearbyWalls = this.regionManager.queryNearbySolidBuildings(
+      veh.x + fwdX * lookWallDist * 0.4,
+      veh.y + fwdY * lookWallDist * 0.4,
+      lookWallDist + veh.collisionRadius + 16
+    );
+    for (let i = 0; i < nearbyWalls.length; i++) {
+      const box = nearbyWalls[i];
+      const cx = Phaser.Math.Clamp(veh.x + fwdX * veh.spec.length * 0.35, box.x, box.x + box.w);
+      const cy = Phaser.Math.Clamp(veh.y + fwdY * veh.spec.length * 0.35, box.y, box.y + box.h);
+      const dx = cx - veh.x;
+      const dy = cy - veh.y;
+      const f = dx * fwdX + dy * fwdY;
+      const l = dx * rightX + dy * rightY;
+      const halfW = veh.spec.width * 0.5 + 6;
+      if (f > veh.spec.length * 0.2 && f < lookWallDist && Math.abs(l) < halfW) {
+        wallSteerBias += l >= 0 ? -0.65 : 0.65;
+        if (f < veh.spec.length * 0.55 + 16) {
+          mustStop = true;
         }
       }
     }
@@ -563,7 +591,7 @@ export class TrafficSystem {
         drv.stuckTimer = 0;
         drv.state = 'Recovering';
         drv.recoverTimer = 0.7;
-        drv.recoverSteer = Math.random() > 0.5 ? 0.65 : -0.65;
+        drv.recoverSteer = wallSteerBias !== 0 ? wallSteerBias : Math.random() > 0.5 ? 0.65 : -0.65;
         this.planRouteFromPosition(veh, drv);
         return { throttle: -0.65, steer: drv.recoverSteer, handbrake: false };
       }
@@ -572,8 +600,9 @@ export class TrafficSystem {
     }
 
     drv.state = mustStop ? 'Stopped' : 'Driving';
-    const throttle = mustStop ? (veh.speed > 15 ? -0.8 : 0) : veh.speed < drv.cruiseSpeed ? 0.65 : 0.1;
-    return { throttle, steer, handbrake: false };
+    const finalSteer = Phaser.Math.Clamp(steer + wallSteerBias * 0.7, -1, 1);
+    const throttle = mustStop ? (veh.speed > 12 ? -0.88 : 0) : veh.speed < drv.cruiseSpeed ? 0.62 : 0.1;
+    return { throttle, steer: finalSteer, handbrake: false };
   }
 
   private computeSmartDriverControls(
@@ -637,11 +666,21 @@ export class TrafficSystem {
       if (!wp) return { throttle: 0, steer: 0, handbrake: false };
     }
 
-    // 1. Spatial Perception: Vehicles in forward cone & intersection box
-    const nearbyVehs = this.vehicleGrid.queryRadius(veh.x, veh.y, 175);
+    const insideIntersection = wp.kind === 'turn_arc' || wp.kind === 'lane_exit';
+    const wpAngleInit = Math.atan2(wp.y - veh.y, wp.x - veh.x);
+    const isTurningSoon =
+      insideIntersection || Math.abs(Phaser.Math.Angle.Wrap(wpAngleInit - veh.angle)) > 0.28;
+
+    // 1. Spatial Perception: Forward corridor + predictive cross-traffic conflict detection
+    const nearbyVehs = this.vehicleGrid.queryRadius(veh.x, veh.y, 225);
     let closestLeadDist = Infinity;
     let leadVehicle: VehicleEntity | null = null;
     let obstacleOffsetSteer = 0;
+    let crossTrafficYield = false;
+
+    const myProjSpeed = Math.max(veh.speed, Math.min(drv.cruiseSpeed, 110));
+    const myVxProj = veh.speed > 20 ? veh.vx : fwdX * myProjSpeed;
+    const myVyProj = veh.speed > 20 ? veh.vy : fwdY * myProjSpeed;
 
     for (let i = 0; i < nearbyVehs.length; i++) {
       const other = nearbyVehs[i];
@@ -652,103 +691,162 @@ export class TrafficSystem {
       const forwardDist = dx * fwdX + dy * fwdY;
       const lateralDist = dx * rightX + dy * rightY;
 
-      // Only care about vehicles ahead of our bumper within our lane corridor
       const minBumperGap = (veh.spec.length + other.spec.length) * 0.5;
-      const corridorHalfWidth = (veh.spec.width + other.spec.width) * 0.5 + 7;
+      const corridorHalfWidth =
+        (veh.spec.width + other.spec.width) * 0.5 + (isTurningSoon ? 11 : 7);
 
-      if (forwardDist > minBumperGap * 0.4 && Math.abs(lateralDist) < corridorHalfWidth) {
-        // Ignore vehicles traveling in the opposite direction unless very close
-        const headingDot =
-          Math.cos(veh.angle) * Math.cos(other.angle) +
-          Math.sin(veh.angle) * Math.sin(other.angle);
-        if (headingDot < -0.5 && forwardDist > 68) {
+      const headingDot =
+        fwdX * Math.cos(other.angle) + fwdY * Math.sin(other.angle);
+
+      if (forwardDist > minBumperGap * 0.3 && Math.abs(lateralDist) < corridorHalfWidth) {
+        // Ignore opposite-lane oncoming traffic when laterally separated & far,
+        // but treat directly head-on vehicles in our lane as an immediate hazard!
+        const sameLaneHeadOn =
+          Math.abs(lateralDist) < (veh.spec.width + other.spec.width) * 0.48 + 3;
+        if (headingDot < -0.55 && !sameLaneHeadOn && forwardDist > 75) {
           continue;
         }
         const netGap = forwardDist - minBumperGap;
         if (netGap < closestLeadDist) {
           closestLeadDist = netGap;
           leadVehicle = other;
-          if (Math.abs(lateralDist) > 4) {
-            obstacleOffsetSteer = lateralDist > 0 ? -0.45 : 0.45;
+          if (Math.abs(lateralDist) > 3) {
+            obstacleOffsetSteer = lateralDist > 0 ? -0.55 : 0.55;
+          }
+        }
+      }
+
+      // Predictive trajectory intersection (catches crossing/turning/merging cars before impact)
+      if (!crossTrafficYield && forwardDist > -12 && Math.hypot(dx, dy) < 195) {
+        const safeSep = veh.collisionRadius + other.collisionRadius + 15;
+        const safeSepSq = safeSep * safeSep;
+        for (const t of [0.25, 0.5, 0.75, 1.0]) {
+          const mx = veh.x + myVxProj * t;
+          const my = veh.y + myVyProj * t;
+          const ox = other.x + other.vx * t;
+          const oy = other.y + other.vy * t;
+          const sdx = mx - ox;
+          const sdy = my - oy;
+          if (sdx * sdx + sdy * sdy < safeSepSq) {
+            // Deterministic right-of-way: yield if other is ahead, siren, player, slower obstacle, or lower ID
+            const otherClosing =
+              other.sirenActive ||
+              other.occupant === 'player' ||
+              other.speed < 18 ||
+              forwardDist > 26 ||
+              (headingDot > -0.4 && headingDot < 0.55 && other.id < veh.id);
+            if (otherClosing) {
+              crossTrafficYield = true;
+            }
+            break;
           }
         }
       }
     }
 
-    // Check player on foot in front of car
+    // Check player on foot in front of car (physics-scaled lookahead)
+    const pedLookDist = Math.max(98, 52 + veh.speed * 0.44);
     let pedHazardDist = Infinity;
+    let pedSteerBias = 0;
     const pdx = playerX - veh.x;
     const pdy = playerY - veh.y;
     const pFwd = pdx * fwdX + pdy * fwdY;
     const pLat = pdx * rightX + pdy * rightY;
-    if (pFwd > 15 && pFwd < 105 && Math.abs(pLat) < veh.spec.width * 0.75 + 10) {
+    if (pFwd > 10 && pFwd < pedLookDist && Math.abs(pLat) < veh.spec.width * 0.78 + 11) {
       pedHazardDist = pFwd - veh.spec.length * 0.5;
+      if (Math.abs(pLat) > 4) {
+        pedSteerBias = pLat > 0 ? -0.45 : 0.45;
+      }
     }
 
-    // Check nearby pedestrians crossing/in lane
+    // Check nearby pedestrians crossing/standing in lane
     for (let i = 0; i < pedestrians.length; i++) {
       const ped = pedestrians[i];
       if (!ped.alive) continue;
       const dx = ped.x - veh.x;
       const dy = ped.y - veh.y;
-      if (Math.abs(dx) > 120 || Math.abs(dy) > 120) continue;
+      if (Math.abs(dx) > pedLookDist + 20 || Math.abs(dy) > pedLookDist + 20) continue;
       const f = dx * fwdX + dy * fwdY;
       const l = dx * rightX + dy * rightY;
-      if (f > 14 && f < 98 && Math.abs(l) < veh.spec.width * 0.7 + 8) {
+      if (f > 10 && f < pedLookDist && Math.abs(l) < veh.spec.width * 0.75 + 10) {
         const net = f - veh.spec.length * 0.5;
-        if (net < pedHazardDist) pedHazardDist = net;
+        if (net < pedHazardDist) {
+          pedHazardDist = net;
+          if (Math.abs(l) > 4) {
+            pedSteerBias = l > 0 ? -0.45 : 0.45;
+          }
+        }
       }
     }
 
-    // Check nearby roadside poles/props so turning or bypassing vehicles steer cleanly around them
-    const nearbyCurbProps = this.regionManager.queryNearbySolidBuildings(
-      veh.x,
-      veh.y,
-      veh.collisionRadius + 46
+    // Check ALL solid buildings, walls, and curb props ahead & beside vehicle
+    const wallLookDist = Math.max(58, veh.spec.length * 0.72 + veh.speed * 0.28);
+    const nearbySolidBoxes = this.regionManager.queryNearbySolidBuildings(
+      veh.x + fwdX * wallLookDist * 0.35,
+      veh.y + fwdY * wallLookDist * 0.35,
+      wallLookDist + veh.collisionRadius + 24
     );
-    let poleSteerBias = 0;
-    for (let i = 0; i < nearbyCurbProps.length; i++) {
-      const box = nearbyCurbProps[i];
-      if (box.w > 18 || box.h > 18) continue;
-      const px = box.x + box.w * 0.5;
-      const py = box.y + box.h * 0.5;
-      const dx = px - veh.x;
-      const dy = py - veh.y;
+    let wallSteerBias = 0;
+    let wallSpeedCap = Infinity;
+    let wallEmergencyStop = false;
+    const probeX = veh.x + fwdX * (veh.spec.length * 0.35);
+    const probeY = veh.y + fwdY * (veh.spec.length * 0.35);
+
+    for (let i = 0; i < nearbySolidBoxes.length; i++) {
+      const box = nearbySolidBoxes[i];
+      // Closest point on building/prop rectangle to vehicle's front probe
+      const cx = Phaser.Math.Clamp(probeX, box.x, box.x + box.w);
+      const cy = Phaser.Math.Clamp(probeY, box.y, box.y + box.h);
+      const dx = cx - veh.x;
+      const dy = cy - veh.y;
       const f = dx * fwdX + dy * fwdY;
       const l = dx * rightX + dy * rightY;
-      const poleHalf = Math.max(box.w, box.h) * 0.5;
-      if (f > 0 && f < veh.collisionRadius + 34 && Math.abs(l) < veh.spec.width * 0.5 + poleHalf + 6) {
-        poleSteerBias += l >= 0 ? -0.55 : 0.55;
+      const frontHalf = veh.spec.length * 0.5;
+      const safeHalfW = veh.spec.width * 0.5 + 7;
+
+      if (f > frontHalf * 0.25 && f < wallLookDist && Math.abs(l) < safeHalfW) {
+        const clearance = Math.max(0, f - frontHalf);
+        const urgency = 1 - clearance / Math.max(1, wallLookDist - frontHalf);
+        const dirAway = l >= 0 ? -1 : 1;
+        wallSteerBias += dirAway * (0.48 + urgency * 0.65);
+        if (clearance < 16) {
+          wallEmergencyStop = true;
+        } else {
+          wallSpeedCap = Math.min(wallSpeedCap, Math.max(25, (clearance - 6) * 2.15));
+        }
+      } else if (f > -frontHalf * 0.4 && f <= frontHalf * 0.45 && Math.abs(l) < safeHalfW + 3) {
+        // Grazing side of a building/curb wall -> steer gently back toward road center
+        wallSteerBias += (l >= 0 ? -1 : 1) * 0.42;
       }
     }
-    if (poleSteerBias !== 0) {
-      obstacleOffsetSteer = Phaser.Math.Clamp(obstacleOffsetSteer + poleSteerBias, -0.85, 0.85);
+
+    if (wallSteerBias !== 0) {
+      obstacleOffsetSteer = Phaser.Math.Clamp(obstacleOffsetSteer + wallSteerBias, -0.95, 0.95);
     }
 
-    // 2. Traffic Signal & Intersection Gridlock Prevention (ONLY at stop_line before entering intersection!)
+    // 2. Traffic Signal & Intersection Gridlock Prevention (at stop_line before entering intersection)
     let signalHold = false;
     let signalSlow = false;
     let yieldIntersection = false;
     const distToWp = Math.hypot(wp.x - veh.x, wp.y - veh.y);
     const wpFwdNow = (wp.x - veh.x) * fwdX + (wp.y - veh.y) * fwdY;
-    const insideIntersection = wp.kind === 'turn_arc' || wp.kind === 'lane_exit';
 
-    if (wp.kind === 'stop_line' && wpFwdNow >= -8 && distToWp < 125) {
+    if (wp.kind === 'stop_line' && wpFwdNow >= -8 && distToWp < 135) {
       const sig = this.trafficLights.getVehicleSignal(wp.nodeId, wp.dir);
       if (sig === 'red') {
-        signalHold = distToWp < 82;
+        signalHold = distToWp < 86;
         signalSlow = true;
         drv.yieldTimer = 0;
       } else if (sig === 'yellow') {
-        if (drv.personality !== 'aggressive' && distToWp > 26) {
-          signalHold = distToWp < 72;
+        if (drv.personality !== 'aggressive' && distToWp > 28) {
+          signalHold = distToWp < 76;
           signalSlow = true;
         }
         drv.yieldTimer = 0;
       } else {
-        // Green light: wait briefly if intersection center/exit is blocked, but cap yieldTimer so we never deadlock forever
+        // Green or unsignalized intersection: yield if intersection center/exit is blocked or cross-traffic is clearing
         const node = this.roadGraph.getNode(wp.nodeId);
-        if (node && distToWp < 56 && drv.yieldTimer < 2.2) {
+        if (node && distToWp < 68 && drv.yieldTimer < 2.2) {
           const exitNodeId = drv.nodePath[drv.nodePath.indexOf(wp.nodeId) + 1];
           const nextNode = exitNodeId ? this.roadGraph.getNode(exitNodeId) : undefined;
           const exitPt = nextNode
@@ -762,7 +860,9 @@ export class TrafficSystem {
             if (other.id === veh.id) continue;
             const dExit = Math.hypot(other.x - exitPt.x, other.y - exitPt.y);
             const dCenter = Math.hypot(other.x - node.x, other.y - node.y);
-            if ((dExit < 42 || dCenter < 40) && other.speed < 20) {
+            const dot = fwdX * Math.cos(other.angle) + fwdY * Math.sin(other.angle);
+            const crossingBusy = dCenter < 52 && other.speed > 14 && Math.abs(dot) < 0.55;
+            if (((dExit < 44 || dCenter < 42) && other.speed < 20) || crossingBusy) {
               yieldIntersection = true;
               drv.yieldTimer += dt;
               break;
@@ -777,7 +877,7 @@ export class TrafficSystem {
       drv.yieldTimer = 0;
     }
 
-    // 3. Lane-Change / Overtake evaluation (only on straight road segments away from signal queues when bypass lane is clear!)
+    // 3. Safe Lane-Change / Overtake evaluation (only on clear straight segments around truly stopped cars)
     if (insideIntersection) {
       drv.laneShiftTimer = 0;
       drv.laneShiftOffset = 0;
@@ -792,15 +892,16 @@ export class TrafficSystem {
     const canAttemptBypass =
       !isIntentionalLightWait &&
       !insideIntersection &&
+      !wallEmergencyStop &&
       leadVehicle !== null &&
-      closestLeadDist < 48 &&
-      leadVehicle.speed < 15;
+      closestLeadDist < 54 &&
+      leadVehicle.speed < 8;
 
     if (canAttemptBypass) {
       drv.blockedBehindTime += dt;
-      const waitThreshold = leadVehicle!.occupant !== 'civilian' ? 0.9 : 2.1;
+      const waitThreshold = leadVehicle!.occupant !== 'civilian' ? 1.1 : 2.3;
       if (drv.blockedBehindTime > waitThreshold && drv.laneShiftTimer <= 0) {
-        // Check that opposite/center bypass lane ahead is clear before shifting!
+        // Check that left bypass corridor is completely clear of BOTH vehicles AND buildings/walls!
         let bypassClear = true;
         for (const other of nearbyVehs) {
           if (other.id === veh.id || other.id === leadVehicle!.id) continue;
@@ -808,14 +909,34 @@ export class TrafficSystem {
           const dy = other.y - veh.y;
           const f = dx * fwdX + dy * fwdY;
           const l = dx * rightX + dy * rightY;
-          if (f > -10 && f < 160 && l < -12 && l > -62) {
+          if (f > -20 && f < 210 && l < -8 && l > -64) {
             bypassClear = false;
             break;
           }
         }
         if (bypassClear) {
-          drv.laneShiftOffset = -34;
-          drv.laneShiftTimer = 2.0;
+          const shiftSampleX = veh.x + fwdX * 65 - rightX * 30;
+          const shiftSampleY = veh.y + fwdY * 65 - rightY * 30;
+          const shiftWalls = this.regionManager.queryNearbySolidBuildings(
+            shiftSampleX,
+            shiftSampleY,
+            veh.spec.width * 0.6 + 10
+          );
+          for (const box of shiftWalls) {
+            if (
+              shiftSampleX >= box.x - 14 &&
+              shiftSampleX <= box.x + box.w + 14 &&
+              shiftSampleY >= box.y - 14 &&
+              shiftSampleY <= box.y + box.h + 14
+            ) {
+              bypassClear = false;
+              break;
+            }
+          }
+        }
+        if (bypassClear) {
+          drv.laneShiftOffset = -30;
+          drv.laneShiftTimer = 1.9;
         }
       }
     } else {
@@ -825,14 +946,15 @@ export class TrafficSystem {
     // 4. Compute Target Speed & Driver Behavioral State
     const weatherSpeedMult = worldEnvironment.getVehiclePhysicsModifiers().maxSpeedMult;
     let desiredSpeed =
-      (drv.panicTimer > 0 ? veh.spec.maxSpeed * 0.92 : drv.cruiseSpeed) * weatherSpeedMult;
+      (drv.panicTimer > 0 ? veh.spec.maxSpeed * 0.78 : drv.cruiseSpeed) * weatherSpeedMult;
     let nextState: DriverBehaviorState = 'Driving';
 
     // Reduce speed naturally before turns (heavier trucks/buses brake more before corners)
     const wpAngle = Math.atan2(wp.y - veh.y, wp.x - veh.x);
     const turnAngleMag = Math.abs(Phaser.Math.Angle.Wrap(wpAngle - veh.angle));
-    if (wp.kind === 'turn_arc' || turnAngleMag > 0.35) {
-      const turnCap = veh.spec.length >= 72 ? 114 : veh.spec.category === 'motocicleta' ? 156 : 138;
+    if (wp.kind === 'turn_arc' || turnAngleMag > 0.32) {
+      const turnCap =
+        veh.spec.length >= 72 ? 105 : veh.spec.category === 'motocicleta' ? 145 : 126;
       desiredSpeed = Math.min(desiredSpeed, turnCap);
       nextState = 'Turning';
     }
@@ -842,16 +964,31 @@ export class TrafficSystem {
     }
 
     if (signalSlow) {
-      desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToWp - 18) * 2.2));
+      desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToWp - 20) * 2.1));
       nextState = 'Braking';
     }
 
-    if (signalHold && distToWp < 32) {
+    if (signalHold && distToWp < 36) {
       desiredSpeed = 0;
       nextState = 'Stopped';
     } else if (yieldIntersection) {
       desiredSpeed = 0;
       nextState = 'Yielding';
+    }
+
+    if (crossTrafficYield) {
+      desiredSpeed = Math.min(desiredSpeed, 22);
+      if (nextState === 'Driving' || nextState === 'Turning') {
+        nextState = 'Yielding';
+      }
+    }
+
+    if (wallEmergencyStop) {
+      desiredSpeed = 0;
+      nextState = 'Avoiding';
+    } else if (wallSpeedCap < desiredSpeed) {
+      desiredSpeed = wallSpeedCap;
+      nextState = 'Avoiding';
     }
 
     // Emergency Siren Yielding: slow down & pull slightly right when an active siren approaches
@@ -868,62 +1005,74 @@ export class TrafficSystem {
         const svToMe = (veh.x - sv.x) * Math.cos(sv.angle) + (veh.y - sv.y) * Math.sin(sv.angle);
         if (distSv < 135 || (headingDot > 0.35 && svToMe > -15)) {
           yieldToSiren = true;
-          sirenPullRight = 22;
+          sirenPullRight = 20;
           break;
         }
       }
     }
 
     if (yieldToSiren) {
-      desiredSpeed = Math.min(desiredSpeed, 38);
+      desiredSpeed = Math.min(desiredSpeed, 34);
       nextState = 'Yielding';
     }
 
-    // Pedestrian yielding
-    if (pedHazardDist < 65) {
-      if (pedHazardDist < 22) {
+    // Pedestrian yielding (smooth defensive stopping before hitting NPCs)
+    if (pedHazardDist < 92) {
+      if (pedHazardDist < 28) {
         desiredSpeed = 0;
         nextState = 'Yielding';
-        if (Math.random() < 0.04 && onHonk) onHonk(veh);
+        if (Math.random() < 0.035 && onHonk) onHonk(veh);
       } else {
-        desiredSpeed = Math.min(desiredSpeed, 75);
+        desiredSpeed = Math.min(desiredSpeed, Math.max(0, (pedHazardDist - 24) * 1.45));
         nextState = 'Braking';
       }
     }
 
-    // Safe following gap behind lead vehicle (progressive IDM-like speed control)
+    // Physics-accurate safe following gap behind lead vehicle (ALWAYS enforced, even while changing lanes!)
     const gapComfort =
-      drv.personality === 'cautious' ? 42 : drv.personality === 'aggressive' ? 22 : 30;
-    const dynamicGap = gapComfort + veh.speed * 0.16;
+      drv.personality === 'cautious' ? 48 : drv.personality === 'aggressive' ? 28 : 36;
+    const brakingDist =
+      (veh.speed * veh.speed) / (2 * Math.max(190, veh.spec.braking * 0.85));
+    const safeFollowDist = gapComfort + veh.speed * 0.32 + brakingDist;
 
-    if (leadVehicle && drv.laneShiftTimer <= 0) {
-      if (closestLeadDist < 18) {
+    if (leadVehicle) {
+      if (closestLeadDist < 24) {
         desiredSpeed = 0;
         nextState = leadVehicle.speed < 15 ? 'Stopped' : 'Braking';
         if (leadVehicle.occupant === 'player' && Math.random() < 0.03 && onHonk) {
           onHonk(veh);
         }
-      } else if (closestLeadDist < dynamicGap + 40) {
-        const ratio = Phaser.Math.Clamp((closestLeadDist - 16) / (dynamicGap + 24), 0, 1);
-        const matchSpeed = leadVehicle.speed + ratio * 75;
+      } else if (closestLeadDist < safeFollowDist + 36) {
+        const denom = Math.max(24, safeFollowDist + 14);
+        const ratio = Phaser.Math.Clamp((closestLeadDist - 22) / denom, 0, 1);
+        const leadHeadingDot =
+          fwdX * Math.cos(leadVehicle.angle) + fwdY * Math.sin(leadVehicle.angle);
+        const effectiveLeadSpeed = leadHeadingDot > 0.25 ? leadVehicle.speed : 0;
+        const matchSpeed = effectiveLeadSpeed + ratio * 70;
         desiredSpeed = Math.min(desiredSpeed, matchSpeed);
         if (nextState === 'Driving') {
-          nextState = ratio < 0.45 ? 'Braking' : 'Following';
+          nextState = ratio < 0.48 ? 'Braking' : 'Following';
         }
       }
-    } else if (leadVehicle && closestLeadDist < 16) {
-      nextState = 'Avoiding';
-      desiredSpeed = Math.min(desiredSpeed, 95);
     }
 
     // 5. Stuck detection & fast intersection clearance recovery
     const stuckLimit = insideIntersection ? 1.25 : 2.1;
-    if (!signalHold && ((desiredSpeed > 30 && veh.speed < 14) || (insideIntersection && veh.speed < 14))) {
+    if (
+      !signalHold &&
+      !yieldIntersection &&
+      ((desiredSpeed > 30 && veh.speed < 14) || (insideIntersection && veh.speed < 14))
+    ) {
       drv.stuckTimer += dt;
       if (drv.stuckTimer > stuckLimit) {
         drv.state = 'Recovering';
         drv.recoverTimer = 0.85;
-        drv.recoverSteer = obstacleOffsetSteer !== 0 ? -obstacleOffsetSteer : (Math.random() > 0.5 ? 0.7 : -0.7);
+        drv.recoverSteer =
+          obstacleOffsetSteer !== 0
+            ? -Math.sign(obstacleOffsetSteer) * 0.75
+            : Math.random() > 0.5
+              ? 0.7
+              : -0.7;
         return { throttle: -0.68, steer: drv.recoverSteer, handbrake: false };
       }
     } else {
@@ -947,22 +1096,30 @@ export class TrafficSystem {
 
     const desiredAngle = Math.atan2(targetY - veh.y, targetX - veh.x);
     const angleDiff = Phaser.Math.Angle.Wrap(desiredAngle - veh.angle);
-    const steer = Phaser.Math.Clamp(
-      angleDiff * 2.4 +
-        (nextState === 'Avoiding' ? obstacleOffsetSteer : poleSteerBias !== 0 && desiredSpeed > 5 ? poleSteerBias : 0),
-      -1,
-      1
-    );
+    const avoidSteerContribution =
+      wallSteerBias !== 0
+        ? wallSteerBias * 0.85
+        : nextState === 'Avoiding'
+          ? obstacleOffsetSteer
+          : pedHazardDist < 75 && pedSteerBias !== 0
+            ? pedSteerBias * 0.5
+            : 0;
 
-    // 7. Progressive Throttle / Braking
+    const steer = Phaser.Math.Clamp(angleDiff * 2.4 + avoidSteerContribution, -1, 1);
+
+    // 7. Progressive Throttle / Strong Emergency Braking
     let throttle = 0;
+    let handbrake = false;
     const speedErr = desiredSpeed - veh.speed;
     if (desiredSpeed <= 1) {
-      throttle = veh.speed > 10 ? -0.9 : 0;
+      throttle = veh.speed > 6 ? -1.0 : 0;
+      if (veh.speed > 55 && (closestLeadDist < 22 || pedHazardDist < 26 || wallEmergencyStop)) {
+        handbrake = true;
+      }
     } else if (speedErr > 25) {
-      throttle = Phaser.Math.Clamp(speedErr / 90, 0.25, 0.88);
-    } else if (speedErr < -18) {
-      throttle = Phaser.Math.Clamp(speedErr / 80, -0.85, -0.15);
+      throttle = Phaser.Math.Clamp(speedErr / 90, 0.25, 0.85);
+    } else if (speedErr < -12) {
+      throttle = Phaser.Math.Clamp(speedErr / 68, -1.0, -0.2);
     } else {
       throttle = 0.14;
     }
@@ -970,7 +1127,7 @@ export class TrafficSystem {
     return {
       throttle,
       steer,
-      handbrake: false,
+      handbrake,
     };
   }
 
@@ -1042,18 +1199,33 @@ export class TrafficSystem {
       sy = nA.y + dy * t + rightY * laneOff;
     }
 
-    if (Math.hypot(sx - focusX, sy - focusY) < 320) return;
+    if (Math.hypot(sx - focusX, sy - focusY) < 240) return;
 
-    // Ensure no overlap with any vehicle (including police cruisers)
+    // Ensure no overlap with any vehicle (including police cruisers) or solid building/wall
+    const spawnFwdX = Math.cos(angle);
+    const spawnFwdY = Math.sin(angle);
     for (const v of this.vehicles) {
-      if (Math.hypot(v.x - sx, v.y - sy) < 125) return;
+      const d = Math.hypot(v.x - sx, v.y - sy);
+      if (d < 155) return;
+      const fwd = (v.x - sx) * spawnFwdX + (v.y - sy) * spawnFwdY;
+      if (fwd > 0 && fwd < 165 && Math.abs((v.x - sx) * -spawnFwdY + (v.y - sy) * spawnFwdX) < 36) {
+        return;
+      }
     }
     for (const c of policeCruisers) {
-      if (Math.hypot(c.x - sx, c.y - sy) < 125) return;
+      if (Math.hypot(c.x - sx, c.y - sy) < 155) return;
+    }
+    const spawnWalls = this.regionManager.queryNearbySolidBuildings(sx, sy, 34);
+    for (const box of spawnWalls) {
+      if (sx >= box.x - 24 && sx <= box.x + box.w + 24 && sy >= box.y - 24 && sy <= box.y + box.h + 24) {
+        return;
+      }
     }
 
     const specId =
-      CIVILIAN_TRAFFIC_POOL[Math.floor(Math.random() * CIVILIAN_TRAFFIC_POOL.length)];
+      Math.random() < 0.24
+        ? 'honda_cg_160_titan'
+        : CIVILIAN_TRAFFIC_POOL[Math.floor(Math.random() * CIVILIAN_TRAFFIC_POOL.length)];
     this.spawnVehicle(specId, sx, sy, angle, 'civilian');
   }
 

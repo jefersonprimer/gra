@@ -93,17 +93,19 @@ function buildHospital(
 
   const winLimit = lod === 'near' ? Math.min(floors, 6) : Math.min(floors, 3);
   for (let fl = 0; fl < winLimit; fl++) {
+    const excludeSpan = fl === 0 ? { center: 0, width: 17 } : fl === winLimit - 1 ? { center: 0, width: 12 } : undefined;
     addWindowGridOnFace(group, 'south', w, fl * floorH, floorH, d * 0.31, Math.max(3, Math.floor(w / 16)), 0.4, b.seed + fl, {
       lod,
+      excludeSpan,
     });
     addWindowGridOnFace(group, 'north', w, fl * floorH, floorH, d * 0.47, Math.max(3, Math.floor(w / 16)), 0.3, b.seed + fl, {
       lod,
     });
   }
 
-  // Red Cross emblem on facade & rooftop Helipad
-  addPartBox(group, 3.2, 11.5, 1.6, 0, h - 10, d * 0.32, redCrossMat, { castShadow: false });
-  addPartBox(group, 11.5, 3.2, 1.6, 0, h - 10, d * 0.32, redCrossMat, { castShadow: false });
+  // Red Cross emblem on facade (distinct depths & clear of teal cornice and top-center window)
+  addPartBox(group, 3.2, 10.5, 1.4, 0, h - 10.5, d * 0.32 + 1.0, redCrossMat, { castShadow: false });
+  addPartBox(group, 10.5, 3.2, 1.7, 0, h - 10.5, d * 0.32 + 1.0, redCrossMat, { castShadow: false });
 
   addRoof(group, 'flat_slab', w, d * 0.78, h, 9.0, 0xcbd5e1, 'concrete', 0x0d9488, { lod });
   const padMat = proceduralMaterialLibrary.getSolidMaterial(0x1e293b);
@@ -111,7 +113,7 @@ function buildHospital(
   addPartBox(group, 22, 1.0, 22, 0, h + 3.2, -d * 0.08, padMat, { castShadow: false });
   addPartBox(group, 2.8, 1.2, 12.5, -4.5, h + 3.5, -d * 0.08, yellowMat, { castShadow: false });
   addPartBox(group, 2.8, 1.2, 12.5, 4.5, h + 3.5, -d * 0.08, yellowMat, { castShadow: false });
-  addPartBox(group, 9.5, 1.2, 2.8, 0, h + 3.5, -d * 0.08, yellowMat, { castShadow: false });
+  addPartBox(group, 6.2, 1.2, 2.8, 0, h + 3.5, -d * 0.08, yellowMat, { castShadow: false });
   if (lod === 'near') {
     addAcCondenserUnits(group, w * 0.24, h + 3.0, -d * 0.22, 2);
     addRooftopAntenna(group, -w * 0.3, h + 3.0, -d * 0.22, 24, true);
@@ -129,9 +131,12 @@ function buildHealthClinic(
   const wallMat = proceduralMaterialLibrary.getSurfaceMaterial('wall', 0xf8fafc);
   const susBlue = 0x0284c7;
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
-  addSignBoard(group, 0, h - 4.2, d * 0.5 + 1.4, w * 0.78, 6.2, susBlue, 0xf8fafc);
+  addSignBoard(group, 0, h - 5.4, d * 0.5 + 1.8, w * 0.78, 5.8, susBlue, 0xf8fafc, 'POSTO DE SAUDE');
   addEntranceDoor(group, 0, d * 0.5, 15, 27.5, susBlue, true, true, { lod });
-  addWindowGridOnFace(group, 'south', w, 0, h - 4, d * 0.5, Math.max(2, Math.floor(w / 16)), 0.45, b.seed, { lod });
+  addWindowGridOnFace(group, 'south', w, 0, h - 4, d * 0.5, Math.max(2, Math.floor(w / 16)), 0.45, b.seed, {
+    lod,
+    excludeSpan: { center: 0, width: 15 },
+  });
   addRoof(group, 'gable', w, d, h, 14.0, 0x0369a1, 'roof', susBlue, { lod });
   if (lod === 'near') {
     addBrazilianWaterTank(group, -w * 0.28, h + 2.5, -d * 0.22);
@@ -159,13 +164,14 @@ function buildPoliceStation(
 
   addPartBox(group, w, h, d, 0, h * 0.5, 0, wallMat);
   addPartBox(group, w + 2.2, 4.2, d + 2.2, 0, floorH, 0, navyMat, { castShadow: false });
-  addSignBoard(group, 0, h - 4.5, d * 0.5 + 1.4, w * 0.74, 6.6, 0x0f172a, 0x3b82f6);
+  addSignBoard(group, 0, floorH + 0.6, d * 0.5 + 2.2, w * 0.74, 5.4, 0x0f172a, 0x3b82f6, 'BRIGADA MILITAR');
   addEntranceDoor(group, 0, d * 0.5, 16, 27.5, 0x1e3a8a, true, true, { lod });
   addPartBox(group, 4.8, 2.0, 2.2, 0, 32.5, d * 0.5 + 4.4, beaconBlue, { castShadow: false });
 
   for (let fl = 0; fl < floors; fl++) {
     addWindowGridOnFace(group, 'south', w, fl * floorH, floorH, d * 0.5, Math.max(2, Math.floor(w / 16)), 0.4, b.seed + fl, {
       lod,
+      excludeSpan: fl === 0 ? { center: 0, width: 16 } : undefined,
     });
     addWindowGridOnFace(group, 'north', w, fl * floorH, floorH, d * 0.5, Math.max(2, Math.floor(w / 16)), 0.22, b.seed + fl, {
       lod,
@@ -200,7 +206,7 @@ function buildFireStation(
   addPartBox(group, 14, towerH, 14, -w * 0.34, towerH * 0.5, -d * 0.28, redMat);
   addRoof(group, 'flat_slab', w, d, h, 8.0, 0x991b1b, 'concrete', 0xfacc15, { lod });
   if (lod === 'near') {
-    addSignBoard(group, 0, h - 5.0, d * 0.5 + 1.4, w * 0.65, 5.2, 0x991b1b, 0xfacc15);
+    addSignBoard(group, 0, h - 5.6, d * 0.5 + 2.2, w * 0.65, 5.6, 0x991b1b, 0xfacc15, 'BOMBEIROS 193');
   }
 }
 
@@ -224,6 +230,7 @@ function buildSchool(
   for (let fl = 0; fl < floors; fl++) {
     addWindowGridOnFace(group, 'south', w, fl * floorH, floorH, d * 0.08, Math.max(3, Math.floor(w / 16)), 0.3, b.seed + fl, {
       lod,
+      excludeSpan: fl === 0 ? { center: 0, width: 15 } : undefined,
     });
   }
 
@@ -268,6 +275,7 @@ function buildCityHall(
   for (let fl = 0; fl < floors; fl++) {
     addWindowGridOnFace(group, 'south', w, fl * floorH + 2.2, floorH, d * 0.34, Math.max(3, Math.floor(w / 16)), 0.35, b.seed + fl, {
       lod,
+      excludeSpan: fl === 0 ? { center: 0, width: 17 } : undefined,
     });
   }
   addRoof(group, 'hip', w, d * 0.8, h + 2.2, 16.0, 0x475569, 'roof', 0xeab308, { lod });
